@@ -53,9 +53,10 @@ header.hero{padding-bottom:clamp(16px,2.4vw,32px);padding-left:max(2.5vw,16px)}
 .logo .casa{font:300 clamp(15px,1.6vw,20px)/1 "Manrope",sans-serif;letter-spacing:.55em;margin-right:-.55em;margin-bottom:4px}
 .logo .bela{font:400 clamp(60px,9vw,112px)/1 "Allura","Great Vibes",cursive;letter-spacing:0}
 .logo .place{align-self:flex-end;font:300 clamp(13px,1.4vw,17px)/1 "Manrope",sans-serif;letter-spacing:.45em;margin-right:-.45em;margin-top:clamp(0px,.3vw,4px)}
-.tools{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(16px,2.5vw);left:max(16px,2.5vw);z-index:2;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.tools{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(16px,2.5vw);left:max(16px,2.5vw);z-index:2;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px 28px}
 .mrbtn{display:flex;align-items:center;min-height:50px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 6px 24px rgba(0,0,0,.3);color:#0f1d24;font:700 15px "Manrope",sans-serif;text-decoration:none;white-space:nowrap}
 .mrbtn:hover{background:#ece4d6}
+@media(max-width:640px){.tools{gap:8px 10px}.mrbtn{padding:0 14px;font-size:14px}}
 .langs{position:static;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);border-radius:999px;padding:5px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 .langs::before{content:"";width:22px;height:22px;margin:0 4px 0 8px;flex:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f1d24' stroke-width='1.6'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18'/%3E%3C/svg%3E")}
 .langs button{min-height:40px;min-width:48px;padding:0 12px;border:0;background:transparent;color:#0f1d24;font:700 15px "Manrope",sans-serif;letter-spacing:.06em;transition:none}
@@ -268,8 +269,8 @@ footer b small{font:300 11px/1 "Manrope",sans-serif;letter-spacing:.5em;margin-r
 <body>
 <header class="hero band">
   <div class="tools">
-    <div class="langs" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button><button type="button" data-l="pt">PT</button></div>
     <a class="mrbtn" href="/app/mis-reservas/">Mis reservas</a>
+    <div class="langs" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button><button type="button" data-l="pt">PT</button></div>
   </div>
   <img class="scene" src="hero.jpg" alt="Atardecer sobre el mar desde la terraza de Casa Bela Cembalo">
   <div class="wrap">
