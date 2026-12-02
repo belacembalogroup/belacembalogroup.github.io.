@@ -50,17 +50,13 @@ function listo() {
 // hasta que se publica desde el panel.
 function guardarResena(p) {
   const t = (v, n) => String(v || '').trim().slice(0, n || 1000);
-  const codigo = t(p.codigo, 20).toUpperCase();
+  const codigo = t(p.codigo, 24).toUpperCase();
   const estrellas = Math.round(Number(p.estrellas));
   const comentario = t(p.comentario, 1500);
-  if (!/^[A-Z0-9-]{4,20}$/.test(codigo) || !(estrellas >= 1 && estrellas <= 5) || comentario.length < 5) return listo();
+  if (!/^[A-Z0-9-]{4,24}$/.test(codigo) || !(estrellas >= 1 && estrellas <= 5) || comentario.length < 5) return listo();
 
-  let reserva;
-  try {
-    const r = UrlFetchApp.fetch('https://belacembalogroup.com/app/r/' + codigo + '.json?t=' + Date.now(), { muteHttpExceptions: true });
-    if (r.getResponseCode() !== 200) return listo();
-    reserva = JSON.parse(r.getContentText());
-  } catch (err) { return listo(); }
+  const reserva = leerReserva(codigo);
+  if (!reserva) return listo();
   const hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   if (!reserva.salida || reserva.salida > hoy) return listo();      // todavía no terminó la estadía
 
@@ -81,6 +77,7 @@ function guardarResena(p) {
 // La web pide las reseñas publicadas: .../exec?tipo=resenas
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.tipo === 'reserva') return verReserva(p);
   if (p.tipo !== 'resenas') return ContentService.createTextOutput('ok');
   const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
   const filas = hoja.getLastRow() > 1 ? hoja.getRange(2, 1, hoja.getLastRow() - 1, 10).getValues() : [];
@@ -93,4 +90,39 @@ function doGet(e) {
     i: String(f[6])
   })).reverse();
   return ContentService.createTextOutput(JSON.stringify(lista)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---- Mis reservas -------------------------------------------------------
+// El archivo CBC-AAAA-NNNN.json vive en la carpeta del huésped en Drive
+// ("Contratos De Reservas Directas/<Huésped>"). Se busca por nombre y se
+// devuelven solo los campos que la web necesita (nunca datos personales).
+function leerReserva(codigo) {
+  if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return null;
+  const it = DriveApp.getFilesByName(codigo + '.json');
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.isTrashed()) continue;
+    try {
+      const d = JSON.parse(f.getBlob().getDataAsString());
+      const fecha = /^\d{4}-\d{2}-\d{2}$/;
+      if (!fecha.test(d.llegada) || !fecha.test(d.salida)) return null;
+      const pasos = {};
+      ['solicitud', 'contrato', 'sena', 'final', 'llegada'].forEach(k => {
+        const v = String((d.pasos || {})[k] || 'no');
+        pasos[k] = (v === 'ok' || v === 'now') ? v : 'no';
+      });
+      return {
+        codigo: codigo, llegada: d.llegada, salida: d.salida,
+        noches: Number(d.noches) || 0, huespedes: Number(d.huespedes) || 0,
+        pago_final_hasta: fecha.test(d.pago_final_hasta) ? d.pago_final_hasta : '',
+        pasos: pasos
+      };
+    } catch (err) { return null; }
+  }
+  return null;
+}
+
+function verReserva(p) {
+  const r = leerReserva(String(p.codigo || '').trim().toUpperCase());
+  return ContentService.createTextOutput(JSON.stringify(r || { error: 'nf' })).setMimeType(ContentService.MimeType.JSON);
 }
