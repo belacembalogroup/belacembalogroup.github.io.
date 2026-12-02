@@ -108,8 +108,8 @@ function leerReserva(codigo) {
       if (!fecha.test(d.llegada) || !fecha.test(d.salida)) return null;
       // Formato de la charla del contrato: etapas.<paso>.estado = pendiente | hecho | cancelado
       // (también se acepta el formato simple: pasos.<paso> = ok | now | no).
-      const orden = ['solicitud', 'contrato', 'sena', 'pago_final', 'llegada'];
-      const claves = ['solicitud', 'contrato', 'sena', 'final', 'llegada'];
+      const orden = ['solicitud', 'contrato', 'sena', 'pago_final', 'llegada', 'salida'];
+      const claves = ['solicitud', 'contrato', 'sena', 'final', 'llegada', 'salida'];
       const pasos = {};
       let cancelada = false, hayHecho = true;
       orden.forEach((k, i) => {
