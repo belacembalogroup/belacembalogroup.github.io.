@@ -10,7 +10,7 @@
 <style>*{box-sizing:border-box;min-width:0}html{background:#fff}body{margin:0;color:#0f1d24;font:16px/1.6 "Manrope",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
 .band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
-.langs{position:static;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);border-radius:999px;padding:5px;box-shadow:none}
+.langs{position:static;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);border-radius:999px;padding:5px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 .langs::before{content:"";width:22px;height:22px;margin:0 4px 0 8px;flex:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f1d24' stroke-width='1.6'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18'/%3E%3C/svg%3E")}
 .langs button{min-height:40px;min-width:48px;padding:0 12px;border:0;background:transparent;color:#0f1d24;font:700 15px "Manrope",sans-serif;letter-spacing:.06em;transition:none}
 .langs button:hover{background:#ece4d6}
@@ -26,9 +26,7 @@ footer .fl{display:block;margin-top:20px;text-align:center;font-size:13px}.fl a{
 .topbar{position:relative;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:14px max(2.5vw,16px);background:#081014;font-family:"Manrope",system-ui,sans-serif}
 .topbar>a img{display:block;width:230px;height:auto}
 .tools{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px 28px}
-.mrbtn{display:flex;align-items:center;min-height:50px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:none;color:#0f1d24;font:700 15px "Manrope",sans-serif;text-decoration:none;white-space:nowrap}
-.mrbtn:hover{background:#ece4d6}
-@media(max-width:640px){.topbar{padding:10px 16px}.topbar>a img{width:150px}.tools{gap:8px 10px}.mrbtn{padding:0 14px;font-size:14px}}
+@media(max-width:640px){.topbar{padding:10px 16px}.topbar>a img{width:150px}.tools{gap:8px 10px}}
 .mr{max-width:880px;margin:0 auto;padding:40px max(5vw,16px) 72px}
 .mr h1{font-size:clamp(40px,5vw,56px)}.find{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 8px;align-items:end}
 .find label{flex:1 1 260px;font-size:13px;font-weight:600;color:#5a6266}.find input{display:block;width:100%;margin-top:6px;font:600 18px "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border:1px solid #d6c9b3;border-radius:12px;min-height:52px}
@@ -48,7 +46,7 @@ footer .fl{display:block;margin-top:20px;text-align:center;font-size:13px}.fl a{
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts a{min-height:46px;padding:0 20px;font-size:14px}.acts a.sec{background:#fff;color:#0f1d24;border:1px solid #e6eaec}</style>
 </head>
 <body>
-<div class="topbar"><a href="/atlantida/" aria-label="Casa Bela Cembalo - Atlántida"><img src="/atlantida/logo-oficial.svg" alt="Casa Bela Cembalo - Atlántida"></a><div class="tools"><nav aria-label="Menú"><a class="mrbtn" href="/app/mis-reservas/">Mis reservas</a></nav><div class="langs" role="group" aria-label="Idioma / Language"><button type="button" data-k="es">ES</button><button type="button" data-k="en">EN</button><button type="button" data-k="pt">PT</button></div></div></div>
+<div class="topbar"><a href="/atlantida/" aria-label="Casa Bela Cembalo - Atlántida"><img src="/atlantida/logo-oficial.svg" alt="Casa Bela Cembalo - Atlántida"></a><div class="tools"><div class="langs" role="group" aria-label="Idioma / Language"><button type="button" data-k="es">ES</button><button type="button" data-k="en">EN</button><button type="button" data-k="pt">PT</button></div></div></div>
 <main class="mr"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1><span data-l="es">Mis reservas</span><span data-l="en">My bookings</span><span data-l="pt">Minhas reservas</span></h1></div>
 <p class="hint"><span data-l="es">Ingresá el código de reserva que te enviamos al confirmar. Lo encontrás en el mensaje de confirmación.</span><span data-l="en">Enter the booking code we sent you when confirming. You'll find it in the confirmation message.</span><span data-l="pt">Digite o código de reserva que enviamos ao confirmar. Ele está na mensagem de confirmação.</span></p>
 <form class="find" id="f"><label for="code"><span data-l="es">Código de reserva</span><span data-l="en">Booking code</span><span data-l="pt">Código de reserva</span><input id="code" autocomplete="off" placeholder="CBC-2026-K7Q2" required></label><button class="btn" type="submit"><span data-l="es">Ver mi reserva</span><span data-l="en">See my booking</span><span data-l="pt">Ver minha reserva</span></button></form>
