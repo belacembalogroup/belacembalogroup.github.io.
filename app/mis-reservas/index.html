@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mis reservas · Bela Cembalo Group</title>
+<link rel="icon" href="/atlantida/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;min-width:0}html{background:#fff}body{margin:0;color:#0f1d24;font:16px/1.6 "Manrope",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.langs{display:flex;gap:4px;background:#f5f0e8;border-radius:999px;padding:5px;width:max-content}
+.langs button{min-height:40px;min-width:48px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#0f1d24;font:700 15px "Manrope",sans-serif;cursor:pointer}
+.langs button[aria-pressed=true]{background:#0f1d24;color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;background:#0f1d24;color:#fff;font:600 15px "Manrope",sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn:hover{background:#e2694f}
+footer{background:#081014;color:rgba(255,255,255,.7);font-size:14px;padding:44px max(5vw,16px)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:28px}
+footer a{color:#fff;text-decoration:none;display:block;margin-bottom:6px}footer a:hover{color:#e2694f}
+footer h4{margin:0 0 8px;font:600 12px "Manrope",sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.55)}
+[data-l]{display:none}[data-l].on{display:revert}
+footer .fl{display:block;margin-top:24px;font-size:13px}.fl a{display:inline;color:rgba(255,255,255,.8)}
+.topbar{position:relative;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:12px max(5vw,16px);background:#fff;border-bottom:1px solid #e6eaec;font-family:"Manrope",system-ui,sans-serif}
+.topbar img{display:block;width:210px;height:auto}
+.topbar nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.topbar nav a{display:flex;align-items:center;min-height:44px;color:#5a6266;text-decoration:none;font-size:15px;font-weight:500}
+.topbar nav a:hover{color:#e2694f}
+.topbar nav a.on{color:#0f1d24;font-weight:700;box-shadow:inset 0 -2px 0 #e2694f}
+.topbar nav a.wa{padding:0 18px;border-radius:999px;background:#0f1d24;color:#fff}
+.topbar nav a.wa:hover{background:#e2694f;color:#fff}
+.mr{max-width:880px;margin:0 auto;padding:40px max(5vw,16px) 72px}
+.mr h1{font-size:clamp(40px,5vw,56px)}.find{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 8px;align-items:end}
+.find label{flex:1 1 260px;font-size:13px;font-weight:600;color:#5a6266}.find input{display:block;width:100%;margin-top:6px;font:600 18px "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border:1px solid #d6c9b3;border-radius:12px;min-height:52px}
+.err{color:#b3261e;font-size:14px;min-height:20px;margin:4px 0 0}.hint{color:#5a6266;font-size:14px;margin:0}
+.res{margin-top:24px;display:flex;flex-wrap:wrap;border:1px solid #e2dccf;border-radius:20px;overflow:hidden}
+.res .ph{flex:1 1 300px;min-height:240px;position:relative}.res .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.res .ph span{position:absolute;left:14px;top:14px;background:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600}
+.res .info{flex:999 1 380px;padding:24px 26px;display:flex;flex-direction:column;gap:14px}.res h2{font-size:32px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 20px}
+.steps li{display:flex;gap:10px;align-items:center;font-size:15px}.dot{flex:none;width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:12px;box-sizing:border-box}
+.dot.ok{background:#0f1d24;color:#fff}.dot.now{border:2px solid #e2694f}.dot.no{border:1px solid #c3cbce}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts a{min-height:46px;padding:0 20px;font-size:14px}.acts a.sec{background:#fff;color:#0f1d24;border:1px solid #e6eaec}</style>
+</head>
+<body>
+<div class="topbar"><a href="/app/" aria-label="Bela Cembalo Group"><img src="/logo-bela-cembalo-group.svg" alt="Bela Cembalo Group"></a><nav aria-label="Menú"><a href="/app/">Inicio</a><a href="/app/casa/">Casa Bela Cembalo - Atlántida</a><a href="/app/mis-reservas/" class="on">Mis reservas</a><a class="wa" href="https://wa.me/16672041266">WhatsApp</a></nav></div>
+<main class="mr"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1><span data-l="es">Mis reservas</span><span data-l="en">My bookings</span><span data-l="pt">Minhas reservas</span></h1><div class="langs" role="group" aria-label="Idioma / Language"><button type="button" data-k="es">ES</button><button type="button" data-k="en">EN</button><button type="button" data-k="pt">PT</button></div></div>
+<p class="hint"><span data-l="es">Ingresá el código de reserva que te enviamos al confirmar. Lo encontrás en el mensaje de confirmación.</span><span data-l="en">Enter the booking code we sent you when confirming. You'll find it in the confirmation message.</span><span data-l="pt">Digite o código de reserva que enviamos ao confirmar. Ele está na mensagem de confirmação.</span></p>
+<form class="find" id="f"><label for="code"><span data-l="es">Código de reserva</span><span data-l="en">Booking code</span><span data-l="pt">Código de reserva</span><input id="code" autocomplete="off" placeholder="BC-XXXX-XXXX" required></label><button class="btn" type="submit"><span data-l="es">Ver mi reserva</span><span data-l="en">See my booking</span><span data-l="pt">Ver minha reserva</span></button></form>
+<p class="err" id="err" role="alert"></p><div id="out"></div></main>
+<footer><div class="wrap"><div><img src="/logo-bela-cembalo-group-blanco.svg" alt="Bela Cembalo Group" style="width:260px;height:auto;display:block"></div>
+<div><h4><span data-l="es">CONTACTO</span><span data-l="en">CONTACT</span><span data-l="pt">CONTATO</span></h4><a href="mailto:casabelacembalo@gmail.com">casabelacembalo@gmail.com</a><a href="https://wa.me/16672041266">WhatsApp +1 667 204 1266</a><a href="https://www.instagram.com/casabelacembalo.uy/">@casabelacembalo.uy</a></div>
+<div><h4><span data-l="es">PROPIEDADES</span><span data-l="en">PROPERTIES</span><span data-l="pt">PROPRIEDADES</span></h4><a href="/app/casa/">Casa Bela Cembalo · Atlántida</a><span>Bungalows Bela Cembalo · Jaureguiberry (2028)</span></div></div>
+<p class="wrap fl"><a href="/terminos/"><span data-l="es">Términos y condiciones</span><span data-l="en">Terms and conditions</span><span data-l="pt">Termos e condições</span></a> · <a href="/privacidad/"><span data-l="es">Política de privacidad</span><span data-l="en">Privacy policy</span><span data-l="pt">Política de privacidade</span></a> · © 2026 Bela Cembalo Group</p></footer>
+<script>
+{const M={es:{nf:"No encontramos ese código. Revisalo o escribinos por WhatsApp.",empty:"Ingresá tu código de reserva.",st:{solicitud:"Solicitud recibida",contrato:"Contrato firmado",sena:"Seña del 50% acreditada",final:"Pago final (saldo + depósito)",llegada:"Instrucciones de llegada, 48 h antes"},due:"hasta el",conf:"Confirmada",pend:"En proceso",n:"noches",g:"huéspedes",pay:"Datos de pago",wa:"Escribir por WhatsApp"},
+en:{nf:"We couldn't find that code. Please check it or message us on WhatsApp.",empty:"Enter your booking code.",st:{solicitud:"Request received",contrato:"Contract signed",sena:"50% deposit received",final:"Final payment (balance + security deposit)",llegada:"Arrival instructions, 48 h before"},due:"by",conf:"Confirmed",pend:"In progress",n:"nights",g:"guests",pay:"Payment details",wa:"Message us on WhatsApp"},
+pt:{nf:"Não encontramos esse código. Verifique ou escreva pelo WhatsApp.",empty:"Digite seu código de reserva.",st:{solicitud:"Pedido recebido",contrato:"Contrato assinado",sena:"Sinal de 50% creditado",final:"Pagamento final (saldo + depósito)",llegada:"Instruções de chegada, 48 h antes"},due:"até",conf:"Confirmada",pend:"Em andamento",n:"noites",g:"hóspedes",pay:"Dados de pagamento",wa:"Escrever pelo WhatsApp"}};
+const loc={es:"es-UY",en:"en-US",pt:"pt-BR"};let last=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=(s,L)=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c).toLocaleDateString(loc[L],{weekday:"short",day:"numeric",month:"long",year:"numeric"})};
+const draw=()=>{const L=window.CBC_LANG||"es",m=M[L],o=document.getElementById("out");if(!last){o.innerHTML="";return}const r=last;
+const done=Object.keys(m.st).filter(k=>r.pasos[k]==="ok").length,all=r.pasos.sena==="ok";
+o.innerHTML=`<article class="res"><div class="ph"><img src="/atlantida/hero.jpg" alt=""><span>${all?m.conf:m.pend}</span></div><div class="info"><div><h2>Casa Bela Cembalo</h2><p class="hint">${fd(r.llegada,L)} → ${fd(r.salida,L)} · ${r.noches} ${m.n} · ${r.huespedes} ${m.g}</p></div><ol class="steps">`+Object.keys(m.st).map(k=>{const s=r.pasos[k]||"no";return `<li><span class="dot ${s}">${s==="ok"?"✓":""}</span><span>${m.st[k]}${k==="final"&&s!=="ok"&&r.pago_final_hasta?` <b style="color:#b3261e">${m.due} ${fd(r.pago_final_hasta,L)}</b>`:""}</span></li>`}).join("")+`</ol><div class="acts"><a class="btn" href="https://wa.me/16672041266?text=${encodeURIComponent("Reserva "+esc(r.codigo))}">${m.wa}</a></div></div></article>`};
+window.onLang=()=>{draw();const e=document.getElementById("err");if(e.dataset.k)e.textContent=M[window.CBC_LANG||"es"][e.dataset.k]};
+const setErr=k=>{const e=document.getElementById("err");e.dataset.k=k||"";e.textContent=k?M[window.CBC_LANG||"es"][k]:""};
+const look=async c=>{c=c.trim().toUpperCase();if(!c){setErr("empty");return}if(!/^[A-Z0-9-]{4,20}$/.test(c)){last=null;draw();setErr("nf");return}
+try{const r=await fetch("/app/r/"+c+".json?t="+Date.now());if(!r.ok)throw 0;last=await r.json();setErr("");draw();history.replaceState(null,"","#"+c)}catch(_){last=null;draw();setErr("nf")}};
+document.getElementById("f").addEventListener("submit",e=>{e.preventDefault();look(document.getElementById("code").value)});
+document.getElementById("code").addEventListener("input",()=>setErr(""));
+if(location.hash.length>1){document.getElementById("code").value=location.hash.slice(1);look(location.hash.slice(1))}}
+</script>
+<script>
+{let L="";try{L=localStorage.getItem("cbc_lang")||""}catch(_){}if(!L){const n=(navigator.language||"es").slice(0,2);L=n==="en"?"en":n==="pt"?"pt":"es"}
+const T={"Inicio":{"en":"Home","pt":"Início"},"Mis reservas":{"en":"My bookings","pt":"Minhas reservas"}};
+const show=()=>{document.documentElement.lang=L;document.querySelectorAll("[data-l]").forEach(e=>e.classList.toggle("on",e.dataset.l===L));document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===L));document.querySelectorAll(".topbar nav a").forEach(a=>{if(!a.dataset.o)a.dataset.o=a.textContent;const o=a.dataset.o;a.textContent=L==="es"||!T[o]?o:T[o][L]});window.CBC_LANG=L;if(window.onLang)window.onLang(L)};
+document.querySelectorAll(".langs button").forEach(b=>b.addEventListener("click",()=>{L=b.dataset.k;try{localStorage.setItem("cbc_lang",L)}catch(_){}show()}));show()}
+</script>
+</body>
+</html>
