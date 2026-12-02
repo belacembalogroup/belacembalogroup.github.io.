@@ -25,6 +25,12 @@ for ev in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", ics, re.S):
     e = re.search(r"DTEND[^:]*:(\d{8})", ev)
     if s and e:
         busy.append([d(s.group(1)), d(e.group(1))])
+# Bloqueos manuales (tools/bloqueos_manuales.json): se suman a los del iCal.
+man = pathlib.Path(__file__).resolve().parent / "bloqueos_manuales.json"
+if man.exists():
+    for r in json.loads(man.read_text(encoding="utf-8")).get("bloqueos", []):
+        if r not in busy:
+            busy.append(r)
 busy.sort()
 
 out = pathlib.Path(__file__).resolve().parent.parent / "atlantida" / "calendario.js"
