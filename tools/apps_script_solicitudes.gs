@@ -2,9 +2,12 @@
 // y las envía por email a casabelacembalo@gmail.com desde la misma cuenta.
 const DESTINO = 'casabelacembalo@gmail.com';
 
+const HOJA_RESENAS = '1CP8ytn7LVs9Z_UZ6b5k4tW8JiMzGnp-_1rnl4c5WE3s';   // "Reseñas CBC - Casa Bela Cembalo"
+
 function doPost(e) {
   const p = (e && e.parameter) || {};
   if (p.web) return listo();                       // trampa anti-spam
+  if (p.tipo === 'resena') return guardarResena(p);
   const t = v => String(v || '').trim().slice(0, 1000);
   const ci = t(p.ci), co = t(p.co), nombre = t(p.nombre), tel = t(p.tel), email = t(p.email);
   const fecha = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,4 +42,55 @@ function doPost(e) {
 
 function listo() {
   return ContentService.createTextOutput('ok');
+}
+
+// ---- Reseñas propias ----------------------------------------------------
+// Solo opina quien tiene un código de reserva real (existe /app/r/<CODIGO>.json)
+// y ya terminó su estadía. Una reseña por código. Queda en estado "Pendiente"
+// hasta que se publica desde el panel.
+function guardarResena(p) {
+  const t = (v, n) => String(v || '').trim().slice(0, n || 1000);
+  const codigo = t(p.codigo, 20).toUpperCase();
+  const estrellas = Math.round(Number(p.estrellas));
+  const comentario = t(p.comentario, 1500);
+  if (!/^[A-Z0-9-]{4,20}$/.test(codigo) || !(estrellas >= 1 && estrellas <= 5) || comentario.length < 5) return listo();
+
+  let reserva;
+  try {
+    const r = UrlFetchApp.fetch('https://belacembalogroup.com/app/r/' + codigo + '.json?t=' + Date.now(), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return listo();
+    reserva = JSON.parse(r.getContentText());
+  } catch (err) { return listo(); }
+  const hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  if (!reserva.salida || reserva.salida > hoy) return listo();      // todavía no terminó la estadía
+
+  const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
+  const codigos = hoja.getRange(2, 2, Math.max(hoja.getLastRow() - 1, 1), 1).getValues().map(f => f[0]);
+  if (codigos.indexOf(codigo) !== -1) return listo();              // ya opinó
+
+  const nombre = t(p.nombre, 60), pais = t(p.pais, 60), mostrar = p.mostrar === 'si' ? 'Sí' : 'No';
+  const mes = reserva.salida.slice(0, 7);
+  hoja.appendRow([hoy, codigo, nombre, pais, estrellas, comentario, t(p.idioma, 2) || 'es', mostrar, mes, 'Pendiente']);
+  MailApp.sendEmail(DESTINO, 'Nueva reseña (' + estrellas + ' estrellas) - ' + codigo,
+    ['Nueva reseña pendiente de publicar.', '', 'Código: ' + codigo, 'Nombre: ' + (nombre || '-') + (pais ? ' · ' + pais : ''),
+     'Estrellas: ' + estrellas, 'Comentario: ' + comentario, '', 'Se publica desde el panel (Reseñas).'].join('\n'),
+    { name: 'Web Casa Bela Cembalo' });
+  return listo();
+}
+
+// La web pide las reseñas publicadas: .../exec?tipo=resenas
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.tipo !== 'resenas') return ContentService.createTextOutput('ok');
+  const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
+  const filas = hoja.getLastRow() > 1 ? hoja.getRange(2, 1, hoja.getLastRow() - 1, 10).getValues() : [];
+  const lista = filas.filter(f => String(f[9]).toLowerCase() === 'publicada').map(f => ({
+    n: f[7] === 'Sí' ? String(f[2]).split(' ')[0] : '',
+    l: f[7] === 'Sí' ? String(f[3]) : '',
+    m: String(f[8]),
+    s: Number(f[4]),
+    t: String(f[5]),
+    i: String(f[6])
+  })).reverse();
+  return ContentService.createTextOutput(JSON.stringify(lista)).setMimeType(ContentService.MimeType.JSON);
 }
