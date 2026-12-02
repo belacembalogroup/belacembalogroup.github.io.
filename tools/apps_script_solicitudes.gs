@@ -56,7 +56,7 @@ function guardarResena(p) {
   if (!/^[A-Z0-9-]{4,24}$/.test(codigo) || !(estrellas >= 1 && estrellas <= 5) || comentario.length < 5) return listo();
 
   const reserva = leerReserva(codigo);
-  if (!reserva) return listo();
+  if (!reserva || reserva.cancelada) return listo();
   const hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   if (!reserva.salida || reserva.salida > hoy) return listo();      // todavía no terminó la estadía
 
@@ -106,16 +106,38 @@ function leerReserva(codigo) {
       const d = JSON.parse(f.getBlob().getDataAsString());
       const fecha = /^\d{4}-\d{2}-\d{2}$/;
       if (!fecha.test(d.llegada) || !fecha.test(d.salida)) return null;
+      // Formato de la charla del contrato: etapas.<paso>.estado = pendiente | hecho | cancelado
+      // (también se acepta el formato simple: pasos.<paso> = ok | now | no).
+      const orden = ['solicitud', 'contrato', 'sena', 'pago_final', 'llegada'];
+      const claves = ['solicitud', 'contrato', 'sena', 'final', 'llegada'];
       const pasos = {};
-      ['solicitud', 'contrato', 'sena', 'final', 'llegada'].forEach(k => {
-        const v = String((d.pasos || {})[k] || 'no');
-        pasos[k] = (v === 'ok' || v === 'now') ? v : 'no';
+      let cancelada = false, hayHecho = true;
+      orden.forEach((k, i) => {
+        let v = 'no';
+        const et = d.etapas && d.etapas[k];
+        if (et) {
+          const e = String(et.estado || 'pendiente').toLowerCase();
+          if (e === 'cancelado') cancelada = true;
+          else if (e === 'hecho') v = 'ok';
+        } else if (d.pasos) {
+          const o = String(d.pasos[claves[i]] || 'no');
+          v = (o === 'ok' || o === 'now') ? o : 'no';
+        }
+        pasos[claves[i]] = v;
       });
+      // El primer paso pendiente, si el anterior está hecho, es el "actual".
+      for (let i = 1; i < claves.length; i++) {
+        if (pasos[claves[i]] === 'no' && pasos[claves[i - 1]] === 'ok') { pasos[claves[i]] = 'now'; break; }
+      }
+      let limite = fecha.test(d.pago_final_hasta) ? d.pago_final_hasta : '';
+      if (!limite) {                                   // saldo: 48 h antes del check-in
+        const [y, m, dd] = d.llegada.split('-').map(Number);
+        limite = Utilities.formatDate(new Date(y, m - 1, dd - 2), 'America/Montevideo', 'yyyy-MM-dd');
+      }
       return {
         codigo: codigo, llegada: d.llegada, salida: d.salida,
         noches: Number(d.noches) || 0, huespedes: Number(d.huespedes) || 0,
-        pago_final_hasta: fecha.test(d.pago_final_hasta) ? d.pago_final_hasta : '',
-        pasos: pasos
+        pago_final_hasta: limite, cancelada: cancelada, pasos: pasos
       };
     } catch (err) { return null; }
   }
