@@ -148,3 +148,36 @@ function verReserva(p) {
   const r = leerReserva(String(p.codigo || '').trim().toUpperCase());
   return ContentService.createTextOutput(JSON.stringify(r || { error: 'nf' })).setMimeType(ContentService.MimeType.JSON);
 }
+
+// ───────── Calendario para el panel ─────────
+// Copia los bloqueos y precios publicados en la web a una hoja que el panel puede leer.
+// Se ejecuta sola cada hora (ver instalarSync). No necesita nueva implementación.
+const HOJA_CALENDARIO = '1FiQPa-c3Oa4VEOp6W8G8VpMVtVtwRMpK8dVq9Dbb2f8';   // "Calendario CBC - Casa Bela Cembalo"
+
+function leerJs_(archivo) {
+  const t = UrlFetchApp.fetch('https://belacembalogroup.com/atlantida/' + archivo + '?t=' + Date.now(), { muteHttpExceptions: true }).getContentText();
+  const m = /=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(t.trim());
+  if (!m) throw new Error('No se pudo leer ' + archivo);
+  return JSON.parse(m[1]);
+}
+
+function sincronizarCalendario() {
+  const cal = leerJs_('calendario.js'), pre = leerJs_('precios.js');
+  const filas = [['tipo', 'dato1', 'dato2'],
+    ['actualizado', cal.updated, ''],
+    ['precios_al', pre.updated, ''],
+    ['descuento', pre.discount, '']];
+  cal.busy.forEach(function (r) { filas.push(['bloqueo', r[0], r[1]]); });
+  Object.keys(pre.airbnb).sort().forEach(function (k) { filas.push(['precio', k, pre.airbnb[k]]); });
+  const hoja = SpreadsheetApp.openById(HOJA_CALENDARIO).getSheets()[0];
+  hoja.clearContents();
+  hoja.getRange(1, 1, filas.length, 3).setNumberFormat('@').setValues(filas);
+}
+
+function instalarSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sincronizarCalendario') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sincronizarCalendario').timeBased().everyHours(1).create();
+  sincronizarCalendario();
+}
