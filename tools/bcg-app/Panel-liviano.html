@@ -236,10 +236,10 @@ async function loadAll(fresh){
   $("gmsg").hidden=true;
   if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
   try{
-    const [e,c]=await Promise.all([get("Estadias!A1:R400"),get("Clientes!A1:K400")]);
+    const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
-      net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")])}));
+      net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
     const HC=c[0]||[],jx=n=>HC.indexOf(n);
     CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
@@ -447,29 +447,30 @@ const TCONC=[["Nov 2025",20652,519.89],["Dic 2025 (incluye obras)",309802,7913.4
 const mU=n=>"$U "+Math.round(n).toLocaleString("es-UY"),mD=n=>"US$ "+num2(n);
 const tSeas=s=>s.ci?seasonOf(s.ci):0;
 const tValid=s=>s.ci&&s.co&&!/cancel|no contratada|pendiente/i.test(s.st);
+const tInc=s=>tValid(s)||(s.ci&&s.co&&/cancel/i.test(s.st)&&s.net!==0);
+const tPL=(a,y)=>{const q=a.filter(s=>tSeas(s)===y),br=q.reduce((x,s)=>x+(s.br||0),0),co=-q.reduce((x,s)=>x+(s.cm||0),0),aj=q.reduce((x,s)=>x+(s.aj||0),0),fin=q.reduce((x,s)=>x+s.net,0);return{br,co,aj,fin,ok:Math.abs(br+co+aj-fin)<0.5}};
 const tLab=y=>"Temporada "+y+" · nov "+String((y-1)%100).padStart(2,"0")+" – oct "+String(y%100).padStart(2,"0");
-function tCobro(s){if(/^s[ií]/i.test(s.bank))return'<span class="pill p-ok">Acreditado</span>';if(/enviado/i.test(s.pay))return'<span class="pill p-warn">Enviado</span>';if(/hist/i.test(s.st))return'<span class="pill p-off">Histórica</span>';return'<span class="pill p-off">Por cobrar</span>'}
-function drawTemp(){if(!ST)return;const all=ST.filter(tValid);
+function tCobro(s){if(/cancel/i.test(s.st))return'<span class="pill p-off">Comisión cancelación</span>';if(/^s[ií]/i.test(s.bank))return'<span class="pill p-ok">Acreditado</span>';if(/enviado/i.test(s.pay))return'<span class="pill p-warn">Enviado</span>';if(/hist/i.test(s.st))return'<span class="pill p-off">Histórica</span>';return'<span class="pill p-off">Por cobrar</span>'}
+function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
   const ys=[...new Set(all.map(tSeas).concat([SEASON]))].sort((a,b)=>b-a);if(!TSEL||ys.indexOf(TSEL)<0)TSEL=SEASON;
   $("ttabs").innerHTML=ys.map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===TSEL}">${y}</button>`).join("");
   document.querySelectorAll("#ttabs button").forEach(b=>b.addEventListener("click",()=>{TSEL=+b.dataset.y;drawTemp()}));
-  const ss=all.filter(s=>tSeas(s)===TSEL).sort((a,b)=>a.ci-b.ci),incSh=ss.reduce((a,s)=>a+s.net,0),nn=ss.reduce((a,s)=>a+s.n,0),inc=TPDF[TSEL]?TPDF[TSEL].fin:incSh;
-  $("t-inc").textContent=usd(inc);$("t-inc2").textContent=ss.length+" reservas · "+tLab(TSEL);
+  const ss=all.filter(s=>tSeas(s)===TSEL).sort((a,b)=>a.ci-b.ci),incSh=ss.reduce((a,s)=>a+s.net,0),nv=ss.filter(tValid),nn=nv.reduce((a,s)=>a+s.n,0),inc=incSh;
+  $("t-inc").textContent=usd(inc);$("t-inc2").textContent=nv.length+" reservas · "+tLab(TSEL);
   $("t-meta").textContent=(inc/15000*100).toFixed(1).replace(".",",")+"%";$("t-meta2").textContent=inc>=15000?"Meta alcanzada":"faltan "+usd(15000-inc);
   $("t-n").textContent=nn;$("t-occ").textContent=(nn/365*100).toFixed(1).replace(".",",")+"% de las 365 noches";
   $("t-metas").innerHTML=[15000,20000,25000].map(m=>{const p=Math.min(100,inc/m*100);return`<div class="mrow"><span>Meta ${usd(m)}</span><div class="pbar"><i style="width:${p.toFixed(1)}%"></i></div><b>${p.toFixed(1).replace(".",",")}%</b></div>`}).join("");
-  const tot=ys.slice().reverse().map(y=>({y,v:TPDF[y]?TPDF[y].fin:all.filter(s=>tSeas(s)===y).reduce((a,s)=>a+s.net,0),n:all.filter(s=>tSeas(s)===y).length}));const mx=Math.max(1,...tot.map(t=>t.v));
+  const tot=ys.slice().reverse().map(y=>({y,v:all.filter(s=>tSeas(s)===y).reduce((a,s)=>a+s.net,0),n:all.filter(s=>tSeas(s)===y&&tValid(s)).length}));const mx=Math.max(1,...tot.map(t=>t.v));
   $("t-comp").innerHTML=tot.map(t=>`<div class="crow"><span>${t.y}${t.y===SEASON?"*":""}</span><div class="pbar"><i style="width:${(t.v/mx*100).toFixed(1)}%;background:${t.y===TSEL?"#3b7d8c":"#9fc3cd"}"></i></div><b>${usd(t.v)}</b></div>`).join("")+`<p class="muted">* temporada en curso: reservas comprometidas, no cobradas. Reservas: ${tot.map(t=>t.y+": "+t.n).join(" · ")}.</p>`;
   $("t-body").innerHTML=ss.map(s=>`<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}</div></td><td><span class="pill ${chan(s)==="Airbnb"?"p-air":"p-dir"}">${chan(s)}</span></td><td>${esc(s.ci.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))} → ${esc(s.co.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))}</td><td>${s.n}</td><td>${s.net?esc(num2(s.net)):"–"}</td><td>${tCobro(s)}</td></tr>`).join("")+(ss.length?`<tr><td><b>Total</b></td><td></td><td></td><td><b>${nn}</b></td><td><b>${esc(num2(inc))}</b></td><td></td></tr>`:'<tr><td colspan="6" class="muted">Sin reservas en esta temporada.</td></tr>');
   const P=TPDF[TSEL];$("t-gas").textContent=P?"US$ "+Math.round(P.g+P.o).toLocaleString("es-UY"):"Pendiente";$("t-gas2").textContent=P?mU(P.gU+P.oU)+" · operativos y obras":"planillas aún sin cargar";
-  const cur=SEASON,r=(l,fn)=>`<tr><td>${l}</td>`+[2025,2026,cur].map(y=>`<td>${fn(y)}</td>`).join("")+"</tr>",pd2=y=>TPDF[y],fin27=all.filter(s=>tSeas(s)===cur).reduce((a,s)=>a+s.net,0),dash="—",pen='<span class="muted">Pendiente</span>';
+  const cur=SEASON,r=(l,fn)=>`<tr><td>${l}</td>`+[2025,2026,cur].map(y=>`<td>${fn(y)}</td>`).join("")+"</tr>",pd2=y=>TPDF[y],L=y=>tPL(all,y),dash="—",pen='<span class="muted">Pendiente</span>';
   $("t-pl27").textContent=cur+"*";
-  $("t-pl").innerHTML=r("Ingresos brutos",y=>pd2(y)?num2(pd2(y).br):dash)+r("Ajustes",y=>pd2(y)?num2(pd2(y).aj):dash)+r("Comisiones Airbnb",y=>pd2(y)?num2(pd2(y).co):dash)+r("<b>Ingreso final del anfitrión</b>",y=>"<b>"+num2(pd2(y)?pd2(y).fin:fin27)+"</b>")
-   +r("Gastos operativos",y=>pd2(y)?num2(pd2(y).g)+'<div class="muted">'+mU(pd2(y).gU)+"</div>":pen)+r("Resultado operativo",y=>pd2(y)?num2(pd2(y).fin-pd2(y).g):dash)
+  $("t-pl").innerHTML=r("Ingresos brutos",y=>num2(L(y).br))+r("Ajustes",y=>num2(L(y).aj))+r("Comisiones Airbnb",y=>num2(L(y).co))+r("<b>Ingreso final del anfitrión</b>",y=>"<b>"+num2(L(y).fin)+"</b>")
+   +r("Gastos operativos",y=>pd2(y)?num2(pd2(y).g)+'<div class="muted">'+mU(pd2(y).gU)+"</div>":pen)+r("Resultado operativo",y=>pd2(y)?num2(L(y).fin-pd2(y).g):dash)
    +r("Obras (aparte)",y=>pd2(y)?(pd2(y).o?num2(pd2(y).o)+'<div class="muted">'+mU(pd2(y).oU)+"</div>":"Sin registro"):pen)
-   +r("<b>Resultado provisional</b>",y=>pd2(y)?'<b'+((pd2(y).fin-pd2(y).g-pd2(y).o)<0?' style="color:#b3261e"':"")+">"+num2(pd2(y).fin-pd2(y).g-pd2(y).o)+"</b>":dash);
-  const dif=incSh-(TPDF[2025]?TPDF[2025].fin:0),sh25=all.filter(s=>tSeas(s)===2025).reduce((a,s)=>a+s.net,0);
-  $("t-plnote").innerHTML="* "+cur+": reservas comprometidas, no cobradas; los gastos se cargan unas 2 semanas después de cada mes. Las obras de 2025 (US$ 15.000 declarados) y el capital aportado (US$ 15.000) quedan fuera de esta tabla."+(TPDF[2025]&&Math.abs(sh25-TPDF[2025].fin)>0.5?" Ojo: las reservas 2025 de la hoja Estadias suman US$ "+num2(sh25)+" y el reporte indica US$ "+num2(TPDF[2025].fin)+" (diferencia de US$ "+num2(sh25-TPDF[2025].fin)+", por un ajuste que no está en la hoja).":"");
+   +r("<b>Resultado provisional</b>",y=>pd2(y)?'<b'+((L(y).fin-pd2(y).g-pd2(y).o)<0?' style="color:#b3261e"':"")+">"+num2(L(y).fin-pd2(y).g-pd2(y).o)+"</b>":dash);
+    $("t-plnote").innerHTML="* "+cur+": reservas comprometidas, no cobradas; los gastos se cargan unas 2 semanas después de cada mes. Las obras de 2025 (US$ 15.000 declarados) y el capital aportado (US$ 15.000) quedan fuera de esta tabla.";
   $("t-gtemp").innerHTML=[2025,2026].map(y=>{const q=TPDF[y];return`<tr><td>${y}</td><td>${mU(q.gU+q.oU)}<div class="muted">${mD(q.g+q.o)}</div></td><td>${mU(q.gU)}<div class="muted">${mD(q.g)}</div></td><td>${mU(q.oU)}<div class="muted">${mD(q.o)}</div></td></tr>`}).join("")+`<tr><td>${cur}</td><td colspan="3" class="muted">Pendiente de carga (las planillas se cargan unas 2 semanas después del cierre de cada mes)</td></tr>`;
   $("t-conc").innerHTML=TCONC.map(x=>`<tr><td>${x[0]}</td><td>${mU(x[1])}</td><td>${num2(x[2])}</td></tr>`).join("")+`<tr><td><b>Total</b></td><td><b>${mU(712734)}</b></td><td><b>${num2(18025.84)}</b></td></tr>`;
   $("t-gcat").innerHTML=TCAT.map(x=>`<tr><td>${esc(x[0])}</td><td>${mU(x[1])}</td><td>${num2(x[2])}</td><td>${mU(x[3])}</td><td>${num2(x[4])}</td><td class="muted">Pendiente</td></tr>`).join("")+`<tr><td><b>Total</b></td><td><b>${mU(180277)}</b></td><td><b>${num2(4368.18)}</b></td><td><b>${mU(712734)}</b></td><td><b>${num2(18025.84)}</b></td><td class="muted">Pendiente</td></tr>`;
