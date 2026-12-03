@@ -57,10 +57,12 @@ function abLeerConfirmada_(asunto, cuerpo, fechaMail) {
   var cod = (t.match(/C[ÓO]DIGO DE CONFIRMACI[ÓO]N\s+(HM[A-Z0-9]{8})/i) || [])[1];
   if (!cod) return { error: 'No pude leer el código de la reserva' };
   var nom = (String(asunto).match(/Reservaci[óo]n confirmada:\s*(.+?)\s+llega el/i) || [])[1] || '';
-  var f = t.match(/Check-in\s+Check-out\s+[^\s\d]+,?\s*(\d{1,2})\s+([a-záéíóú]{3,5})\.?\s+[^\s\d]+,?\s*(\d{1,2})\s+([a-záéíóú]{3,5})/i);
+  // Con año ("dom, 10 ene 2027 dom, 17 ene 2027") o sin año ("lun, 14 dic vie, 18 dic")
+  var f = t.match(/Check-in\s+Check-out\s+[^\s\d]+,?\s*(\d{1,2})\s+([a-záéíóú]{3,5})\.?(?:\s+(\d{4}))?\s+[^\s\d]+,?\s*(\d{1,2})\s+([a-záéíóú]{3,5})\.?(?:\s+(\d{4}))?/i);
   if (!f) return { error: 'No pude leer las fechas', codigo: cod, nombre: nom };
-  var ci = abFechaSinAnio_(f[1], f[2], fechaMail), co = abFechaSinAnio_(f[3], f[4], fechaMail);
-  if (co <= ci) co = abFechaSinAnio_(f[3], f[4], new Date(Number(ci.slice(0, 4)) + 1, 0, 1));
+  var ci = f[3] ? abIso_(Number(f[3]), abMes_(f[2]), Number(f[1])) : abFechaSinAnio_(f[1], f[2], fechaMail);
+  var co = f[6] ? abIso_(Number(f[6]), abMes_(f[5]), Number(f[4])) : abFechaSinAnio_(f[4], f[5], fechaMail);
+  if (co <= ci) co = abFechaSinAnio_(f[4], f[5], new Date(Number(ci.slice(0, 4)) + 1, 0, 1));
   var nn = t.match(/x\s*(\d+)\s*noches/i), noches = nn ? Number(nn[1]) : Math.round((new Date(co) - new Date(ci)) / 86400000);
   var v = (t.match(/VIAJEROS\s+([^\n]+)/i) || [])[1] || '', ad = (v.match(/(\d+)\s*adulto/i) || [])[1], ni = (v.match(/(\d+)\s*ni[ñn]o/i) || [])[1], be = (v.match(/(\d+)\s*beb[ée]/i) || [])[1];
   var total = abMonto_((t.match(/TOTAL \(USD\)\s*\$?\s*([\d.,]+)/i) || [])[1]);
@@ -74,7 +76,7 @@ function abLeerConfirmada_(asunto, cuerpo, fechaMail) {
   return {
     tipo: 'confirmada', codigo: cod, nombre: nom, ci: ci, co: co, noches: noches,
     huespedes: (Number(ad) || 0) + (Number(ni) || 0), detalleHuespedes: obs.join(' y '),
-    total: total, neto: ganas, comision: com || Math.round((total - ganas) * 100) / 100, bruto: total, fechaReserva: abIso_(fechaMail.getFullYear(), fechaMail.getMonth() + 1, fechaMail.getDate())
+    total: total, neto: ganas, comision: com || Math.round((total - ganas) * 100) / 100, bruto: Math.round((ganas + (com || 0)) * 100) / 100, fechaReserva: abIso_(fechaMail.getFullYear(), fechaMail.getMonth() + 1, fechaMail.getDate())
   };
 }
 
@@ -184,7 +186,7 @@ function abPlanificar_(est, mails) {
       d.detalle.forEach(function (x) {
         var rr = porCod[x.codigo];
         if (!rr) { faltan.push(x.codigo); return; }
-        if (sentOk(rr)) { add(m, 'cobro', x.codigo, 'Ya cargada', rr.nombre + ': el envío ya figura (' + rr.enviado.slice(0, 60) + ').'); return; }
+        if (sentOk(rr)) { add(m, 'cobro', x.codigo, 'Ya cargada', rr.nombre + ': el envío ya figura (' + rr.enviado + ').'); return; }
         var texto = 'Enviado Airbnb ' + d.enviado + ' · USD ' + abMontoPunto_(x.monto) + ' · ' + d.id + ' · llega a más tardar ' + (d.llega || 's/d');
         rr.enviado = texto; rr.cobroId = d.id; rr.cobroMonto = x.monto; rr.cobroEnviado = d.enviado; rr.cobroLlega = d.llega;
         add(m, 'cobro', x.codigo, 'Nueva', rr.nombre + ': Pago Airbnb enviado = "' + texto + '".', { texto: texto, filaN: rr.fila });
