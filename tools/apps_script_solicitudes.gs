@@ -146,6 +146,12 @@ function leerReserva(codigo) {
           const o = String(d.pasos[claves[i]] || 'no');
           v = (o === 'ok' || o === 'now') ? o : 'no';
         }
+        // Instrucciones de llegada / salida: se marcan cuando el panel envía el email con el PDF
+        // (instrucciones.ingreso / instrucciones.egreso), no con Check in / Check out completo.
+        if (d.etapas && (k === 'llegada' || k === 'salida')) {
+          const ins = d.instrucciones && d.instrucciones[k === 'llegada' ? 'ingreso' : 'egreso'];
+          v = ins ? 'ok' : 'no';
+        }
         pasos[claves[i]] = v;
       });
       // El primer paso pendiente, si el anterior está hecho, es el "actual".
