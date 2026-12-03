@@ -100,6 +100,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
     <button type="button" data-v="clientes">Clientes</button>
     <button type="button" data-v="resenas">Reseñas</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
+    <button type="button" data-v="temporada">Reporte de temporada</button>
   </nav>
 </aside>
 <main>
@@ -149,6 +150,9 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
     <div class="card" id="cdia" style="margin-top:12px"><p class="muted" style="margin:0">Tocá un día para ver el detalle.</p></div>
   </section>
 
+  <section id="v-temporada" hidden>
+    <div class="card"><p class="muted">Reporte completo por temporada (noviembre a octubre). Las entradas salen de las reservas; los gastos se definen en la próxima etapa. Esta sección se está armando.</p></div>
+  </section>
   <section id="v-resenas" hidden>
     <p class="muted">Reseñas que dejan los huéspedes desde Mis reservas. Nada se muestra en la web hasta que lo publicás. Las reseñas de Airbnb se muestran aparte y no pasan por acá.</p>
     <div id="rvlist"><p class="muted">Cargando…</p></div>
@@ -187,7 +191,7 @@ const SEASON=seasonOf(today);document.querySelectorAll(".sl").forEach(e=>e.textC
 const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
-const TITLES={solicitudes:"Solicitudes",resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
+const TITLES={solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporada",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
   Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes()}));
