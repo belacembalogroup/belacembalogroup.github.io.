@@ -115,19 +115,11 @@ function montos_(estadia) {
     ret0: 0, ret20: sena * 0.2, ret30: sena * 0.3, ret50: sena * 0.5 };
 }
 
-/* ---------- Enviar contrato ---------- */
-/**
- * s = { nombre, email, tel, idioma:'es'|'en'|'pt', ci:'AAAA-MM-DD', co:'AAAA-MM-DD',
- *       noches, huespedes, estadia (numero en USD, sin limpieza) }
- */
-function enviarContrato(s) {
-  var prueba = prop_('MODO_PRUEBA') !== '0';
-  var pl = PLANTILLAS[s.idioma] || PLANTILLAS.es;
-  var cod = generarCodigo_(s.ci.slice(0, 4));
+/* ---------- Campos del contrato (los usan el envio y la vista previa) ---------- */
+function camposContrato_(s, cod) {
   var m = montos_(Number(s.estadia));
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-
-  var campos = {
+  return {
     codigo_reserva: cod, fecha_firma: fecha_(hoy),
     huesped_nombre: s.nombre, huesped_email: s.email, huesped_telefono: telFmt_(s.tel),
     checkin: fecha_(s.ci), checkout: fecha_(s.co), noches: String(s.noches),
@@ -137,6 +129,18 @@ function enviarContrato(s) {
     ret_0: usd_(m.ret0), ret_20: usd_(m.ret20), ret_30: usd_(m.ret30), ret_50: usd_(m.ret50),
     aclaracion: ''
   };
+}
+
+/* ---------- Enviar contrato ---------- */
+/**
+ * s = { nombre, email, tel, idioma:'es'|'en'|'pt', ci:'AAAA-MM-DD', co:'AAAA-MM-DD',
+ *       noches, huespedes, estadia (numero en USD, sin limpieza) }
+ */
+function enviarContrato(s) {
+  var prueba = prop_('MODO_PRUEBA') !== '0';
+  var pl = PLANTILLAS[s.idioma] || PLANTILLAS.es;
+  var cod = generarCodigo_(s.ci.slice(0, 4));
+  var campos = camposContrato_(s, cod);
 
   var data = { templates: {
     request_name: 'Contrato ' + cod + ' - ' + s.nombre,
@@ -432,6 +436,424 @@ function pagoCompleto(a) {
   }
   out.guardado = true;
   return out;
+}
+
+/* ---------- Vista previa del contrato (texto v7: ES / EN / PT) ---------- */
+var TEMPORALES = '1voUumTxpzB5j5zsYo2H8Om3n1WChA04r';   // carpeta "Contratos temporales" en Drive
+
+// Texto del contrato v7: el mismo que las plantillas de Zoho.
+// Si cambia una clausula en Zoho, hay que cambiarla tambien aqui para que la vista previa coincida.
+var TEXTO_CONTRATO = {
+ "es": {
+  "titulo": "Contrato de arrendamiento por temporada",
+  "dir": "Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay",
+  "grupo": "Bela Cembalo Group",
+  "contrN": "Contrato N.º:",
+  "h1": "CONTRATO DE ARRENDAMIENTO POR TEMPORADA",
+  "sub": "Con fines turísticos – Casa Bela Cembalo, Atlántida",
+  "intro": [
+   "En Atlántida, en la fecha de firma indicada en el cuadro Datos del Arrendatario y de la reserva, comparecen:",
+   "POR UNA PARTE (Arrendadora): Erika Analia Bela Silveira, cédula de identidad 3.507.051-1, con domicilio en Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, titular de Casa Bela Cembalo – Atlántida, integrante de Bela Cembalo Group. Contacto para la reserva y la estadía: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email casabelacembalo@gmail.com.",
+   "POR OTRA PARTE (Arrendatario): la persona identificada en el cuadro siguiente."
+  ],
+  "cuadroTit": "DATOS DEL ARRENDATARIO Y DE LA RESERVA",
+  "labels": [
+   "Fecha de firma",
+   "Nombre completo",
+   "Documento (tipo y n.º)",
+   "Nacionalidad",
+   "Domicilio",
+   "Email",
+   "Teléfono",
+   "Check-in (desde las 16:00 h)",
+   "Check-out (hasta las 10:00 h)",
+   "Noches",
+   "Máximo de personas",
+   "Acompañantes (nombres)",
+   "Precio de la estadía",
+   "Limpieza final",
+   "Precio total",
+   "Seña 50 % (al reservar)",
+   "Saldo 50 %",
+   "Depósito de garantía 20 % (reembolsable)",
+   "Pago final: saldo + depósito"
+  ],
+  "prex": "Datos para el pago Prex: 24837601 - Ezequiel Cembalo",
+  "pre": "Ambas partes, mayores de edad, celebran este contrato de arrendamiento por temporada con fines turísticos, según las siguientes cláusulas. \"Datos de la reserva\" remite al cuadro anterior.",
+  "clTit": "CLÁUSULAS",
+  "cl": [
+   {
+    "t": "PRIMERA – Objeto y marco legal.",
+    "p": "El Arrendador da en arrendamiento por temporada al Arrendatario la vivienda Casa Bela Cembalo, Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, amueblada y equipada según el inventario que se entrega al check-in, con destino exclusivo de vivienda turística transitoria. Es un arrendamiento por temporada en zona turística, comprendido en el artículo 28 literal A del Decreto-Ley 14.219 y sus modificativas, con plazo inferior a 120 días; no se aplican los plazos, prórrogas ni beneficios de los arrendamientos urbanos comunes."
+   },
+   {
+    "t": "SEGUNDA – Plazo y ocupantes.",
+    "p": "El arrendamiento rige desde el check-in (16:00 h) hasta el check-out (10:00 h) indicados en Datos de la reserva y vence de pleno derecho, sin necesidad de aviso. La entrada anticipada o salida tardía se acuerda por escrito, con costo adicional. La casa será ocupada como máximo por las personas indicadas en Datos de la reserva. No se permiten personas adicionales ni visitas a pernoctar sin autorización escrita, ni subarrendar o ceder este contrato."
+   },
+   {
+    "t": "TERCERA – Precio, pago y depósito.",
+    "p": "El precio total indicado en Datos de la reserva incluye la estadía, la limpieza final (US$ 60), ropa de cama y toallas, incluidas las de playa; en estadías largas las limpiezas extra se cobran aparte. Se paga por transferencia a la cuenta Prex indicada, en dos partes: (a) seña del 50 % al reservar; la reserva queda confirmada solo con la seña acreditada y este contrato firmado; (b) hasta 48 horas antes del check-in, el saldo del 50 % más un depósito de garantía reembolsable del 20 % del precio total. Si este pago no se realiza en plazo, el Arrendador puede cancelar la reserva y aplicar la cláusula cuarta. El depósito garantiza daños, faltantes, consumos, limpieza extraordinaria y multas; se devuelve dentro de 7 días del check-out, descontando los importes justificados con detalle y fotos. Si los daños lo superan, el Arrendatario abona la diferencia."
+   },
+   {
+    "t": "CUARTA – Cancelación.",
+    "p": "Si el Arrendatario cancela, se retiene sobre la seña según la anticipación al check-in:",
+    "tabla": true,
+    "p2": "El resto se devuelve dentro de 7 días. La cancelación se comunica por email o WhatsApp. No hay devolución por noches no usadas si el Arrendatario se retira antes. Si el Arrendador no puede entregar la casa por causa propia o fuerza mayor, devuelve el 100 % de lo pagado, sin otra indemnización."
+   },
+   {
+    "t": "QUINTA – Entrega y reglas de la casa.",
+    "p": "La casa se entrega limpia y en buen estado, conforme al inventario, con las llaves y el control remoto en cajas de seguridad. El Arrendatario se obliga a no llevar mascotas, no hacer fiestas ni eventos, respetar el descanso de los vecinos, no fumar dentro de la casa, mantener en reserva los códigos de acceso, alarma y wifi, cuidar la vivienda y su equipamiento, y cumplir la Guía de la casa e instrucciones de check-out que el Arrendador le envía antes del check-in, que forman parte de este contrato. El incumplimiento grave permite al Arrendador rescindir el contrato y pedir la desocupación inmediata, sin devolución del precio. Si la casa requiere una limpieza extraordinaria, se cobran US$ 60 del depósito. La pérdida o rotura de llaves o controles se cobra a costo de reposición."
+   },
+   {
+    "t": "SEXTA – No desocupación.",
+    "p": "Si el Arrendatario se retira más de 2 horas después del check-out sin autorización escrita, paga como multa un día completo de estadía por cada día o fracción de demora, que puede descontarse del depósito. Si hay otro check-in ese día, debe retirarse a la hora indicada sin excepción y responde además por los perjuicios causados a la reserva siguiente, sin perjuicio del desalojo previsto por la ley."
+   },
+   {
+    "t": "SÉPTIMA – Responsabilidad y servicios.",
+    "p": "El Arrendatario responde por los daños causados por él, sus acompañantes o invitados, y por los menores a su cargo. El Arrendador no responde por pérdida o robo de objetos personales, accidentes por mal uso de la vivienda o su equipamiento, ni cortes de servicios públicos. Se incluyen luz, agua, wifi y gas (primera garrafa; las adicionales son a cargo del Arrendatario)."
+   },
+   {
+    "t": "OCTAVA – Disposiciones generales.",
+    "p": "El Arrendador puede ingresar con aviso previo para reparaciones urgentes o para verificar el cumplimiento del contrato, y sin aviso en caso de emergencia. La mora se produce de pleno derecho, sin necesidad de intimación. Son válidas las comunicaciones por email y WhatsApp a los datos de la comparecencia. Este contrato se rige por la ley uruguaya, con jurisdicción de los tribunales de Canelones, y las partes aceptan firmarlo en forma electrónica, con igual validez que el original."
+   },
+   {
+    "t": "NOVENA – Documento de identidad.",
+    "p": "Al firmar, el Arrendatario adjunta una imagen de su documento vigente (cédula o DNI del Mercosur, o pasaporte). La Arrendadora la usará solo para identificarlo, en forma confidencial, sin compartirla con terceros salvo obligación legal."
+   }
+  ],
+  "cab": [
+   "Aviso antes del check-in",
+   "Se retiene de la seña",
+   "Monto retenido"
+  ],
+  "rows": [
+   [
+    "14 días o más",
+    "0 % (sin costo)"
+   ],
+   [
+    "13 a 7 días",
+    "20 %"
+   ],
+   [
+    "6 a 3 días",
+    "30 %"
+   ],
+   [
+    "2 días o menos",
+    "50 %"
+   ]
+  ],
+  "docs": [
+   "Frente del documento (obligatorio):",
+   "Dorso del documento (opcional):"
+  ],
+  "firmas": "FIRMAS",
+  "firmasTxt": "En prueba de conformidad, las partes firman dos ejemplares de igual tenor en el lugar y fecha indicados.",
+  "f1": "Firma – ARRENDADORA",
+  "erika": "Erika Analia Bela Silveira",
+  "f2": "Firma – ARRENDATARIO",
+  "ac": "Aclaración:"
+ },
+ "en": {
+  "titulo": "Seasonal lease agreement",
+  "dir": "Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay",
+  "grupo": "Bela Cembalo Group",
+  "contrN": "Contract No.:",
+  "h1": "SEASONAL LEASE AGREEMENT",
+  "sub": "For tourist purposes – Casa Bela Cembalo, Atlántida",
+  "intro": [
+   "In Atlántida, on the signing date shown in the Tenant and Booking Details table, the following parties appear:",
+   "ON THE ONE HAND (Landlord): Erika Analia Bela Silveira, Uruguayan identity card 3.507.051-1, domiciled at Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, owner of Casa Bela Cembalo – Atlántida, a member of Bela Cembalo Group. Contact for the booking and the stay: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email casabelacembalo@gmail.com.",
+   "ON THE OTHER HAND (Tenant): the person identified in the following table."
+  ],
+  "cuadroTit": "TENANT AND BOOKING DETAILS",
+  "labels": [
+   "Signing date",
+   "Full name",
+   "ID document (type and no.)",
+   "Nationality",
+   "Home address",
+   "Email",
+   "Phone",
+   "Check-in (from 4:00 p.m.)",
+   "Check-out (by 10:00 a.m.)",
+   "Nights",
+   "Maximum number of guests",
+   "Other guests (names)",
+   "Price of the stay",
+   "Final cleaning",
+   "Total price",
+   "50% deposit (upon booking)",
+   "50% balance",
+   "20% security deposit (refundable)",
+   "Final payment: balance + security deposit"
+  ],
+  "prex": "Payment details Prex: 24837601 - Ezequiel Cembalo",
+  "pre": "Both parties, being of legal age, enter into this seasonal lease agreement for tourist purposes, under the following clauses. \"Booking Details\" refers to the table above.",
+  "clTit": "CLAUSES",
+  "cl": [
+   {
+    "t": "FIRST – Purpose and legal framework.",
+    "p": "The Landlord leases to the Tenant, for the season, the house Casa Bela Cembalo, Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, furnished and equipped according to the inventory delivered at check-in, to be used exclusively as temporary tourist accommodation. This is a seasonal lease in a tourist area, covered by article 28, item A, of Decree-Law 14.219 and its amendments, for a term of less than 120 days; the terms, extensions and benefits of ordinary urban leases do not apply."
+   },
+   {
+    "t": "SECOND – Term and occupants.",
+    "p": "The lease runs from check-in (4:00 p.m.) to check-out (10:00 a.m.) as shown in Booking Details and ends automatically, without any notice being required. Early check-in or late check-out must be agreed in writing, at an additional cost. The house may be occupied by no more than the number of people shown in Booking Details. Additional people or overnight visitors are not allowed without written authorization, nor may this agreement be sublet or assigned."
+   },
+   {
+    "t": "THIRD – Price, payment and security deposit.",
+    "p": "The total price shown in Booking Details includes the stay, the final cleaning (US$ 60), bed linen and towels, beach towels included; for long stays, extra cleanings are charged separately. Payment is made by transfer to the Prex account shown, in two parts: (a) a 50% deposit upon booking; the booking is confirmed only once the deposit has been received and this agreement has been signed; (b) no later than 48 hours before check-in, the 50% balance plus a refundable security deposit of 20% of the total price. If this payment is not made on time, the Landlord may cancel the booking and apply the fourth clause. The security deposit covers damage, missing items, consumption, extraordinary cleaning and penalties; it is refunded within 7 days after check-out, less any amounts justified with details and photos. If the damage exceeds it, the Tenant pays the difference."
+   },
+   {
+    "t": "FOURTH – Cancellation.",
+    "p": "If the Tenant cancels, the following is retained from the deposit, depending on the notice given before check-in:",
+    "tabla": true,
+    "p2": "The rest is refunded within 7 days. Cancellations must be notified by email or WhatsApp. There is no refund for unused nights if the Tenant leaves early. If the Landlord cannot deliver the house for its own reasons or force majeure, it refunds 100% of the amount paid, with no further compensation."
+   },
+   {
+    "t": "FIFTH – Handover and house rules.",
+    "p": "The house is delivered clean and in good condition, according to the inventory, with the keys and the remote control in lockboxes. The Tenant undertakes not to bring pets, not to hold parties or events, to respect the neighbours' rest, not to smoke inside the house, to keep the access, alarm and wifi codes confidential, to take care of the house and its equipment, and to follow the House Guide and check-out instructions that the Landlord sends before check-in, which form part of this agreement. A serious breach allows the Landlord to terminate the agreement and require the house to be vacated immediately, with no refund of the price. If the house requires extraordinary cleaning, US$ 60 is charged from the security deposit. Lost or broken keys or remote controls are charged at replacement cost."
+   },
+   {
+    "t": "SIXTH – Failure to vacate.",
+    "p": "If the Tenant leaves more than 2 hours after check-out without written authorization, they pay as a penalty one full day of the stay for each day or part of a day of delay, which may be deducted from the security deposit. If there is another check-in that day, the Tenant must leave at the stated time without exception and is also liable for any harm caused to the next booking, without prejudice to eviction as provided by law."
+   },
+   {
+    "t": "SEVENTH – Liability and utilities.",
+    "p": "The Tenant is liable for damage caused by them, their companions or guests, and for the minors in their care. The Landlord is not liable for the loss or theft of personal belongings, accidents due to misuse of the house or its equipment, or public utility outages. Electricity, water, wifi and gas are included (first gas cylinder; additional cylinders are paid by the Tenant)."
+   },
+   {
+    "t": "EIGHTH – General provisions.",
+    "p": "The Landlord may enter with prior notice for urgent repairs or to check compliance with this agreement, and without notice in an emergency. Default occurs automatically, without the need for formal notice. Communications by email and WhatsApp to the details given above are valid. This agreement is governed by Uruguayan law, under the jurisdiction of the courts of Canelones, and the parties agree to sign it electronically, with the same validity as the original."
+   },
+   {
+    "t": "NINTH – ID document.",
+    "p": "When signing, the Tenant attaches an image of their valid ID (Mercosur identity card or DNI, or passport). The Landlord will use it only to identify the Tenant, confidentially, without sharing it with third parties unless required by law."
+   }
+  ],
+  "cab": [
+   "Notice before check-in",
+   "Retained from the deposit",
+   "Amount retained"
+  ],
+  "rows": [
+   [
+    "14 days or more",
+    "0% (free of charge)"
+   ],
+   [
+    "13 to 7 days",
+    "20%"
+   ],
+   [
+    "6 to 3 days",
+    "30%"
+   ],
+   [
+    "2 days or less",
+    "50%"
+   ]
+  ],
+  "docs": [
+   "Front of the document (required):",
+   "Back of the document (optional):"
+  ],
+  "firmas": "SIGNATURES",
+  "firmasTxt": "In witness whereof, the parties sign two identical copies at the place and on the date indicated.",
+  "f1": "Signature – LANDLORD",
+  "erika": "Erika Analia Bela Silveira",
+  "f2": "Signature – TENANT",
+  "ac": "Printed name:"
+ },
+ "pt": {
+  "titulo": "Contrato de locação por temporada",
+  "dir": "Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay",
+  "grupo": "Bela Cembalo Group",
+  "contrN": "Contrato N.º:",
+  "h1": "CONTRATO DE LOCAÇÃO POR TEMPORADA",
+  "sub": "Para fins turísticos – Casa Bela Cembalo, Atlántida",
+  "intro": [
+   "Em Atlántida, na data de assinatura indicada no quadro Dados do Locatário e da reserva, comparecem:",
+   "DE UM LADO (Locadora): Erika Analia Bela Silveira, cédula de identidade uruguaia 3.507.051-1, com domicílio em Calle 9 54 y Rambla, Atlántida, Canelones, Uruguai, titular da Casa Bela Cembalo – Atlántida, integrante do Bela Cembalo Group. Contato para a reserva e a estadia: Ezequiel Cembalo, WhatsApp +1 667 204 1266, e-mail casabelacembalo@gmail.com.",
+   "DE OUTRO LADO (Locatário): a pessoa identificada no quadro a seguir."
+  ],
+  "cuadroTit": "DADOS DO LOCATÁRIO E DA RESERVA",
+  "labels": [
+   "Data de assinatura",
+   "Nome completo",
+   "Documento (tipo e n.º)",
+   "Nacionalidade",
+   "Endereço residencial",
+   "E-mail",
+   "Telefone",
+   "Check-in (a partir das 16h)",
+   "Check-out (até as 10h)",
+   "Noites",
+   "Número máximo de pessoas",
+   "Acompanhantes (nomes)",
+   "Preço da estadia",
+   "Limpeza final",
+   "Preço total",
+   "Sinal de 50% (ao reservar)",
+   "Saldo de 50%",
+   "Caução de 20% (reembolsável)",
+   "Pagamento final: saldo + caução"
+  ],
+  "prex": "Dados para pagamento Prex: 24837601 - Ezequiel Cembalo",
+  "pre": "Ambas as partes, maiores de idade, celebram este contrato de locação por temporada para fins turísticos, conforme as cláusulas a seguir. \"Dados da reserva\" remete ao quadro anterior.",
+  "clTit": "CLÁUSULAS",
+  "cl": [
+   {
+    "t": "PRIMEIRA – Objeto e marco legal.",
+    "p": "O Locador dá em locação por temporada ao Locatário o imóvel Casa Bela Cembalo, Calle 9 54 y Rambla, Atlántida, Canelones, Uruguai, mobiliado e equipado conforme o inventário entregue no check-in, destinado exclusivamente à hospedagem turística temporária. Trata-se de locação por temporada em zona turística, compreendida no artigo 28, alínea A, do Decreto-Lei 14.219 e suas alterações, com prazo inferior a 120 dias; não se aplicam os prazos, prorrogações nem benefícios das locações urbanas comuns."
+   },
+   {
+    "t": "SEGUNDA – Prazo e ocupantes.",
+    "p": "A locação vigora do check-in (16h) ao check-out (10h) indicados em Dados da reserva e termina de pleno direito, sem necessidade de aviso. A entrada antecipada ou saída tardia é combinada por escrito, com custo adicional. A casa será ocupada no máximo pelo número de pessoas indicado em Dados da reserva. Não são permitidas pessoas adicionais nem visitas para pernoitar sem autorização por escrito, nem sublocar ou ceder este contrato."
+   },
+   {
+    "t": "TERCEIRA – Preço, pagamento e caução.",
+    "p": "O preço total indicado em Dados da reserva inclui a estadia, a limpeza final (US$ 60), roupa de cama e toalhas, incluídas as de praia; em estadias longas, as limpezas extras são cobradas à parte. O pagamento é feito por transferência para a conta Prex indicada, em duas partes: (a) sinal de 50% ao reservar; a reserva só fica confirmada com o sinal creditado e este contrato assinado; (b) até 48 horas antes do check-in, o saldo de 50% mais uma caução reembolsável de 20% do preço total. Se esse pagamento não for feito no prazo, o Locador pode cancelar a reserva e aplicar a cláusula quarta. A caução garante danos, faltas, consumos, limpeza extraordinária e multas; é devolvida em até 7 dias após o check-out, descontados os valores justificados com detalhes e fotos. Se os danos a superarem, o Locatário paga a diferença."
+   },
+   {
+    "t": "QUARTA – Cancelamento.",
+    "p": "Se o Locatário cancelar, retém-se do sinal conforme a antecedência em relação ao check-in:",
+    "tabla": true,
+    "p2": "O restante é devolvido em até 7 dias. O cancelamento é comunicado por email ou WhatsApp. Não há devolução pelas noites não utilizadas se o Locatário sair antes. Se o Locador não puder entregar a casa por causa própria ou força maior, devolve 100% do valor pago, sem outra indenização."
+   },
+   {
+    "t": "QUINTA – Entrega e regras da casa.",
+    "p": "A casa é entregue limpa e em bom estado, conforme o inventário, com as chaves e o controle remoto em cofres de segurança. O Locatário se obriga a não levar animais de estimação, não fazer festas nem eventos, respeitar o descanso dos vizinhos, não fumar dentro da casa, manter em sigilo os códigos de acesso, alarme e wifi, cuidar do imóvel e de seus equipamentos e cumprir o Guia da casa e as instruções de check-out que o Locador envia antes do check-in, que fazem parte deste contrato. O descumprimento grave permite ao Locador rescindir o contrato e exigir a desocupação imediata, sem devolução do preço. Se a casa exigir limpeza extraordinária, cobram-se US$ 60 da caução. A perda ou quebra de chaves ou controles é cobrada pelo custo de reposição."
+   },
+   {
+    "t": "SEXTA – Não desocupação.",
+    "p": "Se o Locatário sair mais de 2 horas após o check-out sem autorização por escrito, paga como multa um dia completo de estadia por cada dia ou fração de atraso, que pode ser descontado da caução. Se houver outro check-in nesse dia, deve sair no horário indicado sem exceção e responde também pelos prejuízos causados à reserva seguinte, sem prejuízo do despejo previsto em lei."
+   },
+   {
+    "t": "SÉTIMA – Responsabilidade e serviços.",
+    "p": "O Locatário responde pelos danos causados por ele, seus acompanhantes ou convidados, e pelos menores sob sua responsabilidade. O Locador não responde por perda ou roubo de objetos pessoais, acidentes por mau uso do imóvel ou de seus equipamentos, nem por cortes de serviços públicos. Estão incluídos luz, água, wifi e gás (primeiro botijão; os adicionais ficam a cargo do Locatário)."
+   },
+   {
+    "t": "OITAVA – Disposições gerais.",
+    "p": "O Locador pode entrar com aviso prévio para reparos urgentes ou para verificar o cumprimento do contrato, e sem aviso em caso de emergência. A mora ocorre de pleno direito, sem necessidade de notificação. São válidas as comunicações por email e WhatsApp para os dados da qualificação das partes. Este contrato rege-se pela lei uruguaia, com foro nos tribunais de Canelones, e as partes aceitam assiná-lo de forma eletrônica, com a mesma validade do original."
+   },
+   {
+    "t": "NONA – Documento de identidade.",
+    "p": "Ao assinar, o Locatário anexa uma imagem de seu documento válido (cédula ou DNI do Mercosul, ou passaporte). A Locadora a usará apenas para identificá-lo, de forma confidencial, sem compartilhá-la com terceiros, salvo obrigação legal."
+   }
+  ],
+  "cab": [
+   "Aviso antes do check-in",
+   "Retido do sinal",
+   "Valor retido"
+  ],
+  "rows": [
+   [
+    "14 dias ou mais",
+    "0% (sem custo)"
+   ],
+   [
+    "13 a 7 dias",
+    "20%"
+   ],
+   [
+    "6 a 3 dias",
+    "30%"
+   ],
+   [
+    "2 dias ou menos",
+    "50%"
+   ]
+  ],
+  "docs": [
+   "Frente do documento (obrigatório):",
+   "Verso do documento (opcional):"
+  ],
+  "firmas": "ASSINATURAS",
+  "firmasTxt": "E, por estarem de acordo, as partes assinam duas vias de igual teor, no local e na data indicados.",
+  "f1": "Assinatura – LOCADORA",
+  "erika": "Erika Analia Bela Silveira",
+  "f2": "Assinatura – LOCATÁRIO",
+  "ac": "Nome legível:"
+ }
+};
+
+// Orden de las filas del cuadro de datos -> campo que se completa ('' = lo completa el huesped al firmar)
+var FILAS_CUADRO = ['fecha_firma', 'huesped_nombre', '', '', '', 'huesped_email', 'huesped_telefono', 'checkin', 'checkout',
+  'noches', 'max_personas', '', 'precio_estadia', 'limpieza', 'precio_total', 'sena', 'saldo', 'deposito', 'pago_final'];
+
+function esc_(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function contratoHtml_(idioma, c, numero) {
+  var T = TEXTO_CONTRATO[idioma] || TEXTO_CONTRATO.es;
+  var td = 'border:1px solid #999;padding:4px 6px;font-size:10pt;vertical-align:top;';
+  var h = [];
+  h.push('<html><head><meta charset="utf-8"><title>' + esc_(T.titulo) + '</title></head>');
+  h.push('<body style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#111;line-height:1.35;margin:18px">');
+  h.push('<div style="background:#fff3cd;border:1px solid #e0b100;padding:6px 10px;margin-bottom:12px;font-size:9pt"><b>VISTA PREVIA</b> – este documento no está firmado ni enviado.</div>');
+  h.push('<table style="width:100%;border-bottom:1px solid #999;margin-bottom:10px"><tr><td style="font-size:9pt;color:#555">' + esc_(T.titulo) + '<br>' + esc_(T.dir) + '<br>' + esc_(T.grupo) + '</td>'
+    + '<td style="text-align:right;font-size:9pt"><b>' + esc_(T.contrN) + '</b> ' + esc_(numero) + '</td></tr></table>');
+  h.push('<h2 style="text-align:center;margin:8px 0 2px">' + esc_(T.h1) + '</h2>');
+  h.push('<p style="text-align:center;margin:0 0 10px">' + esc_(T.sub) + '</p>');
+  T.intro.forEach(function (p) { h.push('<p style="margin:6px 0">' + esc_(p) + '</p>'); });
+  h.push('<p style="margin:12px 0 4px"><b>' + esc_(T.cuadroTit) + '</b></p>');
+  h.push('<table style="width:100%;border-collapse:collapse">');
+  T.labels.forEach(function (lab, i) {
+    var k = FILAS_CUADRO[i], v = k ? c[k] : '';
+    h.push('<tr><td style="' + td + 'width:46%;background:#f1f1f1">' + esc_(lab) + '</td><td style="' + td + '">' + esc_(v) + '</td></tr>');
+  });
+  h.push('<tr><td colspan="2" style="' + td + 'background:#f1f1f1">' + esc_(T.prex) + '</td></tr></table>');
+  h.push('<p style="margin:10px 0">' + esc_(T.pre) + '</p>');
+  h.push('<div style="page-break-before:always"></div><h3 style="margin:6px 0">' + esc_(T.clTit) + '</h3>');
+  var ret = ['ret_0', 'ret_20', 'ret_30', 'ret_50'];
+  T.cl.forEach(function (cl, n) {
+    if (n === T.cl.length - 1) h.push('<div style="page-break-before:always"></div>');
+    var m = /^([^.]*\.)\s*(.*)$/.exec(cl.t);
+    h.push('<p style="margin:7px 0;text-align:justify"><b>' + esc_(cl.t) + '</b> ' + esc_(cl.p) + '</p>');
+    if (cl.tabla) {
+      h.push('<table style="width:100%;border-collapse:collapse;margin:4px 0"><tr>'
+        + T.cab.map(function (x) { return '<td style="' + td + 'background:#f1f1f1"><b>' + esc_(x) + '</b></td>'; }).join('') + '</tr>');
+      T.rows.forEach(function (r, i) {
+        h.push('<tr><td style="' + td + '">' + esc_(r[0]) + '</td><td style="' + td + '">' + esc_(r[1]) + '</td><td style="' + td + '">' + esc_(c[ret[i]]) + '</td></tr>');
+      });
+      h.push('</table><p style="margin:7px 0;text-align:justify">' + esc_(cl.p2) + '</p>');
+    }
+  });
+  var box = 'border:1px dashed #999;height:46px;margin:2px 0 8px;font-size:8pt;color:#888;padding:4px';
+  h.push('<p style="margin:6px 0 2px">' + esc_(T.docs[0]) + '</p><div style="' + box + '">&nbsp;</div>');
+  h.push('<p style="margin:6px 0 2px">' + esc_(T.docs[1]) + '</p><div style="' + box + '">&nbsp;</div>');
+  h.push('<h3 style="margin:14px 0 4px">' + esc_(T.firmas) + '</h3><p style="margin:4px 0 26px">' + esc_(T.firmasTxt) + '</p>');
+  h.push('<table style="width:100%"><tr><td style="width:50%;padding-right:20px"><div style="border-top:1px solid #111;padding-top:4px;font-size:10pt"><b>' + esc_(T.f1) + '</b><br>' + esc_(T.erika) + '</div></td>'
+    + '<td style="width:50%;padding-left:20px"><div style="border-top:1px solid #111;padding-top:4px;font-size:10pt"><b>' + esc_(T.f2) + '</b><br>' + esc_(T.ac) + '</div></td></tr></table>');
+  h.push('</body></html>');
+  return h.join('\n');
+}
+
+/** s = { nombre, email, tel, idioma, ci, co, noches, huespedes, estadia }. No guarda ni envia nada. */
+function vistaPreviaContrato(s) {
+  if (!s || !s.ci || !s.co || !s.nombre || !(Number(s.estadia) > 0)) return { ok: false, error: 'Faltan datos: nombre, fechas o precio de la estadia.' };
+  var idioma = TEXTO_CONTRATO[s.idioma] ? s.idioma : 'es';
+  var cod = 'CBC-' + String(s.ci).slice(0, 4) + '-XXXX';
+  var c = camposContrato_(s, cod);
+  return { ok: true, idioma: idioma, codigo: cod, html: contratoHtml_(idioma, c, cod + ' (se asigna al enviar)') };
+}
+
+/** Guarda la vista previa como PDF en "Contratos temporales" (Drive). Es un archivo temporal, no un contrato. */
+function guardarVistaPrevia(s) {
+  var r = vistaPreviaContrato(s);
+  if (!r.ok) return r;
+  var hora = Utilities.formatDate(new Date(), 'America/Montevideo', 'HHmm');
+  var nombre = 'Contrato VISTA PREVIA - ' + s.nombre + ' ' + s.ci + ' (' + hora + ').pdf';
+  var pdf = Utilities.newBlob(r.html, 'text/html', 'vista.html').getAs('application/pdf').setName(nombre);
+  var f = DriveApp.getFolderById(TEMPORALES).createFile(pdf);
+  return { ok: true, nombre: nombre, url: f.getUrl() };
+}
+
+function pruebaVistaPrevia() {
+  var r = vistaPreviaContrato({ nombre: 'Prueba Huesped', email: 'x@y.com', tel: '+59899000000', idioma: 'es',
+    ci: '2027-08-10', co: '2027-08-15', noches: 5, huespedes: 4, estadia: 824 });
+  Logger.log(r.ok ? 'OK, HTML de ' + r.html.length + ' caracteres' : r.error);
 }
 
 // Pruebas desde el editor (usar solo con un contrato ya firmado).
