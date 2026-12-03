@@ -101,3 +101,4 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 - Email "Reserva confirmada": se envía solo la primera vez que se marca la seña, nunca en MODO_PRUEBA.
 - Email de agradecimiento (ES/EN/PT): se envía una sola vez al marcar Check out completo (botón del panel o marca automática de las 10:00), nunca en MODO_PRUEBA; botón "Dejar mi reseña" → Mis reservas. Si falla el envío, el panel avisa.
 - Reseña en Mis reservas: el formulario se muestra con la seña acreditada y (Check out completo marcado **o** fecha de salida pasada). El script público devuelve `checkout` (de `etapas.salida` del `.json`) y `guardarResena` aplica la misma regla.
+- Página `/panel/`: el botón Entrar pasa por el selector de cuentas de Google (AccountChooser con casabelacembalo@gmail.com) y luego abre el panel, para quien usa varias cuentas en Chrome.
