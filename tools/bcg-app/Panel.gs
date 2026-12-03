@@ -7,6 +7,7 @@
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Panel')
     .setTitle('Bela Cembalo Group - Panel')
+    .setFaviconUrl('https://belacembalogroup.com/panel/favicon.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
