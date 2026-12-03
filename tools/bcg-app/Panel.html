@@ -299,6 +299,7 @@ async function loadAll(fresh){
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
+    try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
       net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
@@ -544,7 +545,7 @@ function drawPend(){const el=$("h-pend");if(!el)return;
       PEND[row-2]=[PEND[row-2][0],on?"Sí":"",on?ymd(today):""];drawPend()}
     catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
 // ---- Hoy ----
-let RESP=null;
+let RESP=null,ACC=null;
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
   const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
@@ -563,6 +564,8 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const at=[];
   cam.forEach(c=>at.push(`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`));
   if(ph)at.push(`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`);
+  if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
+    if(mal.length){const u=mal[mal.length-1];at.push(`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`)}}
   $("h-atn").innerHTML=at.length?at.join(""):'<p class="muted">Nada pendiente.</p>';
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
   const R=(RESP||[]).slice(1).filter(r=>r[0]);const u=R[R.length-1];
