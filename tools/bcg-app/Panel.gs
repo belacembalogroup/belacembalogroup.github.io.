@@ -23,6 +23,8 @@ function bridge(server, tool, argsJson) {
   else if (server === 'BCG' && tool === 'contratoFirmado') out = contratoFirmado(a);
   else if (server === 'BCG' && tool === 'reservaConfirmada') out = reservaConfirmada(a);
   else if (server === 'BCG' && tool === 'pagoCompleto') out = pagoCompleto(a);
+  else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
+  else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
 }

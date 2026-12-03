@@ -66,3 +66,8 @@ Pendiente:
 ## Cómo seguir
 
 Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. Antes de cada cambio de código, pedir que lo pruebe con datos simulados y que me entregue los archivos completos para pegar, con pasos cortos.
+
+
+## Vista previa del contrato (2/12/2026)
+- Primer botón de etapa de Solicitudes: ventana con el contrato v7 en pantalla (ES/EN/PT), estadía editable, [Guardar PDF en Drive] (carpeta Contratos temporales) y [Marcar como revisada]. No envía ni guarda contratos.
+- El texto está duplicado en `TEXTO_CONTRATO` (Contratos.gs) y en las plantillas de Zoho: si cambia una cláusula en Zoho, cambiarla también ahí.

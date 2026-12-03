@@ -247,7 +247,7 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
 <div class="ln">${esc(s.tel)}${s.mail?" · "+esc(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}${k<3?`<button type="button" data-a="disc" data-r="${s.row}">Descartar</button>`:""}`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
-  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
+  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
     if(a==="disc")solSet(s.row,21,"'"+ymdS(new Date()));else if(a==="rest")solSet(s.row,21,"");else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
 
@@ -326,6 +326,35 @@ function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)re
     await solSet(s.row,SCOL[col],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
 const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Reserva confirmada",3);
 const abrirPago=row=>abrirPaso(row,"pagoCompleto","Pago completo recibido",4);
+/* ---- Vista previa del contrato ---- */
+function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
+  const old=document.getElementById("envmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="envmod";
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  const idi=idiomaCod(s.idioma);
+  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:760px;width:100%;padding:20px;color:#111;max-height:92vh;overflow:auto">
+  <h3 style="margin:0 0 8px">Vista previa del contrato</h3>
+  <div class="ln"><b>${esc(s.nombre)}</b> · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noches · ${esc(s.hu)} huésped(es)</div>
+  <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><label>Estadía (US$, sin limpieza)</label><input id="vp-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"></div>
+  <div style="flex:1;min-width:160px"><label>Idioma</label><select id="vp-idi" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select></div></div>
+  <div id="vp-msg" class="ln" style="margin-top:8px">Armando la vista previa…</div>
+  <iframe id="vp-fr" style="width:100%;height:55vh;border:1px solid #ccc;border-radius:8px;margin-top:8px;background:#fff"></iframe>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button type="button" id="vp-no">Cerrar</button><button type="button" id="vp-pdf">Guardar PDF en Drive</button><button type="button" id="vp-ok">Marcar como revisada</button></div></div>`;
+  document.body.appendChild(d);
+  const args=()=>({nombre:s.nombre,email:s.mail||"",tel:s.tel||"",idioma:$("vp-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:parseFloat($("vp-est").value)});
+  const cargar=async()=>{$("vp-msg").textContent="Armando la vista previa…";
+    try{const r=await mcp.callTool("BCG","vistaPrevia",args());const p=pj(r.payload)||{};
+      if(!p.ok){$("vp-msg").textContent=p.error||"Error";$("vp-fr").srcdoc="";return}
+      $("vp-fr").srcdoc=p.html;$("vp-msg").textContent="No se guardó ni se envió nada."}
+    catch(err){$("vp-msg").textContent=why(err)}};
+  $("vp-idi").onchange=cargar;$("vp-est").onchange=cargar;cargar();
+  $("vp-no").onclick=()=>d.remove();
+  $("vp-pdf").onclick=async()=>{$("vp-pdf").disabled=true;$("vp-msg").textContent="Guardando PDF…";
+    try{const r=await mcp.callTool("BCG","guardarVistaPrevia",args());const p=pj(r.payload)||{};
+      $("vp-msg").innerHTML=p.ok?"Guardado en Drive (Contratos temporales): "+esc(p.nombre):esc(p.error||"Error")}
+    catch(err){$("vp-msg").textContent=why(err)}
+    $("vp-pdf").disabled=false};
+  $("vp-ok").onclick=async()=>{d.remove();await solSet(s.row,SCOL[0],"'"+ymdS(new Date()))}}
 async function solSet(row,col,val){if(!mcp||soBusy)return;soBusy=true;$("smsg").textContent="Guardando…";
   try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:colL(col)+row,values:[[val]]});await readSol(true);$("smsg").textContent="Guardado."}
   catch(err){$("smsg").textContent=why(err)}
