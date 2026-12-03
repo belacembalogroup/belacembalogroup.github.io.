@@ -220,7 +220,7 @@ async function loadAll(fresh){
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20];
-const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Check in","Check in completo","Check out","Check out completo"];
+const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Instrucciones de check-in enviado","Check in completo","Instrucciones de check-out enviado","Check out completo"];
 let SO=null,sfilt="act",soBusy=false;
 const colL=i=>String.fromCharCode(65+i);
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -247,7 +247,7 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
 <div class="ln">${esc(s.tel)}${s.mail?" · "+esc(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}${k<3?`<button type="button" data-a="disc" data-r="${s.row}">Descartar</button>`:""}`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
-  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
+  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
     if(a==="disc")solSet(s.row,21,"'"+ymdS(new Date()));else if(a==="rest")solSet(s.row,21,"");else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
 
@@ -326,8 +326,10 @@ function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)re
     await solSet(s.row,SCOL[col],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
 const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Reserva confirmada",3);
 const abrirPago=row=>abrirPaso(row,"pagoCompleto","Pago completo recibido",4);
-const abrirCheckin=row=>abrirPaso(row,"guiaIngreso","Check in",5);
-const abrirCheckinOk=row=>abrirPaso(row,"guiaIngresoFirmada","Check in completo",6);
+const abrirCheckin=row=>abrirPaso(row,"instruccionesIngreso","Instrucciones de check-in enviado",5);
+const abrirCheckout=row=>abrirPaso(row,"instruccionesEgreso","Instrucciones de check-out enviado",7);
+const abrirCheckinOk=row=>abrirPaso(row,"checkinCompleto","Check in completo",6)
+const abrirCheckoutOk=row=>abrirPaso(row,"checkoutCompleto","Check out completo",8);
 /* ---- Vista previa del contrato ---- */
 function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();

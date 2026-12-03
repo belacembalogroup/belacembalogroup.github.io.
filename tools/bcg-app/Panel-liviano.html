@@ -12,11 +12,11 @@
 body{margin:0;background:var(--sand);color:var(--ink);font:15px/1.5 "Manrope",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;margin:0;line-height:1.05}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
-aside{flex:1 1 220px;max-width:100%;background:#081014;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:20px}
-aside img{display:block;width:188px;height:auto;margin:0 auto}
+aside{flex:1 1 260px;max-width:100%;background:#081014;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:20px}
+aside img{display:block;width:200px;max-width:100%;height:auto;margin:0 auto}
 aside .prop{font-size:12px;color:rgba(255,255,255,.6);font-weight:600}
 aside .prop span{display:block;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:500;font-size:14px}
-@media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:130px}aside .prop{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
+@media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:120px}aside .prop{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
 nav{display:flex;flex-direction:column;gap:4px}
 nav button{all:unset;cursor:pointer;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:rgba(255,255,255,.75);font-size:15px}
 nav button[aria-current=page]{background:rgba(255,255,255,.1);color:#fff;font-weight:600}
@@ -90,7 +90,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 <body>
 <div class="app">
 <aside>
-  <span style="color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px">BELA CEMBALO GROUP</span>
+  <img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.onerror=function(){this.outerHTML='<span style=&quot;color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px&quot;>BELA CEMBALO GROUP</span>'};this.src='https://belacembalogroup.com/logo-bela-cembalo-group-blanco.svg'">
   <div class="prop">Propiedad<span>Casa Bela Cembalo · Atlántida</span></div>
   <nav aria-label="Secciones">
     <button type="button" data-v="calendario" aria-current="page">Calendario</button>
@@ -220,7 +220,7 @@ async function loadAll(fresh){
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20];
-const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Check in","Check in completo","Check out","Check out completo"];
+const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Instrucciones de check-in enviado","Check in completo","Instrucciones de check-out enviado","Check out completo"];
 let SO=null,sfilt="act",soBusy=false;
 const colL=i=>String.fromCharCode(65+i);
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -247,7 +247,7 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
 <div class="ln">${esc(s.tel)}${s.mail?" · "+esc(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}${k<3?`<button type="button" data-a="disc" data-r="${s.row}">Descartar</button>`:""}`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
-  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
+  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
     if(a==="disc")solSet(s.row,21,"'"+ymdS(new Date()));else if(a==="rest")solSet(s.row,21,"");else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
 
@@ -326,8 +326,10 @@ function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)re
     await solSet(s.row,SCOL[col],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
 const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Reserva confirmada",3);
 const abrirPago=row=>abrirPaso(row,"pagoCompleto","Pago completo recibido",4);
-const abrirCheckin=row=>abrirPaso(row,"guiaIngreso","Check in",5);
-const abrirCheckinOk=row=>abrirPaso(row,"guiaIngresoFirmada","Check in completo",6);
+const abrirCheckin=row=>abrirPaso(row,"instruccionesIngreso","Instrucciones de check-in enviado",5);
+const abrirCheckout=row=>abrirPaso(row,"instruccionesEgreso","Instrucciones de check-out enviado",7);
+const abrirCheckinOk=row=>abrirPaso(row,"checkinCompleto","Check in completo",6)
+const abrirCheckoutOk=row=>abrirPaso(row,"checkoutCompleto","Check out completo",8);
 /* ---- Vista previa del contrato ---- */
 function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
