@@ -100,7 +100,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
     <button type="button" data-v="clientes">Clientes</button>
     <button type="button" data-v="resenas">Reseñas</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
-    <button type="button" data-v="temporada">Reporte de temporada</button>
+    <button type="button" data-v="temporada">Reporte de temporadas</button>
   </nav>
 </aside>
 <main>
@@ -191,7 +191,7 @@ const SEASON=seasonOf(today);document.querySelectorAll(".sl").forEach(e=>e.textC
 const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
-const TITLES={solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporada",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
+const TITLES={solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
   Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes()}));
