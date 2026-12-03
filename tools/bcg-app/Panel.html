@@ -445,7 +445,8 @@ async function initCal(){if(!calInit){calInit=true;
   $("cprev").onclick=()=>{cm--;if(cm<0){cm=11;cy--}drawCal()};$("cnext").onclick=()=>{cm++;if(cm>11){cm=0;cy++}drawCal()};$("choy").onclick=()=>{cy=today.getFullYear();cm=today.getMonth();drawCal()};
   if(mcp){try{const v=await get("A1:C700",CALSH);const bl=[],pr={};let up="",pa="",ds=null;
     v.forEach(r=>{if(r[0]==="bloqueo")bl.push([r[1],r[2]]);else if(r[0]==="precio")pr[r[1]]=+r[2];else if(r[0]==="actualizado")up=r[1];else if(r[0]==="precios_al")pa=r[1];else if(r[0]==="descuento")ds=parseFloat(String(r[1]).replace(",","."))});
-    if(bl.length){BLK={updated:up,busy:bl};BLKLIVE=true}
+    let dir=[];try{const dd=await get("'Bloqueos directos'!A1:C200");dir=dd.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[1]||"")&&/^\d{4}-\d{2}-\d{2}$/.test(r[2]||"")).map(r=>[r[1],r[2]])}catch(_){}
+    if(bl.length||dir.length){BLK={updated:up||ymd(new Date()),busy:bl.concat(dir)};BLKLIVE=true}
     if(Object.keys(pr).length){PRX={updated:pa,discount:ds||PRX.discount||0.1,airbnb:pr};PRXLIVE=true}}catch(_){}}}
   drawCal()}
 const CLOSED=[["2027-01-19","2027-01-21"]];

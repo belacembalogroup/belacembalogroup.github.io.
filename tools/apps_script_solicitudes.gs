@@ -79,6 +79,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.tipo === 'reserva') return verReserva(p);
   if (p.tipo === 'ics') return calendarioDirectas_();
+  if (p.tipo === 'directas') return directasJson_();
   if (p.tipo !== 'resenas') return ContentService.createTextOutput('ok');
   const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
   const filas = hoja.getLastRow() > 1 ? hoja.getRange(2, 1, hoja.getLastRow() - 1, 10).getValues() : [];
@@ -113,6 +114,19 @@ function calendarioDirectas_() {
   });
   L.push('END:VCALENDAR');
   return ContentService.createTextOutput(L.join('\r\n')).setMimeType(ContentService.MimeType.ICAL);
+}
+
+// La web pide los bloqueos directos en vivo: .../exec?tipo=directas  ->  [["2027-09-12","2027-09-19"], ...]  (sin nombres ni códigos)
+function directasJson_() {
+  const sh = SpreadsheetApp.openById(HOJA_BASE_CLIENTES).getSheetByName('Bloqueos directos');
+  const filas = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues() : [];
+  const dia = x => x instanceof Date ? Utilities.formatDate(x, 'America/Montevideo', 'yyyy-MM-dd') : String(x).trim();
+  const out = [];
+  filas.forEach(function (r) {
+    const a = dia(r[1]), b = dia(r[2]);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b) && b > a) out.push([a, b]);
+  });
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // ---- Mis reservas -------------------------------------------------------
