@@ -249,6 +249,41 @@ function htmlInstrucciones_(j, cod, tipo, idioma) {
     filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) });
 }
 
+var EMAIL_CONFIRMADA = {
+  es: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Hola NOMBRE, ¡tu reserva está confirmada!',
+    parrafos: ['Recibimos tu seña y el contrato firmado. Tu casa en Atlántida ya está reservada para esas fechas.',
+      'Falta el pago final (saldo más depósito de garantía reembolsable), que se hace hasta 48 horas antes de tu llegada. Los datos de pago están en tu contrato. 48 horas antes de tu llegada te enviamos las instrucciones de check-in.'],
+    sena: 'Seña recibida', final: 'Pago final (saldo + depósito)', hasta: 'hasta el' },
+  en: { asunto: 'Booking confirmed - Casa Bela Cembalo', titulo: 'Hi NOMBRE, your booking is confirmed!',
+    parrafos: ['We received your deposit and the signed contract. Your house in Atlántida is now reserved for those dates.',
+      'The final payment (balance plus refundable security deposit) is due up to 48 hours before your arrival. The payment details are in your contract. We will send you the check-in instructions 48 hours before you arrive.'],
+    sena: 'Deposit received', final: 'Final payment (balance + deposit)', hasta: 'by' },
+  pt: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Olá NOMBRE, sua reserva está confirmada!',
+    parrafos: ['Recebemos seu sinal e o contrato assinado. Sua casa em Atlántida já está reservada para essas datas.',
+      'Falta o pagamento final (saldo mais depósito de garantia reembolsável), que deve ser feito até 48 horas antes da sua chegada. Os dados de pagamento estão no seu contrato. 48 horas antes da chegada enviamos as instruções de check-in.'],
+    sena: 'Sinal recebido', final: 'Pagamento final (saldo + depósito)', hasta: 'até' }
+};
+
+function usdEmail_(n, idioma) {
+  var x = n.toFixed(2);
+  return 'US$ ' + (idioma === 'en' ? x : x.replace('.', ','));
+}
+
+/** Email de reserva confirmada. j = archivo de la reserva. Devuelve { asunto, html, texto }. */
+function emailConfirmada_(j, cod) {
+  var idioma = EMAIL_CONFIRMADA[j.idioma] ? j.idioma : 'es', c = EMAIL_CONFIRMADA[idioma], m = montos_(Number(j.estadia));
+  var p = String(j.llegada).split('-');
+  var limite = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 2));
+  var limiteIso = limite.getUTCFullYear() + '-' + ('0' + (limite.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + limite.getUTCDate()).slice(-2);
+  var filas = filasEmail_(idioma, cod, j.llegada, j.salida, j.noches);
+  filas.push([c.sena, usdEmail_(m.sena, idioma)]);
+  filas.push([c.final, usdEmail_(m.pagoFinal, idioma) + ', ' + c.hasta + ' ' + fechaEmail_(limiteIso, idioma)]);
+  var nombre = String(j.nombre || '').split(' ')[0];
+  var titulo = c.titulo.replace('NOMBRE', nombre);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.parrafos.join('\n\n') + '\n\nhttps://belacembalogroup.com/app/mis-reservas/#' + cod,
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filas, url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) }) };
+}
+
 /* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
 
 function mensajeHuesped_(s, cod) {
@@ -452,6 +487,7 @@ function reservaConfirmada(a) {
     : 'Agregar a Reservas (Estadias): ' + j.nombre + ', ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida) + ', ' + j.noches + ' noches, total ' + usd_(total) + ', Confirmada');
   previstos.push(yaBl ? 'Bloqueos directos: ya estaba ' + cod
     : 'Anotar el bloqueo ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida) + ' en la pestaña "Bloqueos directos"');
+  if (!yaSena) previstos.push('Enviar el email de reserva confirmada a ' + j.email);
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
 
@@ -475,6 +511,11 @@ function reservaConfirmada(a) {
   if (!yaSena) {
     j.etapas = et; j.etapas.sena = { estado: 'hecho', fecha: hoy };
     f.setContent(JSON.stringify(j, null, 2));
+    try {
+      var em = emailConfirmada_(j, cod);
+      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
+      out.email = 'enviado a ' + j.email;
+    } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de reserva confirmada (' + e.message + '). Avisale al huésped a mano.'); }
   }
   out.guardado = true;
   return out;
