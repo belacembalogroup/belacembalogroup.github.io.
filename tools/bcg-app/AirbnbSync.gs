@@ -9,8 +9,9 @@
  *   Mails de PNC (pncalerts@pnc.com, "ACH DEP AIRBNB"):
  *                                     -> completa "Banco acreditado" (cruce por monto y fecha)
  *
- * MODO_PRUEBA = 1 (por defecto): NO toca Estadias. Solo escribe lo que haria en la hoja
- * "Revisión Airbnb" de la planilla de clientes. Con MODO_PRUEBA = 0 aplica los cambios.
+ * Por defecto NO toca Estadias: solo escribe lo que haria en la hoja "Revisión Airbnb" de la
+ * planilla de clientes. Para que aplique los cambios de verdad hay que poner la propiedad del
+ * script AIRBNB_REAL = 1 (es independiente de MODO_PRUEBA, que sigue mandando sobre contratos y mails).
  * Se instala una vez con instalarAirbnbSync() (disparador cada hora).
  * ===================================================================== */
 
@@ -313,7 +314,7 @@ function abAplicar_(ss, acciones) {
 
 /** Una pasada. En MODO_PRUEBA solo anota en la hoja "Revisión Airbnb". */
 function airbnbSincronizar(dias) {
-  var prueba = prop_('MODO_PRUEBA') !== '0';
+  var prueba = prop_('AIRBNB_REAL') !== '1';   // interruptor propio: no depende de MODO_PRUEBA (contratos y mails)
   var ss = SpreadsheetApp.openById(CLIENTES_SHEET), est = abLeerEstadias_(ss.getSheetByName('Estadias'));
   var acciones = abPlanificar_(est, abLeerMails_(dias || AB_DIAS));
   var nuevas = abRegistrar_(ss, acciones, prueba ? 'PRUEBA' : 'REAL');
