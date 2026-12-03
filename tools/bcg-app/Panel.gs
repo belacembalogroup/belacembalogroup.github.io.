@@ -22,6 +22,7 @@ function bridge(server, tool, argsJson) {
   else if (server === 'BCG' && tool === 'enviarContrato') out = accionEnviarContrato_(a);
   else if (server === 'BCG' && tool === 'contratoFirmado') out = contratoFirmado(a);
   else if (server === 'BCG' && tool === 'reservaConfirmada') out = reservaConfirmada(a);
+  else if (server === 'BCG' && tool === 'pagoCompleto') out = pagoCompleto(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
 }

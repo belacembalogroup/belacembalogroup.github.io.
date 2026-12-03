@@ -15,7 +15,7 @@ Soy el dueño de Casa Bela Cembalo (CBC), Atlántida, Uruguay, de Bela Cembalo G
 ## Archivos del código (en el repo, carpeta `tools/bcg-app/`)
 
 - `Contratos.gs` — acceso a Zoho (OAuth Self Client, dominio `com`), código de reserva, envío de contrato, mensaje al huésped, carpeta y archivo de reserva en Drive, Contrato Firmado (descarga PDF + certificado, datos del huésped, alta en Clientes).
-- `Panel.gs` — `doGet` (sirve el panel) y `bridge()` (único punto de entrada del panel; emula las llamadas a Sheets, Gmail, Zoho y las acciones `BCG/enviarContrato`, `BCG/contratoFirmado`).
+- `Panel.gs` — `doGet` (sirve el panel) y `bridge()` (único punto de entrada del panel; emula las llamadas a Sheets, Gmail, Zoho y las acciones `BCG/enviarContrato`, `BCG/contratoFirmado`, `BCG/reservaConfirmada`, `BCG/pagoCompleto`).
 - `Panel.html` / `Panel-liviano.html` — el panel completo. Se pega la versión liviana (sin logo embebido) en el archivo HTML llamado `Panel`. Un shim reemplaza `claude.use("mcp")` por `google.script.run.bridge`.
 - Otros: `tools/apps_script_solicitudes.gs` (script público de la web: solicitudes, reseñas, "Mis reservas" y calendario) — es otro proyecto de Apps Script, no mezclar.
 
@@ -52,16 +52,16 @@ Hecho y probado:
 - **Contrato Firmado**: probado contra Zoho real el 2/12/2026 con `CBC-2026-533C`. Zoho entrega el PDF firmado dentro de un ZIP: el 1.er PDF es el contrato y los siguientes son los documentos de identidad que subió el huésped. Se guardan `Contrato firmado <código>.pdf`, `Documento de identidad <código>.pdf` (con `(2)`, `(3)` si hay más), `Certificado contrato <código>.pdf`, se marca la etapa `contrato` en el `.json` y se agrega o actualiza el cliente en Clientes. Los firmantes se leen de `actions` (`action_status`). En modo prueba solo lista los archivos que guardaría.
 - **Reserva confirmada** (a mano, botón del panel): exige Contrato Firmado hecho; marca la etapa `sena` en el `.json`, agrega la fila en `Estadias` (Fuente "Contrato directo", Estado "Confirmada", total con limpieza, neto = total) y anota las fechas en la pestaña `Bloqueos directos` de la base de clientes (Código, Desde, Hasta). No duplica si se repite. Probado en real el 2/12/2026 con `CBC-2026-533C`.
 - **Calendario de reservas directas (.ics)**: el script público de la web (proyecto "WebSite/App CBC") entrega `…/exec?tipo=ics&n=cbc.ics` desde `Bloqueos directos`, sin nombres. La tarea de GitHub (`calendario.yml`) lo suma al calendario de la web (`--directas` en `actualizar_calendario.py`); si no se puede leer, sigue solo con Airbnb. Deployment ID del script público: el de la URL que usa la web.
-- Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal`, `pruebaReservaConfirmada`, `pruebaReservaConfirmadaReal` (las "Real" ponen `MODO_PRUEBA` en 0 solo para ese caso y lo restauran), `pruebaDescargas`.
-- Datos de prueba que hay que borrar antes de usar en serio: fila `CBC-2026-533C` en `Estadias`, fila en `Bloqueos directos`, cliente `CBC-039` en Clientes, y la carpeta de `CBC-2026-533C` en Drive.
+- **Pago completo recibido** (a mano, botón del panel): exige Reserva confirmada hecha; marca la etapa `pago_final` en el `.json` y en `Estadias` completa "Banco acreditado" (`Sí <fecha> US$ <total sin depósito>`) y agrega a Observaciones "Pago completo recibido <fecha> (incluye depósito en garantía US$ …)". No duplica. Probado solo con datos simulados; falta verificarlo con una reserva real (en modo prueba el botón solo muestra lo que haría).
+- Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal`, `pruebaReservaConfirmada`, `pruebaReservaConfirmadaReal`, `pruebaPagoCompleto` (las "Real" ponen `MODO_PRUEBA` en 0 solo para ese caso y lo restauran), `pruebaDescargas`.
+- Datos de prueba de `CBC-2026-533C` ya borrados el 2/12/2026 (Estadias, Bloqueos directos, Clientes y carpeta de Drive).
 
 Pendiente:
-1. **Reserva confirmada**, resto: pegar el `.ics` en Airbnb (importar calendario) una vez, con los datos de prueba ya borrados; verificar que Airbnb y la web bloqueen las fechas.
-2. **Pago completo recibido.**
-3. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
-4. **Vista previa del contrato** (al final, generada en la pantalla del panel).
-5. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
-6. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+1. **Reserva confirmada**: verificar con la primera reserva directa real que Airbnb bloquee las fechas (el `.ics` ya está importado en Airbnb como "Reservas directas", aceptado el 2/12/2026) y que la web también.
+2. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
+3. **Vista previa del contrato** (al final, generada en la pantalla del panel).
+4. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
+5. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
 ## Cómo seguir
 

@@ -388,6 +388,52 @@ function reservaConfirmada(a) {
   return out;
 }
 
+/* ---------- Pago completo recibido (a mano desde el panel) ---------- */
+
+/** a = { codigo }. Requiere Reserva confirmada hecha. En modo prueba solo informa; no escribe nada. */
+function pagoCompleto(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var it = carpeta.getFilesByName(cod + '.json');
+  if (!it.hasNext()) return { ok: false, error: 'No encontre ' + cod + '.json en la carpeta.' };
+  var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString()), et = j.etapas || {};
+  if (!et.sena || et.sena.estado !== 'hecho')
+    return { ok: false, error: 'Primero hay que marcar Reserva confirmada: la seña de ' + cod + ' todavia no figura como recibida.' };
+
+  var total = Number(j.estadia) + 60, deposito = total * 0.2;
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  var est = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Estadias');
+  var fila = filaEnColumna_(est, 1, cod);
+  if (!fila) return { ok: false, error: 'No encuentro la fila de ' + cod + ' en Estadias. Confirmá la reserva primero.' };
+  var h = est.getRange(1, 1, 1, est.getLastColumn()).getValues()[0];
+  var cBanco = h.indexOf('Banco acreditado') + 1, cObs = h.indexOf('Observaciones') + 1;
+  if (!cBanco || !cObs) return { ok: false, error: 'No encuentro las columnas Banco acreditado / Observaciones en Estadias.' };
+  var banco = String(est.getRange(fila, cBanco).getValue()), obs = String(est.getRange(fila, cObs).getValue());
+
+  var yaPago = !!(et.pago_final && et.pago_final.estado === 'hecho');
+  var yaBanco = /^s[ií]/i.test(banco);
+  var yaObs = obs.indexOf('Pago completo recibido') >= 0;
+  var textoBanco = 'Sí ' + hoy + ' US$ ' + total.toFixed(2);
+  var textoObs = 'Pago completo recibido ' + hoy + ' (incluye depósito en garantía ' + usd_(deposito) + ')';
+
+  var previstos = [];
+  previstos.push(yaPago ? 'Pago final: ya estaba marcado en ' + cod + '.json' : 'Marcar el pago final como hecho en ' + cod + '.json (Mis reservas)');
+  previstos.push(yaBanco ? 'Estadias: "Banco acreditado" ya dice "' + banco + '"' : 'Estadias: completar "Banco acreditado" con "' + textoBanco + '"');
+  previstos.push(yaObs ? 'Estadias: la nota de pago ya estaba en Observaciones' : 'Estadias: agregar en Observaciones "' + textoObs + '"');
+  var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  if (prueba) return out;
+
+  if (!yaBanco) est.getRange(fila, cBanco).setNumberFormat('@').setValue(textoBanco);
+  if (!yaObs) est.getRange(fila, cObs).setNumberFormat('@').setValue(obs ? obs + ' · ' + textoObs : textoObs);
+  if (!yaPago) {
+    j.etapas = et; j.etapas.pago_final = { estado: 'hecho', fecha: hoy };
+    f.setContent(JSON.stringify(j, null, 2));
+  }
+  out.guardado = true;
+  return out;
+}
+
 // Pruebas desde el editor (usar solo con un contrato ya firmado).
 function pruebaFirmado() {
   Logger.log(JSON.stringify(contratoFirmado({ codigo: 'CBC-2026-533C' }), null, 2));
@@ -421,4 +467,8 @@ function pruebaReservaConfirmadaReal() {
     if (anterior === null) props.deleteProperty('MODO_PRUEBA');
     else props.setProperty('MODO_PRUEBA', anterior);
   }
+}
+
+function pruebaPagoCompleto() {
+  Logger.log(JSON.stringify(pagoCompleto({ codigo: 'CBC-2026-533C' }), null, 2));
 }
