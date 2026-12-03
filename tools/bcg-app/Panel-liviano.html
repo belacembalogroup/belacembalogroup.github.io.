@@ -90,6 +90,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .tbl.stk{border:0;background:none;overflow:visible}.tbl.stk table{min-width:0!important}.tbl.stk thead{display:none}.tbl.stk tr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}.tbl.stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.tbl.stk td::before{content:attr(data-l);color:var(--soft);font-size:12px;font-weight:600;text-align:left;flex:none;max-width:45%}.tbl.stk td:first-child{display:block;text-align:left;font-size:15px}.tbl.stk td:first-child::before{content:none}.tbl.stk td[colspan]::before{content:none}
 input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs button{min-height:44px}.gs input{max-width:none}}
 .gs{position:relative}.gs input{width:100%;max-width:520px}.gsr{position:absolute;z-index:30;left:0;right:0;max-width:520px;top:50px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:60vh;overflow:auto;padding:6px}.gsr h4{margin:8px 10px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:600}.gsr button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px;min-height:44px}.gsr button:hover,.gsr button:focus-visible{background:#faf3e8}.gsr .muted{display:block}
+#hola{align-items:center;gap:6px;background:rgba(8,16,20,.07);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
 #pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:none;align-items:center;justify-content:center;padding:24px;color:#fff}
 #pin .box{text-align:center;max-width:420px;width:100%}
 #pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
@@ -124,7 +125,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 <main>
   <div id="phead" class="onlyprint"></div>
   <div class="gs"><input type="search" id="gs" placeholder="Buscar huésped, código o fecha (ej. 14/12)" aria-label="Buscar en todo el panel" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div>
-  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
+  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-resumen" hidden>
@@ -245,7 +246,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
         if(!/^\d{8}$/.test(pinI.value)){pinE.textContent="Ingresá los 8 dígitos.";return}
         pinB.disabled=true;
         run("pinEntrar",[pinI.value]).then(function(r){pinB.disabled=false;
-          if(r&&r.ok){TOKEN=r.token||"";pinEl.style.display="none";done()}
+          if(r&&r.ok){TOKEN=r.token||"";var h=document.getElementById("hola");if(h){if(r.nombre){h.textContent="Hola, "+r.nombre;h.style.display="inline-flex"}else h.style.display="none"}pinEl.style.display="none";done()}
           else{pinE.textContent=(r&&r.msg)||"Código incorrecto.";pinI.value="";pinI.focus()}})
         .catch(function(){pinB.disabled=false;pinE.textContent="No se pudo verificar. Probá de nuevo."})}})}
   function unlock(){if(!ready)ready=run("pinEstado").then(function(s){return s&&s.requerido?ask():null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}

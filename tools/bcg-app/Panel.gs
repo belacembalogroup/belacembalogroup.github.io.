@@ -90,7 +90,7 @@ function pinEntrar(codigo) {
   var t = Utilities.getUuid() + Utilities.getUuid();
   c.put('pt_' + t, '1', PIN_SESION_SEG);
   pinLog_(hit.nombre, 'Entró');
-  return { ok: true, token: t };
+  return { ok: true, token: t, nombre: hit.nombre === 'Acceso' ? '' : hit.nombre };
 }
 
 function rango_(a) {
