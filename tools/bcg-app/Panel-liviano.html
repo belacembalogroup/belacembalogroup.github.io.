@@ -290,11 +290,19 @@ const why=e=>{const c=e&&e.code;if(c==="needs_reauth")return"Reconectá "+(e.ser
  if(c==="not_granted"||c==="capability_disabled")return"Abrí este panel desde claude.ai para ver tus datos.";
  return"No se pudo completar ("+(e&&e.server||"servidor")+"): "+((e&&e.message)||c||"error")};
 const rows=p=>{if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){return[]}}return(p&&p.values)||[]};
-const get=async(range,id)=>rows((await mcp.callTool("Google Sheets","get_values",{spreadsheetId:id||SHEET,range},{cache:{staleTime:60000,gcTime:600000}})).payload);
+const PRE={};
+const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete PRE[k];if(p.error)throw new Error(p.error);return rows(p)}
+  return rows((await mcp.callTool("Google Sheets","get_values",{spreadsheetId:id||SHEET,range})).payload)};
+/* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
+async function prefetch(){try{
+  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q23"],[GID,"'2026'!A1:Q23"],[GID,"'2027'!A1:Q23"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A23:O23"],[GASTOS,"'"+SEASON+"'!A23:O23"],[SOLSH,"A1:Y600"]];
+  let r=(await mcp.callTool("Google Sheets","batch_get",{requests:q.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
+  (r.results||[]).forEach((x,i)=>{PRE[q[i][0]+"|"+q[i][1]]=x})}catch(_){}}
 async function loadAll(fresh){
   if(!mcp){$("gmsg").hidden=false;$("gmsg").textContent="Abrí este panel desde claude.ai para ver tus datos reales.";return}
   $("gmsg").hidden=true;
   if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
+  await prefetch();
   try{
     const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
