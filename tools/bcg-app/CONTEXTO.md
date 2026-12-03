@@ -1,0 +1,66 @@
+# Bela Cembalo Group App — contexto del Proyecto
+
+Documento para subir al conocimiento del Proyecto de Claude. Sin claves ni contraseñas: las claves de Zoho viven solo en las Propiedades del script de Apps Script.
+
+## Instrucciones para pegar en el Proyecto
+
+Soy el dueño de Casa Bela Cembalo (CBC), Atlántida, Uruguay, de Bela Cembalo Group. Respondé siempre en español, conciso y paso a paso (soy principiante en Apps Script: una instrucción por vez, esperá mi confirmación). "$" = US$, "U" = pesos uruguayos. Si un pedido termina en "?", no cambies nada: confirmá si se puede, mostrá cómo quedaría y pedí confirmación. "aplicar" = aprobado. Todo envío real (contratos, mails) arranca en MODO_PRUEBA hasta que yo diga "apruebo implementación final". No pidas ni pegues claves en el chat.
+
+## Qué es el sistema
+
+1. **Sitio público** (GitHub Pages, belacembalogroup.com). Repo `belacembalogroup/belacembalogroup.github.io.` Páginas: `/atlantida/` (CBC), `/app/mis-reservas/` (el huésped ingresa su código y ve su reserva; también acepta `#CODIGO` en la dirección).
+2. **Panel privado** = aplicación web de Apps Script, acceso "Solo yo" (cuenta casabelacembalo@gmail.com), ejecutada como yo. Reemplaza al panel viejo que vivía como artifact de Claude (queda de respaldo, slug 67b1257e-2823-4909-a19b-9956adc360d8).
+3. **Backend**: el mismo proyecto de Apps Script "BCG App". Habla con Zoho Sign (contratos), Gmail, Drive y Sheets.
+
+## Archivos del código (en el repo, carpeta `tools/bcg-app/`)
+
+- `Contratos.gs` — acceso a Zoho (OAuth Self Client, dominio `com`), código de reserva, envío de contrato, mensaje al huésped, carpeta y archivo de reserva en Drive, Contrato Firmado (descarga PDF + certificado, datos del huésped, alta en Clientes).
+- `Panel.gs` — `doGet` (sirve el panel) y `bridge()` (único punto de entrada del panel; emula las llamadas a Sheets, Gmail, Zoho y las acciones `BCG/enviarContrato`, `BCG/contratoFirmado`).
+- `Panel.html` / `Panel-liviano.html` — el panel completo. Se pega la versión liviana (sin logo embebido) en el archivo HTML llamado `Panel`. Un shim reemplaza `claude.use("mcp")` por `google.script.run.bridge`.
+- Otros: `tools/apps_script_solicitudes.gs` (script público de la web: solicitudes, reseñas, "Mis reservas" y calendario) — es otro proyecto de Apps Script, no mezclar.
+
+Cómo se instala una actualización: en `Código.gs` pegar Contratos.gs y a continuación Panel.gs; en el HTML `Panel` pegar Panel-liviano.html; luego Implementar → Administrar implementaciones → lápiz → Nueva versión. La URL no cambia. Si al pegar da error 413, el contenido quedó duplicado o hay que borrar todo antes de pegar.
+
+## Propiedades del script (nombres, sin valores)
+
+`ZOHO_DC` (= com), `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` (la guarda `canjearCodigo`), `MODO_PRUEBA` (1 = no envía ni guarda nada; 0 = real).
+
+## Datos y IDs
+
+- Hoja Solicitudes: `1r5VL-lvUuQZkbX1HAj3FJl2DDYM2yYOus5ETgYzgYVo` (pestaña "Untitled"). Columnas: A hilo, B recibida, C nombre, D teléfono, E email, F llegada, G salida, H noches, I huéspedes, J precio, K canal, L idioma, M mensaje; etapas: X (Vista previa), N (Enviar contrato), O (Contrato Firmado), P (Reserva confirmada), Q (Pago completo), R (Check in), S (Check in completo), T (Check out), U (Check out completo); V descartada, W duplicada, Y código de reserva.
+- Base de clientes: `1XQDnPaMtF6NJlZkSnxzseTpWC29ovnC0J4pkDBpTKKs` (pestañas Clientes, Estadias, Guia, Movimientos CSV, Contactos pendientes). Clientes: A ID, B nombre, C teléfono, D email, E país, F últimos 4, G origen del dato, H observaciones, I fuente país, J estado país, K tipo, L Nacionalidad, M Domicilio.
+- Drive: "Contratos De Reservas Directas" `1HhOVfef30eVxVx6SbW-Zs3X4whIkPWmc` (una carpeta por huésped `CBC-AAAA-XXXX - Nombre`), Plantillas `1P6tnAa_NB6CjbowYU9mybmfGzFkdrMa_`, vistas previas "Contratos temporales" `1voUumTxpzB5j5zsYo2H8Om3n1WChA04r`.
+- Plantillas Zoho (IDs con prefijo 642859000000): contrato v7 — ES template 080116 (acciones huésped 080129, Erika 080131), PT 080133 (080146/080148), EN 080150 (080163/080165). Guía Ingreso v5 — ES 070055 (070068/070070), PT 070072 (070085/070087), EN 070089 (070102/070104). Guía Egreso v5 — ES 070107 (070120/070122), PT 070124 (070137/070139), EN 070141 (070154/070156).
+- Firmantes: huésped primero, después Erika (`casabelacembalo+erika@gmail.com`, "Erika Bela Silveira", firma por mail en Zoho). Vence en 15 días, recordatorio cada 5.
+- Campos del contrato: codigo_reserva, fecha_firma, huesped_nombre, huesped_email, huesped_telefono, checkin, checkout, noches, max_personas, precio_estadia, limpieza, precio_total, sena, saldo, deposito, pago_final, ret_0, ret_20, ret_30, ret_50, aclaracion. El huésped completa: Documento, Nacionalidad, Domicilio, Acompanantes 1 y 2, firma y adjuntos de identidad (frente / dorso).
+
+## Reglas de negocio
+
+- Código `CBC-AAAA-XXXX` (4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`), único en Drive y en Zoho.
+- Todo en USD: limpieza 60; total = estadía + 60; seña 50 %; saldo 50 %; depósito 20 % del total; pago final = saldo + depósito; retenciones 0/20/30/50 % de la seña. Formato `US$ 824,00`, fechas DD/MM/AAAA, teléfono `+16672041266`.
+- Archivo de reserva `<código>.json` en la carpeta del huésped: `etapas` (solicitud, contrato, sena, pago_final, llegada, salida) con `estado` pendiente/hecho/cancelado y `fecha`. Lo lee Mis reservas.
+- Nombres de archivo: `Contrato firmado <código>.pdf`, `Certificado contrato <código>.pdf`, `Documento de identidad <código>.pdf`, `Guia Ingreso firmada …`, `Guia Egreso firmada …`, `<código>.json`. Documentos de Zoho: `Contrato <código> - <Nombre>`, `Guia Ingreso <código> - <Nombre>`, `Guia Egreso <código> - <Nombre>`.
+- Etapas del panel (Solicitudes): Vista previa del contrato → Enviar contrato → Contrato Firmado → Reserva confirmada → Pago completo recibido → Check in → Check in completo → Check out → Check out completo. Un día después del check out completo la solicitud pasa a Archivadas y queda solo en Reservas.
+- Equivalencias con los comandos de la charla "Contratos CBC" (queda como respaldo): Contrato firmado → etapa contrato; Reserva confirmada → etapa sena (+ bloquear fechas en el calendario); Pago Completo Recibido → pago_final; Check in completo → llegada; Check out completo → salida.
+
+## Estado al 2/12/2026
+
+Hecho y probado:
+- Panel dentro de Apps Script (Calendario, Solicitudes, Reservas, Contratos, Clientes, Reseñas, Resumen). Acceso a Zoho OK.
+- **Enviar contrato**: ventana con resumen, estadía editable, idioma; genera código, envía por Zoho (probado real, el contrato llega completo), manda mail al huésped con enlace a Mis reservas (`…/app/mis-reservas/#CODIGO`) y crea carpeta + `<código>.json`. Mis reservas muestra la reserva.
+- Se corrigió el formato del teléfono (+ y dígitos).
+- **Contrato Firmado**: construido y probado con datos simulados; falta probar contra Zoho real.
+
+Pendiente:
+1. Probar Contrato Firmado en modo prueba con un contrato ya firmado (por ejemplo `CBC-2026-533C`) y luego en real; verificar los endpoints de Zoho para PDF y certificado.
+2. **Documento de identidad**: el huésped lo sube como adjunto (Zoho no lo entrega como dato). Revisar si queda dentro del PDF firmado; si no, buscar otra vía.
+3. **Reserva confirmada**: marcar seña, bloquear fechas, copiar a Reservas, publicar el calendario para Airbnb desde el script (yo cambio una vez la dirección de importación en Airbnb).
+4. **Pago completo recibido.**
+5. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
+6. **Vista previa del contrato** (al final, generada en la pantalla del panel).
+7. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
+8. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+
+## Cómo seguir
+
+Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. Antes de cada cambio de código, pedir que lo pruebe con datos simulados y que me entregue los archivos completos para pegar, con pasos cortos.

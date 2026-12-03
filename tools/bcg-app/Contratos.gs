@@ -1,0 +1,289 @@
+/**
+ * Bela Cembalo Group - App de contratos (Etapa 1)
+ * Corre en la cuenta casabelacembalo@gmail.com (Apps Script).
+ *
+ * Propiedades del script (Configuración del proyecto > Propiedades del script):
+ *   ZOHO_DC             com | eu | com.au | in | jp   (la terminacion de tu Zoho)
+ *   ZOHO_CLIENT_ID      (del Self Client)
+ *   ZOHO_CLIENT_SECRET  (del Self Client)
+ *   ZOHO_CODE           (codigo temporal del Self Client, solo para canjearCodigo)
+ *   ZOHO_REFRESH_TOKEN  (lo guarda canjearCodigo solo)
+ *   MODO_PRUEBA         1 = no envia nada, solo muestra lo que haria | 0 = envia de verdad
+ */
+
+var CONTRATOS_ROOT = '1HhOVfef30eVxVx6SbW-Zs3X4whIkPWmc';
+var PLANTILLAS = {
+  es: { id: '642859000000080116', huesped: '642859000000080129', erika: '642859000000080131' },
+  pt: { id: '642859000000080133', huesped: '642859000000080146', erika: '642859000000080148' },
+  en: { id: '642859000000080150', huesped: '642859000000080163', erika: '642859000000080165' }
+};
+var ERIKA = { nombre: 'Erika Bela Silveira', email: 'casabelacembalo+erika@gmail.com' };
+var ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+
+/* ---------- Acceso a Zoho ---------- */
+
+// Ejecutar UNA vez despues de pegar ZOHO_CODE en las propiedades.
+function canjearCodigo() {
+  var dc = prop_('ZOHO_DC');
+  var r = UrlFetchApp.fetch('https://accounts.zoho.' + dc + '/oauth/v2/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: {
+      grant_type: 'authorization_code',
+      client_id: prop_('ZOHO_CLIENT_ID'),
+      client_secret: prop_('ZOHO_CLIENT_SECRET'),
+      code: prop_('ZOHO_CODE')
+    }
+  });
+  var j = JSON.parse(r.getContentText());
+  if (!j.refresh_token) throw new Error('Zoho respondio: ' + r.getContentText());
+  PropertiesService.getScriptProperties().setProperty('ZOHO_REFRESH_TOKEN', j.refresh_token);
+  PropertiesService.getScriptProperties().deleteProperty('ZOHO_CODE');
+  return 'Listo: acceso a Zoho guardado.';
+}
+
+function zohoToken_() {
+  var cache = CacheService.getScriptCache();
+  var t = cache.get('zoho_at');
+  if (t) return t;
+  var r = UrlFetchApp.fetch('https://accounts.zoho.' + prop_('ZOHO_DC') + '/oauth/v2/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: {
+      grant_type: 'refresh_token',
+      client_id: prop_('ZOHO_CLIENT_ID'),
+      client_secret: prop_('ZOHO_CLIENT_SECRET'),
+      refresh_token: prop_('ZOHO_REFRESH_TOKEN')
+    }
+  });
+  var j = JSON.parse(r.getContentText());
+  if (!j.access_token) throw new Error('Token Zoho: ' + r.getContentText());
+  cache.put('zoho_at', j.access_token, 3000);
+  return j.access_token;
+}
+
+function zoho_(path, method, payload) {
+  var opt = { method: method || 'get', muteHttpExceptions: true,
+    headers: { Authorization: 'Zoho-oauthtoken ' + zohoToken_() } };
+  if (payload) opt.payload = payload;
+  var r = UrlFetchApp.fetch('https://sign.zoho.' + prop_('ZOHO_DC') + '/api/v1/' + path, opt);
+  return JSON.parse(r.getContentText());
+}
+
+// Prueba rapida: lista los ultimos pedidos. Sirve para verificar que el acceso funciona.
+function probarZoho() {
+  var j = zoho_('requests?data=' + encodeURIComponent(JSON.stringify({ page_context: { row_count: 3, start_index: 1 } })));
+  Logger.log(JSON.stringify(j).slice(0, 800));
+}
+
+/* ---------- Codigo de reserva ---------- */
+
+function codigoExiste_(cod) {
+  var it = DriveApp.getFolderById(CONTRATOS_ROOT).searchFolders("title contains '" + cod + "'");
+  if (it.hasNext()) return true;
+  var q = 'requests?data=' + encodeURIComponent(JSON.stringify({
+    page_context: { row_count: 10, start_index: 1, search_columns: { request_name: cod } } }));
+  var j = zoho_(q);
+  return !!(j.requests && j.requests.length);
+}
+
+function generarCodigo_(anio) {
+  for (var i = 0; i < 20; i++) {
+    var s = '';
+    for (var k = 0; k < 4; k++) s += ALFABETO.charAt(Math.floor(Math.random() * ALFABETO.length));
+    var cod = 'CBC-' + anio + '-' + s;
+    if (!codigoExiste_(cod)) return cod;
+  }
+  throw new Error('No se pudo generar un codigo unico');
+}
+
+/* ---------- Montos y formato ---------- */
+
+// Telefono con + y solo digitos (ej. +16672041266)
+function telFmt_(t) {
+  var d = String(t || '').replace(/[^\d]/g, '');
+  return d ? '+' + d : '';
+}
+
+function usd_(n) { return 'US$ ' + n.toFixed(2).replace('.', ','); }
+function fecha_(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+
+function montos_(estadia) {
+  var limpieza = 60, total = estadia + limpieza, sena = total / 2, saldo = total / 2, deposito = total * 0.2;
+  return { estadia: estadia, limpieza: limpieza, total: total, sena: sena, saldo: saldo,
+    deposito: deposito, pagoFinal: saldo + deposito,
+    ret0: 0, ret20: sena * 0.2, ret30: sena * 0.3, ret50: sena * 0.5 };
+}
+
+/* ---------- Enviar contrato ---------- */
+/**
+ * s = { nombre, email, tel, idioma:'es'|'en'|'pt', ci:'AAAA-MM-DD', co:'AAAA-MM-DD',
+ *       noches, huespedes, estadia (numero en USD, sin limpieza) }
+ */
+function enviarContrato(s) {
+  var prueba = prop_('MODO_PRUEBA') !== '0';
+  var pl = PLANTILLAS[s.idioma] || PLANTILLAS.es;
+  var cod = generarCodigo_(s.ci.slice(0, 4));
+  var m = montos_(Number(s.estadia));
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+
+  var campos = {
+    codigo_reserva: cod, fecha_firma: fecha_(hoy),
+    huesped_nombre: s.nombre, huesped_email: s.email, huesped_telefono: telFmt_(s.tel),
+    checkin: fecha_(s.ci), checkout: fecha_(s.co), noches: String(s.noches),
+    max_personas: String(s.huespedes),
+    precio_estadia: usd_(m.estadia), limpieza: usd_(m.limpieza), precio_total: usd_(m.total),
+    sena: usd_(m.sena), saldo: usd_(m.saldo), deposito: usd_(m.deposito), pago_final: usd_(m.pagoFinal),
+    ret_0: usd_(m.ret0), ret_20: usd_(m.ret20), ret_30: usd_(m.ret30), ret_50: usd_(m.ret50),
+    aclaracion: ''
+  };
+
+  var data = { templates: {
+    request_name: 'Contrato ' + cod + ' - ' + s.nombre,
+    notes: '', expiration_days: 15, reminder_period: 5, email_reminders: true,
+    field_data: { field_text_data: campos },
+    actions: [
+      { action_id: pl.huesped, recipient_name: s.nombre, recipient_email: s.email,
+        language: s.idioma, verify_recipient: false },
+      { action_id: pl.erika, recipient_name: ERIKA.nombre, recipient_email: ERIKA.email,
+        language: 'es', verify_recipient: false }
+    ]
+  } };
+
+  if (prueba) return { modo: 'PRUEBA (no se envio nada)', codigo: cod, campos: campos, data: data };
+
+  var r = zoho_('templates/' + pl.id + '/createdocument', 'post',
+    { data: JSON.stringify(data), is_quicksend: 'true' });
+  return { modo: 'REAL', codigo: cod, zoho: r };
+}
+
+/* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
+
+function mensajeHuesped_(s, cod) {
+  var link = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  var t = {
+    es: 'Hola ' + s.nombre + ', te enviamos el contrato de tu reserva ' + cod + '. Podes ver el estado en: ' + link,
+    en: 'Hi ' + s.nombre + ', we sent you the contract for your booking ' + cod + '. You can follow its status here: ' + link,
+    pt: 'Ola ' + s.nombre + ', enviamos o contrato da sua reserva ' + cod + '. Voce pode acompanhar o estado aqui: ' + link
+  };
+  return t[s.idioma] || t.es;
+}
+
+// Prueba sin tocar nada: ejecutar desde el editor y mirar el registro.
+function pruebaEnviar() {
+  var r = enviarContrato({ nombre: 'Prueba Huesped', email: 'casabelacembalo@gmail.com', tel: '+59899000000',
+    idioma: 'es', ci: '2027-08-10', co: '2027-08-15', noches: 5, huespedes: 4, estadia: 824 });
+  Logger.log(JSON.stringify(r, null, 2));
+}
+
+/* ---------- Envio desde el panel ---------- */
+function accionEnviarContrato_(s) {
+  var r = enviarContrato(s);
+  var real = r.modo === 'REAL';
+  var ok = !real || (r.zoho && r.zoho.code === 0);
+  var asunto = { es: 'Tu contrato - Casa Bela Cembalo', en: 'Your contract - Casa Bela Cembalo', pt: 'Seu contrato - Casa Bela Cembalo' };
+  if (real && ok) {
+    guardarReserva_(r.codigo, s);
+    GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo),
+      { name: 'Casa Bela Cembalo - Atlantida' });
+  }
+  return { ok: ok, modo: r.modo, codigo: r.codigo,
+    mensajeHuesped: mensajeHuesped_(s, r.codigo), zoho: real ? r.zoho : undefined };
+}
+
+/* ---------- Carpeta del huesped y archivo de la reserva (lo lee Mis reservas) ---------- */
+function guardarReserva_(cod, s) {
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  var raiz = DriveApp.getFolderById(CONTRATOS_ROOT);
+  var nombreCarpeta = cod + ' - ' + s.nombre;
+  var it = raiz.getFoldersByName(nombreCarpeta);
+  var carpeta = it.hasNext() ? it.next() : raiz.createFolder(nombreCarpeta);
+  var pend = { estado: 'pendiente', fecha: '' };
+  var datos = {
+    codigo: cod, llegada: s.ci, salida: s.co, noches: Number(s.noches), huespedes: Number(s.huespedes),
+    nombre: s.nombre, email: s.email, telefono: telFmt_(s.tel), idioma: s.idioma, estadia: Number(s.estadia),
+    etapas: {
+      solicitud: { estado: 'hecho', fecha: hoy },
+      contrato: pend, sena: pend, pago_final: pend, llegada: pend, salida: pend
+    }
+  };
+  var existentes = carpeta.getFilesByName(cod + '.json');
+  if (existentes.hasNext()) existentes.next().setContent(JSON.stringify(datos, null, 2));
+  else carpeta.createFile(cod + '.json', JSON.stringify(datos, null, 2), MimeType.PLAIN_TEXT);
+  return carpeta.getUrl();
+}
+
+/* ---------- Contrato Firmado ---------- */
+var CLIENTES_SHEET = '1XQDnPaMtF6NJlZkSnxzseTpWC29ovnC0J4pkDBpTKKs';
+
+function buscarContratoZoho_(cod) {
+  var q = 'requests?data=' + encodeURIComponent(JSON.stringify({
+    page_context: { row_count: 10, start_index: 1, search_columns: { request_name: 'Contrato ' + cod } } }));
+  var j = zoho_(q);
+  var l = (j.requests || []).filter(function (r) { return String(r.request_name).indexOf(cod) >= 0; });
+  return l[0] || null;
+}
+
+function descargarZoho_(path, nombre) {
+  var r = UrlFetchApp.fetch('https://sign.zoho.' + prop_('ZOHO_DC') + '/api/v1/' + path,
+    { headers: { Authorization: 'Zoho-oauthtoken ' + zohoToken_() }, muteHttpExceptions: true });
+  var tipo = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+  if (r.getResponseCode() !== 200 || tipo.indexOf('pdf') < 0) throw new Error('Zoho no entrego el PDF (' + path + '): ' + r.getContentText().slice(0, 200));
+  return r.getBlob().setName(nombre);
+}
+
+function carpetaDe_(cod) {
+  var it = DriveApp.getFolderById(CONTRATOS_ROOT).searchFolders("title contains '" + cod + "'");
+  return it.hasNext() ? it.next() : null;
+}
+
+function guardarCliente_(d, cod) {
+  var sh = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Clientes');
+  var v = sh.getDataRange().getValues(), email = String(d.email || '').toLowerCase(), fila = -1, max = 0;
+  for (var i = 1; i < v.length; i++) {
+    var m = /^CBC-(\d+)$/.exec(String(v[i][0])); if (m) max = Math.max(max, Number(m[1]));
+    if (email && String(v[i][3]).toLowerCase() === email) fila = i + 1;
+  }
+  if (fila > 0) { sh.getRange(fila, 12, 1, 2).setValues([[d.nacionalidad || '', d.domicilio || '']]); return 'actualizado'; }
+  var tel = telFmt_(d.telefono), id = 'CBC-' + ('000' + (max + 1)).slice(-3);
+  var nueva = [id, d.nombre || '', "'" + tel, d.email || '', '', tel.slice(-4), 'Contrato directo ' + cod, '', '', '', 'Futuro', d.nacionalidad || '', d.domicilio || ''];
+  sh.getRange(v.length + 1, 1, 1, nueva.length).setNumberFormat('@').setValues([nueva]);
+  return 'agregado como ' + id;
+}
+
+/** a = { codigo }. En modo prueba solo lee Zoho y informa; no guarda nada. */
+function contratoFirmado(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var rq = buscarContratoZoho_(cod);
+  if (!rq) return { ok: false, error: 'No encontre el contrato ' + cod + ' en Zoho.' };
+  var firmantes = (rq.recipients || []).map(function (x) { return { nombre: x.recipient_name, estado: x.status }; });
+  if (rq.request_status !== 'completed') return { ok: true, firmado: false, estado: rq.request_status, firmantes: firmantes };
+
+  var fd = zoho_('requests/' + rq.request_id + '/fielddata');
+  var acts = (fd.document_form_data && fd.document_form_data.actions) || [], datos = {};
+  acts.forEach(function (ac) { (ac.fields || []).forEach(function (f) {
+    if (f.field_label === 'Documento') datos.documento = f.field_value;
+    if (f.field_label === 'Nacionalidad') datos.nacionalidad = f.field_value;
+    if (f.field_label === 'Domicilio') datos.domicilio = f.field_value;
+  }); });
+  var out = { ok: true, firmado: true, modo: prueba ? 'PRUEBA' : 'REAL', firmantes: firmantes, datos: datos, guardado: false };
+  if (prueba) return out;
+
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  if (!carpeta.getFilesByName('Contrato firmado ' + cod + '.pdf').hasNext())
+    carpeta.createFile(descargarZoho_('requests/' + rq.request_id + '/pdf', 'Contrato firmado ' + cod + '.pdf'));
+  if (!carpeta.getFilesByName('Certificado contrato ' + cod + '.pdf').hasNext())
+    carpeta.createFile(descargarZoho_('requests/' + rq.request_id + '/completioncertificate', 'Certificado contrato ' + cod + '.pdf'));
+  var it = carpeta.getFilesByName(cod + '.json'), cli = '';
+  if (it.hasNext()) {
+    var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString());
+    j.etapas = j.etapas || {}; j.etapas.contrato = { estado: 'hecho', fecha: hoy };
+    j.huesped = datos; f.setContent(JSON.stringify(j, null, 2));
+    cli = guardarCliente_({ nombre: j.nombre, email: j.email, telefono: j.telefono, nacionalidad: datos.nacionalidad, domicilio: datos.domicilio }, cod);
+  }
+  out.guardado = true; out.cliente = cli;
+  out.archivos = ['Contrato firmado ' + cod + '.pdf', 'Certificado contrato ' + cod + '.pdf'];
+  return out;
+}
