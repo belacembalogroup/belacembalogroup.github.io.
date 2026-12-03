@@ -25,7 +25,8 @@ function bridge(server, tool, argsJson) {
   else if (server === 'BCG' && tool === 'pagoCompleto') out = pagoCompleto(a);
   else if (server === 'BCG' && tool === 'instruccionesIngreso') out = instruccionesIngreso(a);
   else if (server === 'BCG' && tool === 'instruccionesEgreso') out = instruccionesEgreso(a);
-  else if (server === 'BCG' && tool === 'guiaIngresoFirmada') out = guiaIngresoFirmada(a);
+  else if (server === 'BCG' && tool === 'checkinCompleto') out = checkinCompleto(a);
+  else if (server === 'BCG' && tool === 'checkoutCompleto') out = checkoutCompleto(a);
   else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
