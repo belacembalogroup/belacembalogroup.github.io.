@@ -93,3 +93,9 @@ Esa charla se puede borrar: todo está publicado y automatizado.
 
 Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. Antes de cada cambio de código, pedir que lo pruebe con datos simulados y que me entregue los archivos completos para pegar, con pasos cortos.
 
+
+
+## Emails HTML al huésped (diseño nuevo)
+- Contrato, instrucciones de check-in/check-out y "Reserva confirmada" salen con diseño HTML (logo `atlantida/email-logo.png`, azul #1F2A33, pie "Casa Bela Cembalo - Atlántida", ES/EN/PT). Código en `Contratos.gs`, sección "Diseño de los emails al huesped".
+- Emails de instrucciones: botón azul "Abrir las instrucciones (PDF)" (link de Drive "cualquiera con el enlace", se activa solo al enviar) y botón con borde "Ver el estado de mi reserva". El PDF sigue adjunto. Si no se puede compartir el PDF, el email sale sin ese botón.
+- Email "Reserva confirmada": se envía solo la primera vez que se marca la seña, nunca en MODO_PRUEBA.
