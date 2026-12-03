@@ -507,8 +507,10 @@ function enviarInstrucciones_(cod, tipo, auto) {
   var r = leerReserva_(cod);
   if (r.error) return { ok: false, error: r.error };
   var j = r.j, et = j.etapas || {};
-  if (auto && (!et.pago_final || et.pago_final.estado !== 'hecho'))
-    return { ok: false, error: 'Falta Pago completo recibido.' };
+  if (tipo === 'ingreso' && (!et.pago_final || et.pago_final.estado !== 'hecho'))
+    return { ok: false, error: 'Primero hay que marcar Pago completo recibido de ' + cod + '.' };
+  if (tipo === 'egreso' && (!et.llegada || et.llegada.estado !== 'hecho'))
+    return { ok: false, error: 'Primero hay que marcar Check in completo de ' + cod + '.' };
   var ya = j.instrucciones && j.instrucciones[cfg.clave];
   if (auto && ya) return { ok: false, error: 'Ya enviado el ' + ya + '.' };
   var idioma = ['es', 'en', 'pt'].indexOf(j.idioma) >= 0 ? j.idioma : 'es';
@@ -540,8 +542,8 @@ function instruccionesEgreso(a) { return enviarInstrucciones_(String(a.codigo ||
 
 /**
  * Disparador automatico (cada hora). Check-in: 48 h antes de la fecha de llegada; check-out: 24 h antes de la salida.
- * Solo manda a las reservas con Pago completo recibido y que todavia no tengan el envio marcado. No manda emails antes de las 8:00 (Montevideo).
- * Ademas marca Check in completo (16:00 del dia de llegada) y Check out completo (10:00 del dia de salida) si la reserva esta confirmada.
+ * Respeta el orden: check-in solo con Pago completo recibido; check-out solo con Check in completo; los "completo" solo despues de las instrucciones enviadas. No manda emails antes de las 8:00 (Montevideo).
+ * Ademas marca Check in completo (16:00 del dia de llegada) y Check out completo (10:00 del dia de salida) si el paso anterior ya esta hecho.
  * En MODO_PRUEBA solo anota en el registro lo que haria.
  */
 function revisarInstrucciones() {
@@ -605,7 +607,9 @@ function marcarEtapaFinal_(cod, tipo, auto) {
   var r = leerReserva_(cod);
   if (r.error) return { ok: false, error: r.error };
   var j = r.j, et = j.etapas || {};
-  if (auto && (!et.sena || et.sena.estado !== 'hecho')) return { ok: false, error: 'Falta Reserva confirmada.' };
+  var previa = tipo === 'ingreso' ? 'ingreso' : 'egreso';
+  if (!(j.instrucciones && j.instrucciones[previa]))
+    return { ok: false, error: 'Primero hay que marcar Instrucciones de ' + (tipo === 'ingreso' ? 'check-in' : 'check-out') + ' enviado de ' + cod + '.' };
   var ya = et[m.etapa] && et[m.etapa].estado === 'hecho';
   if (auto && ya) return { ok: false, error: 'Ya marcado.' };
   var previstos = [ya ? m.nombre + ' ya figuraba como hecho en ' + cod + '.json'

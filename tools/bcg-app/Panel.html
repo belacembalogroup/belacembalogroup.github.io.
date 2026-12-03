@@ -232,7 +232,7 @@ function mergeSol(){if(!ST)return;ST=ST.filter(s=>!s.sol);if(!SO)return;
     ST.push({sol:true,cod:"Reserva directa",id:"",name:s.nombre,ci:s.ci,co:s.co,n:s.noches,g:s.hu,net:0,pay:"",bank:s.st[4]?"Sí":"",st:s.st[8]?"Histórica":"Confirmada",src:"Directa",obs:""})})}
 const isArch=s=>{if(s.desc)return true;
   if(s.st[8]&&s.co){const e=new Date(s.co);e.setDate(e.getDate()+1);return today>=e}return false};
-const nxt=(i,k)=>i===k+1||(i===1&&k===-1)||(i>=5&&k>=4);
+const nxt=(i,k)=>i===k+1||(i===1&&k===-1);
 const stageNow=s=>{let k=-1;s.st.forEach((x,i)=>{if(x)k=i});return k};
 function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">'+(mcp?"Cargando…":"Abrí este panel desde claude.ai.")+'</p>';return}
   const L=SO.filter(s=>!s.dup&&(sfilt==="arch")===isArch(s));
