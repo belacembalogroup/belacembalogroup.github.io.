@@ -42,7 +42,7 @@ td{padding:11px 10px;border-top:1px solid #eee7da;vertical-align:top}
 tr.sel td{background:#faf3e8}tr.click{cursor:pointer}tr.click:hover td{background:#fbf8f2}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .p-ok{background:#e6f0ea;color:#1f4d33}.p-warn{background:#faf3dc;color:#5c4708}.p-info{background:#eef2f3;color:#24343b}.p-off{background:#f1efe8;color:#5f5e5a}
-.p-air{border:1px solid #ff385c;color:#c4183c}.p-dir{border:1px solid var(--sun);color:#b54a33}
+.p-air{border:1px solid #ff385c;color:#c4183c}.p-dir{border:1px solid #1f5fd1;color:#1f5fd1}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
 .tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;font:600 14px "Manrope",sans-serif;cursor:pointer;color:var(--ink)}
 .tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -383,7 +383,7 @@ async function syncMail(){if(!mcp){$("smsg").textContent="Abrí este panel desde
   catch(err){$("smsg").textContent=why(err)}
   soBusy=false;mergeSol();drawSol();drawRes()}
 document.querySelectorAll("#stabs button").forEach(b=>b.addEventListener("click",()=>{sfilt=b.dataset.f;document.querySelectorAll("#stabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawSol()}));
-const chan=s=>/directa|web/i.test(s.src)?"Directa":"Airbnb";
+const chan=s=>/direct[ao]|web/i.test(s.src)?"Directa":"Airbnb";
 function drawSum(){
   const wk=new Date(today);wk.setDate(wk.getDate()+7);
   const up=ST.filter(s=>s.ci>=today&&s.ci<wk);$("k-ci").textContent=up.length;$("k-ci2").textContent=up.length?up.map(s=>s.name.split(" ")[0]+" ("+s.ci.getDate()+"/"+(s.ci.getMonth()+1)+")").join(", "):"Sin llegadas esta semana";
