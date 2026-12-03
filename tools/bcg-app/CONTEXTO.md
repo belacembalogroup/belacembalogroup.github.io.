@@ -71,7 +71,7 @@ Pendiente:
 5. **WhatsApp con la API de Meta (al final de todo el proyecto)**: si la solicitud llegó por WhatsApp, mandar por WhatsApp los contratos, las instrucciones de check-in/check-out y todo lo relacionado; si llegó por email, por email (como ahora). Requiere cuenta de WhatsApp Business verificada, plantillas aprobadas por Meta, costo por mensaje y el token cargado por el dueño en las Propiedades del script (nunca en el chat). Los contratos de Zoho solo salen por email: habría que sacar el enlace de firma y mandarlo en el mensaje (sin probar). El canal se lee de la columna K de Solicitudes.
 6. Auto-envío del contrato: anulado por ahora (3/12/2026); el contrato se envía siempre a mano con el botón Enviar contrato.
 7. Escribano: aprobó el contrato (3/12/2026), incluida la cláusula "únicamente en dólares".
-8. Otros: pagos online, mensajes automáticos al huésped.
+8. Otros: pagos online.
 
 ## Sitio web y tareas programadas (resumen de la charla "WebSite CBC", 3/12/2026)
 
