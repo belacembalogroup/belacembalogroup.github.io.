@@ -94,7 +94,8 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
   <img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.onerror=function(){this.outerHTML='<span style=&quot;color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px&quot;>BELA CEMBALO GROUP</span>'};this.src='https://belacembalogroup.com/logo-bela-cembalo-group-blanco.svg'">
   <div class="prop">Propiedad<span>Casa Bela Cembalo · Atlántida</span></div>
   <nav aria-label="Secciones">
-    <button type="button" data-v="calendario" aria-current="page">Calendario</button>
+    <button type="button" data-v="hoy" aria-current="page">Hoy</button>
+    <button type="button" data-v="calendario">Calendario</button>
     <button type="button" data-v="solicitudes">Solicitudes</button>
     <button type="button" data-v="reservas">Reservas</button>
     <button type="button" data-v="contratos">Contratos</button>
@@ -106,7 +107,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 </aside>
 <main>
   <div id="phead" class="onlyprint"></div>
-  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Calendario</h1></div><div class="acts"><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
+  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-resumen" hidden>
@@ -145,7 +146,21 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
     </div>
   </section>
 
-  <section id="v-calendario">
+  <section id="v-hoy">
+    <div class="kpis">
+      <div class="kpi"><span>Llegadas hoy</span><b id="h-ll">–</b><small id="h-ll2"></small></div>
+      <div class="kpi"><span>Salidas hoy</span><b id="h-sa">–</b><small id="h-sa2"></small></div>
+      <div class="kpi"><span>Cobros por acreditar</span><b id="h-cob">–</b><small id="h-cob2"></small></div>
+      <div class="kpi"><span>Para revisar</span><b id="h-rev">–</b><small id="h-rev2"></small></div>
+    </div>
+    <div class="grid2" style="margin-top:16px;align-items:start">
+      <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
+      <div class="card"><h2>Necesita tu atención</h2><div id="h-atn"><p class="muted">Cargando…</p></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Respaldos</h2><div id="h-resp"><p class="muted">Cargando…</p></div></div>
+  </section>
+
+  <section id="v-calendario" hidden>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn" id="cprev" aria-label="Mes anterior">←</button><button type="button" class="btn" id="cnext" aria-label="Mes siguiente">→</button><button type="button" class="btn" id="choy">Hoy</button><span class="muted" id="cupd"></span></div>
     <div class="cal" id="calbox"><p class="muted">Cargando…</p></div>
     <div class="cleg"><span><i style="background:#d62839"></i>Airbnb</span><span><i style="background:#1f5fd1"></i>Directa</span><span><i style="background:#000"></i>Bloqueado</span><span><i style="background:#fff;border:1px solid var(--line)"></i>Libre: precio Airbnb / directo (US$ por noche)</span></div>
@@ -227,9 +242,9 @@ const SEASON=seasonOf(today);document.querySelectorAll(".sl").forEach(e=>e.textC
 const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
-const TITLES={solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
+const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp()}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes()}));
 $("q").addEventListener("input",drawCli);
 // errors
@@ -249,6 +264,7 @@ async function loadAll(fresh){
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
     try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q23",GID)));gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
+    try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
       net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
@@ -259,7 +275,7 @@ async function loadAll(fresh){
   try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();drawHoy();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 // ---- Solicitudes ----
@@ -450,6 +466,35 @@ function drawSum(){
   const ids=new Set(ST.filter(s=>s.co>=today).map(s=>s.id));
   CL.filter(c=>!c.tel&&ids.has(c.id)).forEach(c=>al.push(["a-bad",`<b>Falta el teléfono</b> · ${esc(c.name)} (${esc(c.id)})`]));
   $("alerts").innerHTML=al.length?al.map(([k,h])=>`<div class="alert ${k}">${h}</div>`).join(""):'<p class="muted">Nada pendiente.</p>';
+}
+// ---- Hoy ----
+let RESP=null;
+function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
+  const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
+  const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
+  const ll=live.filter(s=>ymd(s.ci)===hoy),sa=live.filter(s=>ymd(s.co)===hoy);
+  const nm=a=>a.map(s=>s.name.split(" ")[0]).join(", ");
+  $("h-ll").textContent=ll.length;$("h-ll2").textContent=ll.length?nm(ll):"Sin llegadas hoy";
+  $("h-sa").textContent=sa.length;$("h-sa2").textContent=sa.length?nm(sa):"Sin salidas hoy";
+  const cam=live.filter(s=>chan(s)==="Airbnb"&&/^enviado/i.test(s.pay)&&!/^s[ií]/i.test(s.bank)).map(s=>{
+    const m=/USD\s*([\d.]+)/.exec(s.pay),d=/llega(?:\s+a más tardar)?\s*(\d{4}-\d{2}-\d{2})/.exec(s.pay);
+    return{s,amt:m?parseFloat(m[1]):0,due:d?d[1]:"",late:!!d&&d[1]<hoy}});
+  $("h-cob").textContent=cam.length;$("h-cob2").textContent=cam.length?usdF(cam.reduce((a,c)=>a+c.amt,0))+" en camino":"Todo acreditado";
+  const late=cam.filter(c=>c.late),ph=PPEND?PPEND.length:0;
+  $("h-rev").textContent=late.length+ph;$("h-rev2").textContent=late.length+ph?[late.length?late.length+" cobro(s) atrasado(s)":"",ph?ph+" sin teléfono":""].filter(Boolean).join(" · "):"Nada pendiente";
+  const ev=[];live.forEach(s=>{const a=ymd(s.ci),b=ymd(s.co);if(a>=hoy&&a<=limS)ev.push([s.ci,"Check-in",s]);if(b>=hoy&&b<=limS)ev.push([s.co,"Check-out",s])});ev.sort((a,b)=>a[0]-b[0]);
+  $("h-prox").innerHTML=ev.map(([d,t,s])=>`<li><span><b>${t}</b> · ${esc(s.name)}${s.g?" · "+esc(s.g)+" huéspedes":""} · ${chan(s)}</span><span class="muted">${ymd(d)===hoy?"hoy":esc(fd(d))}</span></li>`).join("")||'<li class="muted">Sin movimientos en los próximos 7 días.</li>';
+  const at=[];
+  cam.forEach(c=>at.push(`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`));
+  if(ph)at.push(`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`);
+  $("h-atn").innerHTML=at.length?at.join(""):'<p class="muted">Nada pendiente.</p>';
+  const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
+  const R=(RESP||[]).slice(1).filter(r=>r[0]);const u=R[R.length-1];
+  if(!u)$("h-resp").innerHTML='<p class="muted">Todavía no hay respaldos. Se crea uno cada domingo en Drive (carpeta “Respaldos BCG”).</p>';
+  else{const f=String(u[0]||"").replace(/^'/,""),ok=/^ok/i.test(u[1]),dias=Math.floor((today-new Date(f.slice(0,10)+"T12:00:00"))/864e5),viejo=dias>9;
+    $("h-resp").innerHTML=`<p style="margin:0 0 8px"><span class="pill ${ok&&!viejo?"p-ok":"p-off"}">${ok?(viejo?"Atrasado":"Todo al día"):"Falló"}</span></p>
+<div class="ln"><b>Último respaldo:</b> ${esc(f)}${u[2]?" · "+esc(u[2]):""}</div>${u[3]?`<div class="ln muted">${esc(u[3])}</div>`:""}
+<div class="ln muted">Se guarda una copia de la planilla de clientes cada domingo en Drive (carpeta “Respaldos BCG”) y se conservan las últimas 8. Si falla, te llega un mail.</div>`}
 }
 // ---- Reporte de temporadas ----
 let TSEL=null;
@@ -666,7 +711,7 @@ function drawDia(k){const o=occ(k),p=PRX.airbnb&&PRX.airbnb[k],f=s=>fd(pd(s)),bo
   box.innerHTML=h}
 // impresión y PDF
 const PVIEWS={resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",calendario:"Calendario"};
-let curV="calendario";
+let curV="hoy";
 function setActs(v){curV=v;$("acts-p").hidden=!PVIEWS[v]}
 const clean=t=>String(t==null?"":t).replace(/\s*\n\s*/g," · ").replace(/\s+/g," ").trim();
 function pdfBlocks(v){const out=[],sec=$("v-"+v);
