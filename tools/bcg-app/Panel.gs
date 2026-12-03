@@ -34,8 +34,8 @@ function bridge(server, tool, argsJson, token) {
   return JSON.stringify(out);
 }
 
-// ---- Codigo de acceso (PIN de 6 digitos) ----
-// Se define en Configuracion del proyecto > Propiedades del script: PANEL_PIN = 6 digitos.
+// ---- Codigo de acceso (PIN de 8 digitos) ----
+// Se define en Configuracion del proyecto > Propiedades del script: PANEL_PIN = 8 digitos.
 // Sin PANEL_PIN el panel entra como siempre. La sesion dura 6 h (limite de CacheService).
 var PIN_MAX_FALLOS = 5, PIN_BLOQUEO_SEG = 900, PIN_SESION_SEG = 21600;
 
@@ -54,7 +54,7 @@ function pinEntrar(codigo) {
   var c = CacheService.getScriptCache();
   var fallos = parseInt(c.get('pin_fallos') || '0', 10);
   if (fallos >= PIN_MAX_FALLOS) return { ok: false, bloqueado: true, msg: 'Demasiados intentos. Probá de nuevo en 15 minutos.' };
-  if (!/^\d{6}$/.test(pin)) return { ok: false, msg: 'PANEL_PIN debe tener exactamente 6 dígitos.' };
+  if (!/^\d{8}$/.test(pin)) return { ok: false, msg: 'PANEL_PIN debe tener exactamente 8 dígitos.' };
   if (String(codigo || '') !== String(pin)) {
     fallos++;
     c.put('pin_fallos', String(fallos), PIN_BLOQUEO_SEG);

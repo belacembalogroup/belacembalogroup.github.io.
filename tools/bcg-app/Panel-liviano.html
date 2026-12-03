@@ -94,7 +94,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 #pin .box{text-align:center;max-width:420px;width:100%}
 #pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
 #pin p{margin:0 0 24px;color:rgba(255,255,255,.7);font-size:15px}
-#pin input{width:100%;max-width:300px;box-sizing:border-box;font-size:28px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;margin-bottom:20px}
+#pin input{width:100%;max-width:340px;box-sizing:border-box;font-size:28px;letter-spacing:.4em;text-align:center;padding:10px 0 10px .4em;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;margin-bottom:20px}
 #pin input:focus{outline:2px solid #e2694f;border-color:transparent}
 #pin button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 40px;border:0;border-radius:999px;background:#fff;color:#1F2A33;font-weight:600;font-size:16px;cursor:pointer}
 #pin button:hover{background:#e2694f;color:#fff}
@@ -104,7 +104,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 </style>
 </head>
 <body>
-<div id="pin"><form class="box" id="pinf" autocomplete="off"><img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.style.display='none'"><p>Ingresá tu código de 6 dígitos</p><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Código de 6 dígitos"><button type="submit" id="pinb">Entrar</button><div class="err" id="pine" role="alert"></div><small>Acceso privado.</small></form></div>
+<div id="pin"><form class="box" id="pinf" autocomplete="off"><img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.style.display='none'"><p>Ingresá tu código de 8 dígitos</p><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-label="Código de 8 dígitos"><button type="submit" id="pinb">Entrar</button><div class="err" id="pine" role="alert"></div><small>Acceso privado.</small></form></div>
 <div class="app">
 <aside>
   <img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.onerror=function(){this.outerHTML='<span style=&quot;color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px&quot;>BELA CEMBALO GROUP</span>'};this.src='https://belacembalogroup.com/logo-bela-cembalo-group-blanco.svg'">
@@ -242,7 +242,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
     return new Promise(function(done){
       pinEl.style.display="flex";pinI.value="";pinE.textContent="";setTimeout(function(){pinI.focus()},50);
       document.getElementById("pinf").onsubmit=function(ev){ev.preventDefault();
-        if(!/^\d{6}$/.test(pinI.value)){pinE.textContent="Ingresá los 6 dígitos.";return}
+        if(!/^\d{8}$/.test(pinI.value)){pinE.textContent="Ingresá los 8 dígitos.";return}
         pinB.disabled=true;
         run("pinEntrar",[pinI.value]).then(function(r){pinB.disabled=false;
           if(r&&r.ok){TOKEN=r.token||"";pinEl.style.display="none";done()}
