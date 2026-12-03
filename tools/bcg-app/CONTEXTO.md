@@ -15,7 +15,7 @@ Soy el dueño de Casa Bela Cembalo (CBC), Atlántida, Uruguay, de Bela Cembalo G
 ## Archivos del código (en el repo, carpeta `tools/bcg-app/`)
 
 - `Contratos.gs` — acceso a Zoho (OAuth Self Client, dominio `com`), código de reserva, envío de contrato, mensaje al huésped, carpeta y archivo de reserva en Drive, Contrato Firmado (descarga PDF + certificado, datos del huésped, alta en Clientes).
-- `Panel.gs` — `doGet` (sirve el panel) y `bridge()` (único punto de entrada del panel; emula las llamadas a Sheets, Gmail, Zoho y las acciones `BCG/enviarContrato`, `BCG/contratoFirmado`, `BCG/reservaConfirmada`, `BCG/pagoCompleto`).
+- `Panel.gs` — `doGet` (sirve el panel) y `bridge()` (único punto de entrada del panel; emula las llamadas a Sheets, Gmail, Zoho y las acciones `BCG/enviarContrato`, `BCG/contratoFirmado`, `BCG/reservaConfirmada`, `BCG/pagoCompleto`, `BCG/vistaPrevia`, `BCG/guardarVistaPrevia`).
 - `Panel.html` / `Panel-liviano.html` — el panel completo. Se pega la versión liviana (sin logo embebido) en el archivo HTML llamado `Panel`. Un shim reemplaza `claude.use("mcp")` por `google.script.run.bridge`.
 - Otros: `tools/apps_script_solicitudes.gs` (script público de la web: solicitudes, reseñas, "Mis reservas" y calendario) — es otro proyecto de Apps Script, no mezclar.
 
