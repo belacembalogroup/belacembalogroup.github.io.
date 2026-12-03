@@ -55,15 +55,31 @@ Hecho y probado:
 - **Pago completo recibido** (a mano, botón del panel): exige Reserva confirmada hecha; marca la etapa `pago_final` en el `.json` y en `Estadias` completa "Banco acreditado" (`Sí <fecha> US$ <total sin depósito>`) y agrega a Observaciones "Pago completo recibido <fecha> (incluye depósito en garantía US$ …)". No duplica. Probado en real el 2/12/2026 con `CBC-2027-MSR6`.
 - Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal`, `pruebaReservaConfirmada`, `pruebaReservaConfirmadaReal`, `pruebaPagoCompleto` (las "Real" ponen `MODO_PRUEBA` en 0 solo para ese caso y lo restauran), `pruebaDescargas`.
 - **Vista previa del contrato** (primer botón de Solicitudes): ventana con el contrato v7 en pantalla (ES/EN/PT), estadía editable, [Guardar PDF en Drive] (Contratos temporales) y [Marcar como revisada]. No envía ni guarda contratos. El texto está duplicado en `TEXTO_CONTRATO` (Contratos.gs) y en las plantillas de Zoho: si cambia una cláusula en Zoho, cambiarla también ahí.
+- **Check in / Check in completo** (3/12/2026, instalado en el panel, probado solo con datos simulados; falta prueba real): Check in exige Pago completo hecho y envía la Guía de Ingreso v5 por Zoho (huésped, luego Erika; no la reenvía si ya existe `Guia Ingreso <código> - <Nombre>`); anota `guia_ingreso.enviada` en el `.json`. Check in completo exige las dos firmas: guarda `Guia Ingreso firmada <código>.pdf` y `Certificado guia ingreso <código>.pdf`, marca `llegada` en el `.json`, guarda las 21 casillas (`guia_ingreso.casillas`) y las observaciones para compararlas en el Check out, y agrega "Check in completo <fecha>" a Observaciones de Estadias. Bridge: `BCG/guiaIngreso`, `BCG/guiaIngresoFirmada`. Campos de la plantilla: casillas `Ingreso 1`…`Ingreso 21`, `Observaciones Ingreso`, `Firma Ingreso`, `Firma Arrendadora Ingreso`.
 - **Canal**: Fuente "Contrato directo" se muestra como Directa (azul) en Reservas, ficha del cliente y calendario.
 - **Prueba completa real** el 2/12/2026 con `CBC-2027-MSR6`: vista previa → enviar → firmar → Contrato firmado → Reserva confirmada → Pago completo recibido, todo OK. Datos de prueba (y los de `CBC-2026-533C`) borrados; MODO_PRUEBA vuelto a 1.
 
 Pendiente:
 1. **Reserva confirmada**: verificar con la primera reserva directa real que Airbnb y la web bloqueen las fechas (el `.ics` ya está importado en Airbnb como "Reservas directas").
-2. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso (sugerido: dividir en dos partes).
+2. **Check out / Check out completo** (guía de egreso v5, plantillas ya listadas) con la comparación de las 21 casillas de ingreso vs egreso. Después, una sola prueba real de principio a fin (contrato → Check in → Check out) con una sola limpieza al final.
 3. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
 4. **Panel dentro de belacembalogroup.com** (al terminar los contratos): opción 1 = página de acceso oculta `/panel` con botón "Entrar" al panel de Apps Script (Solo yo); opción 3 (más adelante, junto con la plataforma privada) = panel como parte del sitio con inicio de sesión propio y Apps Script solo como motor. Incrustarlo en un iframe no sirve: el inicio de sesión de Google no se puede mostrar dentro de otra página.
 5. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+
+## Sitio web y tareas programadas (resumen de la charla "WebSite CBC", 3/12/2026)
+
+Esa charla se puede borrar: todo está publicado y automatizado.
+
+- Sitio: belacembalogroup.com/atlantida (GitHub Pages; se publica con push a main). Incluye calendario, formulario de consulta (email por Apps Script y WhatsApp), ES/EN/PT, galería, reseñas, FAQ y SEO.
+- Calendario Airbnb → web: GitHub Actions cada hora (`.github/workflows/calendario.yml`), lee el iCal de Airbnb (secret `AIRBNB_ICAL_URL`, no compartir el enlace: expone los últimos 4 dígitos del teléfono) y escribe `atlantida/calendario.js`. El día de hoy siempre aparece bloqueado (no se reserva ni hace check-in el mismo día).
+- Precios: 290 precios de Airbnb del 26/11/2026 al 31/10/2027 en `atlantida/precios.js`; la web muestra 10 % de descuento por reservar directo. No hay actualización automática: si cambian en Airbnb, mandar capturas nuevas. Falta cargar noviembre y diciembre de 2027.
+- Cotizador: noches −10 % + limpieza US$ 60; seña 50 %; depósito 20 % reembolsable. Comisión de Airbnb 15,5 % solo del anfitrión; el huésped no paga fee.
+- Search Console verificado con `google9f0fe67fa623ecfa.html` (no borrar); sitemap enviado.
+- Web → Airbnb: `atlantida/reservas-directas.ics` ya está pegado en Airbnb. Antes se llenaba con el comando "Contrato Confirmado" del chat; ahora lo llena el botón Reserva confirmada del panel (hoja `Bloqueos directos`).
+- Tareas programadas (corren solas, sin depender de ninguna charla): Reservas y Cancelaciones CBC (5 veces al día), Control Diario CBC (6:00 hora de Nueva York), Reporte Semanal CBC (semanal). Avisos Guías CBC está desactivada durante la prueba. Alguna de ellas escribe los bloqueos de Airbnb en la hoja de calendario que lee el panel (`1FiQPa-c3Oa4VEOp6W8G8VpMVtVtwRMpK8dVq9Dbb2f8`, filas `bloqueo`). Airbnb tiene importado nuestro `.ics`, por eso un bloqueo directo puede volver a esa hoja como "Not available" hasta que Airbnb relea el `.ics`. En la prueba del 2/12/2026 apareció la reserva de prueba ahí y se borró a mano.
+- **Pendiente para "apruebo implementación final"**: sacar el MODO PRUEBA y agregar a Reservas y Cancelaciones y a Control Diario la regla de no tomar como reservas de Airbnb los bloqueos "Not available" que coincidan con reservas directas confirmadas (si no, cada reserva directa se cuenta dos veces).
+- Fechas cercanas: Airbnb lee el `.ics` cada pocas horas, conviene bloquear también a mano en Airbnb.
+- Home del grupo: archivada; se retoma solo con la palabra clave "Bela Cembalo Group".
 
 ## Cómo seguir
 

@@ -438,6 +438,125 @@ function pagoCompleto(a) {
   return out;
 }
 
+/* ---------- Check in: Guia de Ingreso (envio y firmada) ---------- */
+var GUIAS_INGRESO = {
+  es: { id: '642859000000070055', huesped: '642859000000070068', erika: '642859000000070070' },
+  pt: { id: '642859000000070072', huesped: '642859000000070085', erika: '642859000000070087' },
+  en: { id: '642859000000070089', huesped: '642859000000070102', erika: '642859000000070104' }
+};
+
+// Busca el pedido de Zoho "<prefijo> <codigo> - ..." que siga vigente (no anulado, rechazado ni vencido).
+function buscarPedidoZoho_(prefijo, cod) {
+  var q = 'requests?data=' + encodeURIComponent(JSON.stringify({
+    page_context: { row_count: 20, start_index: 1, search_columns: { request_name: prefijo + ' ' + cod } } }));
+  var l = (zoho_(q).requests || []).filter(function (r) {
+    return String(r.request_name).indexOf(prefijo + ' ' + cod) === 0 && ['recalled', 'declined', 'expired'].indexOf(r.request_status) < 0;
+  });
+  return l[0] || null;
+}
+
+function leerReserva_(cod) {
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var it = carpeta.getFilesByName(cod + '.json');
+  if (!it.hasNext()) return { error: 'No encontre ' + cod + '.json en la carpeta.' };
+  var f = it.next();
+  return { carpeta: carpeta, f: f, j: JSON.parse(f.getBlob().getDataAsString()) };
+}
+
+/** a = { codigo }. Requiere Pago completo hecho. Envia la Guia de Ingreso por Zoho (huesped, luego Erika). */
+function guiaIngreso(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var r = leerReserva_(cod);
+  if (r.error) return { ok: false, error: r.error };
+  var j = r.j, et = j.etapas || {};
+  if (!et.pago_final || et.pago_final.estado !== 'hecho')
+    return { ok: false, error: 'Primero hay que marcar Pago completo recibido de ' + cod + '.' };
+  var ya = buscarPedidoZoho_('Guia Ingreso', cod);
+  if (ya) return { ok: false, error: 'La Guia de Ingreso de ' + cod + ' ya fue enviada a Zoho (estado: ' + ya.request_status + ').' };
+
+  var idioma = GUIAS_INGRESO[j.idioma] ? j.idioma : 'es', pl = GUIAS_INGRESO[idioma];
+  var data = { templates: {
+    request_name: 'Guia Ingreso ' + cod + ' - ' + j.nombre,
+    notes: '', expiration_days: 15, reminder_period: 5, email_reminders: true,
+    actions: [
+      { action_id: pl.huesped, recipient_name: j.nombre, recipient_email: j.email, language: idioma, verify_recipient: false },
+      { action_id: pl.erika, recipient_name: ERIKA.nombre, recipient_email: ERIKA.email, language: 'es', verify_recipient: false }
+    ]
+  } };
+  var previstos = [
+    'Enviar la Guia de Ingreso (' + idioma.toUpperCase() + ') a ' + j.email + ' para que la complete y firme; despues la firma Erika',
+    'Anotar la fecha de envio en ' + cod + '.json'
+  ];
+  var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  if (prueba) return out;
+
+  var z = zoho_('templates/' + pl.id + '/createdocument', 'post', { data: JSON.stringify(data), is_quicksend: 'true' });
+  if (!z || z.code !== 0) return { ok: false, error: 'Zoho no acepto el envio: ' + JSON.stringify(z).slice(0, 300) };
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  j.guia_ingreso = { enviada: hoy };
+  r.f.setContent(JSON.stringify(j, null, 2));
+  out.guardado = true; out.zoho = z;
+  return out;
+}
+
+function casillaMarcada_(v) { return v === true || /^(true|checked|yes|si|sí|1)$/i.test(String(v)); }
+
+/** a = { codigo }. Si la Guia de Ingreso esta firmada por las dos partes: la guarda en Drive, anota Check in completo. */
+function guiaIngresoFirmada(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var r = leerReserva_(cod);
+  if (r.error) return { ok: false, error: r.error };
+  var rq = buscarPedidoZoho_('Guia Ingreso', cod);
+  if (!rq) return { ok: false, error: 'No encontre la Guia de Ingreso de ' + cod + ' en Zoho. Hace Check in primero.' };
+  var firmantes = (rq.actions || rq.recipients || []).map(function (x) { return x.recipient_name + ': ' + (x.action_status || x.status); });
+  if (rq.request_status !== 'completed')
+    return { ok: false, error: 'Todavia no esta firmada por las dos partes (estado: ' + rq.request_status + '). ' + firmantes.join(' · ') };
+
+  var fd = zoho_('requests/' + rq.request_id + '/fielddata');
+  var casillas = [], obs = '';
+  ((fd.document_form_data && fd.document_form_data.actions) || []).forEach(function (ac) {
+    (ac.fields || []).forEach(function (f) {
+      var m = /^Ingreso (\d+)$/.exec(f.field_label || '');
+      if (m) casillas[Number(m[1]) - 1] = casillaMarcada_(f.field_value);
+      if (f.field_label === 'Observaciones Ingreso') obs = f.field_value || '';
+    });
+  });
+  for (var i = 0; i < 21; i++) casillas[i] = !!casillas[i];
+  var marcadas = casillas.filter(Boolean).length;
+
+  var j = r.j, et = j.etapas || {};
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  var nGuia = 'Guia Ingreso firmada ' + cod + '.pdf', nCert = 'Certificado guia ingreso ' + cod + '.pdf';
+  var est = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Estadias');
+  var fila = filaEnColumna_(est, 1, cod);
+  var cObs = fila ? est.getRange(1, 1, 1, est.getLastColumn()).getValues()[0].indexOf('Observaciones') + 1 : 0;
+  var obsEst = cObs ? String(est.getRange(fila, cObs).getValue()) : '';
+  var textoObs = 'Check in completo ' + hoy;
+  var yaObs = obsEst.indexOf('Check in completo') >= 0, yaEtapa = !!(et.llegada && et.llegada.estado === 'hecho');
+
+  var previstos = [
+    'Guardar en la carpeta: ' + nGuia + ' y ' + nCert,
+    'Casillas marcadas en la guia: ' + marcadas + ' de 21' + (obs ? ' · Observaciones: ' + obs : ''),
+    yaEtapa ? 'La llegada ya figuraba como hecha en ' + cod + '.json' : 'Marcar la llegada como hecha en ' + cod + '.json (Mis reservas)',
+    !fila ? 'Estadias: no encuentro la fila de ' + cod + ' (no se anota nada)'
+      : yaObs ? 'Estadias: la nota de Check in ya estaba en Observaciones' : 'Estadias: agregar en Observaciones "' + textoObs + '"'
+  ];
+  var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  if (prueba) return out;
+
+  var pdfs = descargarPdfsZoho_('requests/' + rq.request_id + '/pdf');
+  if (!r.carpeta.getFilesByName(nGuia).hasNext()) r.carpeta.createFile(pdfs[0].setName(nGuia));
+  if (!r.carpeta.getFilesByName(nCert).hasNext())
+    r.carpeta.createFile(descargarZoho_('requests/' + rq.request_id + '/completioncertificate', nCert));
+  if (fila && cObs && !yaObs) est.getRange(fila, cObs).setNumberFormat('@').setValue(obsEst ? obsEst + ' · ' + textoObs : textoObs);
+  j.etapas = et; j.etapas.llegada = { estado: 'hecho', fecha: hoy };
+  j.guia_ingreso = { enviada: (j.guia_ingreso && j.guia_ingreso.enviada) || '', firmada: hoy, casillas: casillas, observaciones: obs };
+  r.f.setContent(JSON.stringify(j, null, 2));
+  out.guardado = true;
+  return out;
+}
+
 /* ---------- Vista previa del contrato (texto v7: ES / EN / PT) ---------- */
 var TEMPORALES = '1voUumTxpzB5j5zsYo2H8Om3n1WChA04r';   // carpeta "Contratos temporales" en Drive
 
