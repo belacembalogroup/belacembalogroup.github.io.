@@ -240,6 +240,11 @@ main{position:relative}
 /* Puente con Apps Script: el panel usa las mismas llamadas de siempre y aqui se enrutan al servidor. */
 (function(){
   var TOKEN="",ready=null,pinEl=document.getElementById("pin"),pinI=document.getElementById("pini"),pinE=document.getElementById("pine"),pinB=document.getElementById("pinb");
+  var SK="bcg_sesion";
+  function hola(n){var h=document.getElementById("hola");if(h){if(n){h.textContent="Hola, "+n;h.style.display="inline-flex"}else h.style.display="none"}}
+  function guardar(tk,n){try{sessionStorage.setItem(SK,JSON.stringify({t:tk,n:n||""}))}catch(_){}}
+  function olvidar(){try{sessionStorage.removeItem(SK)}catch(_){}}
+  function leer(){try{var s=JSON.parse(sessionStorage.getItem(SK)||"null");return s&&s.t?s:null}catch(_){return null}}
   function run(fn,args){return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);r[fn].apply(r,args||[])})}
   function ask(){ /* muestra la pantalla de codigo y resuelve al acertar */
     return new Promise(function(done){
@@ -248,14 +253,14 @@ main{position:relative}
         if(!/^\d{8}$/.test(pinI.value)){pinE.textContent="Ingresá los 8 dígitos.";return}
         pinB.disabled=true;
         run("pinEntrar",[pinI.value]).then(function(r){pinB.disabled=false;
-          if(r&&r.ok){TOKEN=r.token||"";var h=document.getElementById("hola");if(h){if(r.nombre){h.textContent="Hola, "+r.nombre;h.style.display="inline-flex"}else h.style.display="none"}pinEl.style.display="none";done()}
+          if(r&&r.ok){TOKEN=r.token||"";hola(r.nombre);if(TOKEN)guardar(TOKEN,r.nombre);pinEl.style.display="none";done()}
           else{pinE.textContent=(r&&r.msg)||"Código incorrecto.";pinI.value="";pinI.focus()}})
         .catch(function(){pinB.disabled=false;pinE.textContent="No se pudo verificar. Probá de nuevo."})}})}
-  function unlock(){if(!ready)ready=run("pinEstado").then(function(s){return s&&s.requerido?ask():null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
-  function call(server,tool,args){return unlock().then(function(){return new Promise(function(res,rej){
+  function unlock(){if(!ready){var s=leer();if(s){TOKEN=s.t;hola(s.n);ready=Promise.resolve(null);return ready}}if(!ready)ready=run("pinEstado").then(function(s){return s&&s.requerido?ask():null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
+  function call(server,tool,args){return unlock().then(function(){var usado=TOKEN;return new Promise(function(res,rej){
     google.script.run.withSuccessHandler(function(r){res({payload:r})})
       .withFailureHandler(function(e){var m=(e&&e.message)||String(e);
-        if(m.indexOf("PIN_REQUERIDO")>=0){TOKEN="";ready=null;call(server,tool,args).then(res,rej);return}
+        if(m.indexOf("PIN_REQUERIDO")>=0){if(TOKEN===usado){TOKEN="";olvidar();ready=null}call(server,tool,args).then(res,rej);return}
         rej({code:"error",server:server,message:m})})
       .bridge(server,tool,JSON.stringify(args||{}),TOKEN)})})}
   window.claude={use:function(n){return unlock().then(function(){return n==="mcp"?{callTool:call,invalidate:function(){return Promise.resolve()}}:null})}};
