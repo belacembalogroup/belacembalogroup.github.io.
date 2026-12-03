@@ -161,6 +161,94 @@ function enviarContrato(s) {
   return { modo: 'REAL', codigo: cod, zoho: r };
 }
 
+/* ---------- Diseño de los emails al huesped ---------- */
+// El logo es un PNG publicado en la web (los correos no muestran bien los SVG): atlantida/email-logo.png
+var EMAIL_LOGO = 'https://belacembalogroup.com/atlantida/email-logo.png';
+var EMAIL_L = {
+  es: { reserva: 'Reserva', llegada: 'Llegada', salida: 'Salida', noches: 'Noches', desde: 'desde las 16:00', hasta: 'hasta las 10:00',
+    dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    boton: 'Ver el estado de mi reserva', hola: 'Hola ' },
+  en: { reserva: 'Booking', llegada: 'Check-in', salida: 'Check-out', noches: 'Nights', desde: 'from 4:00 PM', hasta: 'until 10:00 AM',
+    dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    boton: 'Check my booking status', hola: 'Hi ' },
+  pt: { reserva: 'Reserva', llegada: 'Chegada', salida: 'Saída', noches: 'Noites', desde: 'a partir das 16:00', hasta: 'até as 10:00',
+    dias: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+    boton: 'Ver o estado da minha reserva', hola: 'Olá ' }
+};
+
+function htmlEsc_(x) {
+  return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function fechaEmail_(iso, idioma) {
+  var p = String(iso).split('-'), t = EMAIL_L[idioma] || EMAIL_L.es;
+  if (p.length < 3) return String(iso);
+  var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+  return t.dias[d.getUTCDay()] + ' ' + (+p[2]) + ' ' + t.meses[d.getUTCMonth()] + ' ' + p[0];
+}
+
+/** Datos del resumen: cod, llegada, salida, noches (llegada/salida AAAA-MM-DD). */
+function filasEmail_(idioma, cod, llegada, salida, noches) {
+  var t = EMAIL_L[idioma] || EMAIL_L.es;
+  return [[t.reserva, cod], [t.llegada, fechaEmail_(llegada, idioma) + ', ' + t.desde],
+    [t.salida, fechaEmail_(salida, idioma) + ', ' + t.hasta], [t.noches, String(noches)]];
+}
+
+/** Arma el HTML del email (tablas e estilos en linea, para que lo vea bien cualquier programa de correo). */
+function emailHtml_(o) {
+  var t = EMAIL_L[o.idioma] || EMAIL_L.es;
+  var parrafos = (o.parrafos || []).map(function (x) {
+    return '<p style="margin:0 0 12px;font:14px/1.7 Arial,Helvetica,sans-serif;color:#3d4650">' + htmlEsc_(x) + '</p>';
+  }).join('');
+  var filas = (o.filas || []).map(function (f) {
+    return '<tr><td style="padding:5px 0;font:13px Arial,Helvetica,sans-serif;color:#6b7078">' + htmlEsc_(f[0]) +
+      '</td><td align="right" style="padding:5px 0;font:13px Arial,Helvetica,sans-serif;color:#1F2A33">' + htmlEsc_(f[1]) + '</td></tr>';
+  }).join('');
+  return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f6f3ee">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3ee"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:8px;overflow:hidden">' +
+    '<tr><td align="center" style="background:#1F2A33;padding:30px 24px"><img src="' + EMAIL_LOGO + '" width="300" alt="Casa Bela Cembalo - Atlántida" style="display:block;width:300px;max-width:100%;height:auto;border:0"></td></tr>' +
+    '<tr><td style="padding:30px 32px 8px"><h1 style="margin:0 0 14px;font:normal 24px/1.25 Georgia,\'Times New Roman\',serif;color:#1F2A33">' + htmlEsc_(o.titulo) + '</h1>' + parrafos + '</td></tr>' +
+    '<tr><td style="padding:8px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #B9AD9B;border-radius:8px"><tr><td style="padding:12px 16px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
+    '<tr><td align="center" style="padding:20px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.boton) + '</a></td></tr>' +
+    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com · WhatsApp +1 667 204 1266</td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+
+var EMAIL_CONTRATO = {
+  es: { titulo: 'Hola NOMBRE, ya tenés tu contrato', parrafos: ['Te enviamos el contrato de tu reserva para firmarlo online. Revisalo con calma y, si tenés dudas, escribinos.', 'El contrato te llega en otro email, enviado por Zoho Sign. Si no lo ves en unos minutos, revisá la carpeta de spam.'] },
+  en: { titulo: 'Hi NOMBRE, your contract is ready', parrafos: ['We sent you the contract for your booking so you can sign it online. Take your time to read it and, if you have any questions, write to us.', 'The contract arrives in a separate email, sent by Zoho Sign. If you don\'t see it in a few minutes, check your spam folder.'] },
+  pt: { titulo: 'Olá NOMBRE, seu contrato está pronto', parrafos: ['Enviamos o contrato da sua reserva para você assinar online. Leia com calma e, se tiver dúvidas, escreva para nós.', 'O contrato chega em outro email, enviado pelo Zoho Sign. Se não aparecer em alguns minutos, verifique a pasta de spam.'] }
+};
+
+/** {html} del email del contrato. s = datos del panel (nombre, idioma, ci, co, noches). */
+function htmlContrato_(s, cod) {
+  var idioma = EMAIL_CONTRATO[s.idioma] ? s.idioma : 'es', c = EMAIL_CONTRATO[idioma];
+  var nombre = String(s.nombre || '').split(' ')[0];
+  return emailHtml_({ idioma: idioma, titulo: c.titulo.replace('NOMBRE', nombre), parrafos: c.parrafos,
+    filas: filasEmail_(idioma, cod, s.ci, s.co, s.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) });
+}
+
+var EMAIL_INSTR = {
+  ingreso: {
+    es: { titulo: 'Hola NOMBRE, tus instrucciones de check-in', parrafos: ['Te enviamos adjuntas (en PDF) las instrucciones de check-in de tu reserva. Cualquier duda, respondé este mail.', '¡Te esperamos!'] },
+    en: { titulo: 'Hi NOMBRE, your check-in instructions', parrafos: ['Attached (PDF) are the check-in instructions for your booking. If you have any questions, just reply to this email.', 'We look forward to hosting you!'] },
+    pt: { titulo: 'Olá NOMBRE, suas instruções de check-in', parrafos: ['Enviamos em anexo (PDF) as instruções de check-in da sua reserva. Qualquer dúvida, responda este email.', 'Esperamos você!'] } },
+  egreso: {
+    es: { titulo: 'Hola NOMBRE, tus instrucciones de check-out', parrafos: ['Te enviamos adjuntas (en PDF) las instrucciones de check-out de tu reserva.', '¡Gracias por elegirnos!'] },
+    en: { titulo: 'Hi NOMBRE, your check-out instructions', parrafos: ['Attached (PDF) are the check-out instructions for your booking.', 'Thank you for staying with us!'] },
+    pt: { titulo: 'Olá NOMBRE, suas instruções de check-out', parrafos: ['Enviamos em anexo (PDF) as instruções de check-out da sua reserva.', 'Obrigado por nos escolher!'] } }
+};
+
+/** HTML del email de instrucciones. tipo = 'ingreso' | 'egreso'. j = archivo de la reserva. */
+function htmlInstrucciones_(j, cod, tipo, idioma) {
+  var c = EMAIL_INSTR[tipo][idioma] || EMAIL_INSTR[tipo].es;
+  var nombre = String(j.nombre || '').split(' ')[0];
+  return emailHtml_({ idioma: idioma, titulo: c.titulo.replace('NOMBRE', nombre), parrafos: c.parrafos,
+    filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) });
+}
+
 /* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
 
 function mensajeHuesped_(s, cod) {
@@ -189,7 +277,7 @@ function accionEnviarContrato_(s) {
   if (real && ok) {
     guardarReserva_(r.codigo, s);
     GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo),
-      { name: 'Casa Bela Cembalo - Atlantida' });
+      { name: 'Casa Bela Cembalo - Atlantida', htmlBody: htmlContrato_(s, r.codigo) });
   }
   return { ok: ok, modo: r.modo, codigo: r.codigo,
     mensajeHuesped: mensajeHuesped_(s, r.codigo), zoho: real ? r.zoho : undefined };
@@ -526,7 +614,7 @@ function enviarInstrucciones_(cod, tipo, auto) {
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
   GmailApp.sendEmail(j.email, cfg.asunto[idioma], cuerpo,
-    { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()] });
+    { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma) });
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   j.instrucciones = j.instrucciones || {};
   j.instrucciones[cfg.clave] = hoy;
