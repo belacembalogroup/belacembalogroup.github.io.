@@ -224,13 +224,24 @@ function buscarContratoZoho_(cod) {
   return l[0] || null;
 }
 
-function descargarZoho_(path, nombre) {
+// Devuelve la lista de PDFs que entrega Zoho (si viene un ZIP, los PDFs de adentro ordenados por nombre).
+function descargarPdfsZoho_(path) {
   var r = UrlFetchApp.fetch('https://sign.zoho.' + prop_('ZOHO_DC') + '/api/v1/' + path,
     { headers: { Authorization: 'Zoho-oauthtoken ' + zohoToken_() }, muteHttpExceptions: true });
-  var tipo = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
-  if (r.getResponseCode() !== 200 || tipo.indexOf('pdf') < 0) throw new Error('Zoho no entrego el PDF (' + path + '): ' + r.getContentText().slice(0, 200));
-  return r.getBlob().setName(nombre);
+  if (r.getResponseCode() !== 200) throw new Error('Zoho no entrego el archivo (' + path + '): HTTP ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+  var b = r.getBlob(), by = b.getBytes();
+  if (by.length > 3 && by[0] === 0x50 && by[1] === 0x4B) {   // "PK" = ZIP
+    var pdfs = Utilities.unzip(b.setContentType('application/zip')).filter(function (x) { return /\.pdf$/i.test(x.getName()); });
+    pdfs.sort(function (a, c) { return a.getName() < c.getName() ? -1 : a.getName() > c.getName() ? 1 : 0; });
+    if (!pdfs.length) throw new Error('El ZIP de Zoho no trae ningun PDF (' + path + ')');
+    return pdfs;
+  }
+  if (String.fromCharCode(by[0], by[1], by[2], by[3]) !== '%PDF')
+    throw new Error('Zoho no entrego un PDF (' + path + '): ' + r.getContentText().slice(0, 200));
+  return [b];
 }
+
+function descargarZoho_(path, nombre) { return descargarPdfsZoho_(path)[0].setName(nombre); }
 
 function carpetaDe_(cod) {
   var it = DriveApp.getFolderById(CONTRATOS_ROOT).searchFolders("title contains '" + cod + "'");
@@ -256,7 +267,7 @@ function contratoFirmado(a) {
   var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
   var rq = buscarContratoZoho_(cod);
   if (!rq) return { ok: false, error: 'No encontre el contrato ' + cod + ' en Zoho.' };
-  var firmantes = (rq.recipients || []).map(function (x) { return { nombre: x.recipient_name, estado: x.status }; });
+  var firmantes = (rq.actions || rq.recipients || []).map(function (x) { return { nombre: x.recipient_name, estado: x.action_status || x.status }; });
   if (rq.request_status !== 'completed') return { ok: true, firmado: false, estado: rq.request_status, firmantes: firmantes };
 
   var fd = zoho_('requests/' + rq.request_id + '/fielddata');
@@ -267,15 +278,26 @@ function contratoFirmado(a) {
     if (f.field_label === 'Domicilio') datos.domicilio = f.field_value;
   }); });
   var out = { ok: true, firmado: true, modo: prueba ? 'PRUEBA' : 'REAL', firmantes: firmantes, datos: datos, guardado: false };
+
+  // PDFs del ZIP de Zoho: el 1ro es el contrato; los siguientes son los documentos de identidad que subio el huesped.
+  var pdfs = descargarPdfsZoho_('requests/' + rq.request_id + '/pdf');
+  var nContrato = 'Contrato firmado ' + cod + '.pdf', nCert = 'Certificado contrato ' + cod + '.pdf';
+  var previstos = [nContrato];
+  for (var k = 1; k < pdfs.length; k++)
+    previstos.push('Documento de identidad ' + cod + (k > 1 ? ' (' + k + ')' : '') + '.pdf');
+  previstos.push(nCert);
+  out.archivos = previstos;
   if (prueba) return out;
 
   var carpeta = carpetaDe_(cod);
   if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-  if (!carpeta.getFilesByName('Contrato firmado ' + cod + '.pdf').hasNext())
-    carpeta.createFile(descargarZoho_('requests/' + rq.request_id + '/pdf', 'Contrato firmado ' + cod + '.pdf'));
-  if (!carpeta.getFilesByName('Certificado contrato ' + cod + '.pdf').hasNext())
-    carpeta.createFile(descargarZoho_('requests/' + rq.request_id + '/completioncertificate', 'Certificado contrato ' + cod + '.pdf'));
+  pdfs.forEach(function (blob, idx) {
+    var nom = previstos[idx];
+    if (!carpeta.getFilesByName(nom).hasNext()) carpeta.createFile(blob.setName(nom));
+  });
+  if (!carpeta.getFilesByName(nCert).hasNext())
+    carpeta.createFile(descargarZoho_('requests/' + rq.request_id + '/completioncertificate', nCert));
   var it = carpeta.getFilesByName(cod + '.json'), cli = '';
   if (it.hasNext()) {
     var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString());
@@ -284,6 +306,33 @@ function contratoFirmado(a) {
     cli = guardarCliente_({ nombre: j.nombre, email: j.email, telefono: j.telefono, nacionalidad: datos.nacionalidad, domicilio: datos.domicilio }, cod);
   }
   out.guardado = true; out.cliente = cli;
-  out.archivos = ['Contrato firmado ' + cod + '.pdf', 'Certificado contrato ' + cod + '.pdf'];
   return out;
+}
+
+// Prueba de descargas: baja el PDF firmado y el certificado, informa tamano y NO los guarda en Drive.
+function pruebaDescargas() {
+  var cod = 'CBC-2026-533C', rq = buscarContratoZoho_(cod);
+  if (!rq) { Logger.log('No encontre el contrato'); return; }
+  var a = descargarZoho_('requests/' + rq.request_id + '/pdf', 'x.pdf');
+  Logger.log('PDF firmado: ' + a.getBytes().length + ' bytes');
+  var b = descargarZoho_('requests/' + rq.request_id + '/completioncertificate', 'y.pdf');
+  Logger.log('Certificado: ' + b.getBytes().length + ' bytes');
+}
+
+// Pruebas desde el editor (usar solo con un contrato ya firmado).
+function pruebaFirmado() {
+  Logger.log(JSON.stringify(contratoFirmado({ codigo: 'CBC-2026-533C' }), null, 2));
+}
+
+// Corre Contrato Firmado en REAL solo para este caso y restaura MODO_PRUEBA al terminar.
+function pruebaFirmadoReal() {
+  var props = PropertiesService.getScriptProperties();
+  var anterior = props.getProperty('MODO_PRUEBA');
+  try {
+    props.setProperty('MODO_PRUEBA', '0');
+    Logger.log(JSON.stringify(contratoFirmado({ codigo: 'CBC-2026-533C' }), null, 2));
+  } finally {
+    if (anterior === null) props.deleteProperty('MODO_PRUEBA');
+    else props.setProperty('MODO_PRUEBA', anterior);
+  }
 }

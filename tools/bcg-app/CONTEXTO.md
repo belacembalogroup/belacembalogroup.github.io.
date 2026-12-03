@@ -49,17 +49,16 @@ Hecho y probado:
 - Panel dentro de Apps Script (Calendario, Solicitudes, Reservas, Contratos, Clientes, Reseñas, Resumen). Acceso a Zoho OK.
 - **Enviar contrato**: ventana con resumen, estadía editable, idioma; genera código, envía por Zoho (probado real, el contrato llega completo), manda mail al huésped con enlace a Mis reservas (`…/app/mis-reservas/#CODIGO`) y crea carpeta + `<código>.json`. Mis reservas muestra la reserva.
 - Se corrigió el formato del teléfono (+ y dígitos).
-- **Contrato Firmado**: construido y probado con datos simulados; falta probar contra Zoho real.
+- **Contrato Firmado**: probado contra Zoho real el 2/12/2026 con `CBC-2026-533C`. Zoho entrega el PDF firmado dentro de un ZIP: el 1.er PDF es el contrato y los siguientes son los documentos de identidad que subió el huésped. Se guardan `Contrato firmado <código>.pdf`, `Documento de identidad <código>.pdf` (con `(2)`, `(3)` si hay más), `Certificado contrato <código>.pdf`, se marca la etapa `contrato` en el `.json` y se agrega o actualiza el cliente en Clientes. Los firmantes se leen de `actions` (`action_status`). En modo prueba solo lista los archivos que guardaría.
+- Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal` (pone `MODO_PRUEBA` en 0 solo para ese caso y lo restaura), `pruebaDescargas`.
 
 Pendiente:
-1. Probar Contrato Firmado en modo prueba con un contrato ya firmado (por ejemplo `CBC-2026-533C`) y luego en real; verificar los endpoints de Zoho para PDF y certificado.
-2. **Documento de identidad**: el huésped lo sube como adjunto (Zoho no lo entrega como dato). Revisar si queda dentro del PDF firmado; si no, buscar otra vía.
-3. **Reserva confirmada**: marcar seña, bloquear fechas, copiar a Reservas, publicar el calendario para Airbnb desde el script (yo cambio una vez la dirección de importación en Airbnb).
-4. **Pago completo recibido.**
-5. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
-6. **Vista previa del contrato** (al final, generada en la pantalla del panel).
-7. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
-8. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+1. **Reserva confirmada**: marcar seña, bloquear fechas, copiar a Reservas, publicar el calendario para Airbnb desde el script (yo cambio una vez la dirección de importación en Airbnb).
+2. **Pago completo recibido.**
+3. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
+4. **Vista previa del contrato** (al final, generada en la pantalla del panel).
+5. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
+6. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
 ## Cómo seguir
 

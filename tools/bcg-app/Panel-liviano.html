@@ -304,7 +304,7 @@ function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
     if(!p.firmado){$("fi-msg").innerHTML="Todavía no está firmado por las dos partes (estado: "+esc(p.estado)+").<br>"+fx;return}
     const dt=p.datos||{};
     $("fi-msg").innerHTML="Firmado por las dos partes.<br>"+fx+"<br><br><b>Datos del huésped:</b><br>Documento: "+esc(dt.documento||"–")+"<br>Nacionalidad: "+esc(dt.nacionalidad||"–")+"<br>Domicilio: "+esc(dt.domicilio||"–");
-    if(p.modo!=="REAL"){$("fi-msg").innerHTML+="<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
+    if(p.modo!=="REAL"){$("fi-msg").innerHTML+="<br><br><b>Archivos que se guardarían:</b><br>"+esc((p.archivos||[]).join(", "))+"<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
     $("fi-msg").innerHTML+="<br><br>Guardado en Drive: "+esc((p.archivos||[]).join(", "))+(p.cliente?"<br>Cliente "+esc(p.cliente):"");
     await solSet(s.row,SCOL[2],"'"+ymdS(new Date()))}).catch(err=>{$("fi-msg").textContent=why(err)})}
 async function solSet(row,col,val){if(!mcp||soBusy)return;soBusy=true;$("smsg").textContent="Guardando…";
