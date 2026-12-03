@@ -90,16 +90,21 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .tbl.stk{border:0;background:none;overflow:visible}.tbl.stk table{min-width:0!important}.tbl.stk thead{display:none}.tbl.stk tr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}.tbl.stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.tbl.stk td::before{content:attr(data-l);color:var(--soft);font-size:12px;font-weight:600;text-align:left;flex:none;max-width:45%}.tbl.stk td:first-child{display:block;text-align:left;font-size:15px}.tbl.stk td:first-child::before{content:none}.tbl.stk td[colspan]::before{content:none}
 input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs button{min-height:44px}.gs input{max-width:none}}
 .gs{position:relative}.gs input{width:100%;max-width:520px}.gsr{position:absolute;z-index:30;left:0;right:0;max-width:520px;top:50px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:60vh;overflow:auto;padding:6px}.gsr h4{margin:8px 10px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:600}.gsr button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px;min-height:44px}.gsr button:hover,.gsr button:focus-visible{background:#faf3e8}.gsr .muted{display:block}
-#pin{position:fixed;inset:0;z-index:9999;background:#081014;display:none;align-items:center;justify-content:center;padding:16px}
-#pin .box{background:#fff;color:#081014;border-radius:12px;padding:24px 20px;width:100%;max-width:340px;text-align:center;font-family:inherit}
-#pin h2{margin:0 0 4px;font-size:18px}#pin p{margin:0 0 16px;font-size:14px;color:#555}
-#pin input{width:100%;box-sizing:border-box;font-size:28px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em;border:1px solid #bbb;border-radius:8px;margin-bottom:12px}
-#pin button{width:100%;min-height:44px;font-size:16px;border:0;border-radius:8px;background:#081014;color:#fff;cursor:pointer}
-#pin .err{color:#b3261e;font-size:13px;margin:12px 0 0;min-height:18px}
+#pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:none;align-items:center;justify-content:center;padding:24px;color:#fff}
+#pin .box{text-align:center;max-width:420px;width:100%}
+#pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
+#pin p{margin:0 0 24px;color:rgba(255,255,255,.7);font-size:15px}
+#pin input{width:100%;max-width:300px;box-sizing:border-box;font-size:28px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;margin-bottom:20px}
+#pin input:focus{outline:2px solid #e2694f;border-color:transparent}
+#pin button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 40px;border:0;border-radius:999px;background:#fff;color:#1F2A33;font-weight:600;font-size:16px;cursor:pointer}
+#pin button:hover{background:#e2694f;color:#fff}
+#pin button:disabled{opacity:.6}
+#pin .err{color:#ff9d8a;font-size:13px;margin:16px 0 0;min-height:18px}
+#pin small{display:block;margin-top:20px;color:rgba(255,255,255,.45);font-size:13px}
 </style>
 </head>
 <body>
-<div id="pin"><form class="box" id="pinf" autocomplete="off"><h2>Panel Bela Cembalo Group</h2><p>Ingresá tu código de 6 dígitos</p><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Código de 6 dígitos"><button type="submit" id="pinb">Entrar</button><div class="err" id="pine" role="alert"></div></form></div>
+<div id="pin"><form class="box" id="pinf" autocomplete="off"><img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.style.display='none'"><p>Ingresá tu código de 6 dígitos</p><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Código de 6 dígitos"><button type="submit" id="pinb">Entrar</button><div class="err" id="pine" role="alert"></div><small>Acceso privado.</small></form></div>
 <div class="app">
 <aside>
   <img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.onerror=function(){this.outerHTML='<span style=&quot;color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px&quot;>BELA CEMBALO GROUP</span>'};this.src='https://belacembalogroup.com/logo-bela-cembalo-group-blanco.svg'">
