@@ -64,7 +64,8 @@ Pendiente:
 2. Subir los PDF de instrucciones a Plantillas, instalar el disparador y hacer una prueba real; definir los formularios nuevos, el anexo de inventario y qué pasa con Check in completo / Check out completo.
 3. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
 4. **Panel dentro de belacembalogroup.com** (al terminar los contratos): opción 1 = página de acceso oculta `/panel` con botón "Entrar" al panel de Apps Script (Solo yo); opción 3 (más adelante, junto con la plataforma privada) = panel como parte del sitio con inicio de sesión propio y Apps Script solo como motor. Incrustarlo en un iframe no sirve: el inicio de sesión de Google no se puede mostrar dentro de otra página.
-5. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+5. **WhatsApp con la API de Meta (al final de todo el proyecto)**: si la solicitud llegó por WhatsApp, mandar por WhatsApp los contratos, las instrucciones de check-in/check-out y todo lo relacionado; si llegó por email, por email (como ahora). Requiere cuenta de WhatsApp Business verificada, plantillas aprobadas por Meta, costo por mensaje y el token cargado por el dueño en las Propiedades del script (nunca en el chat). Los contratos de Zoho solo salen por email: habría que sacar el enlace de firma y mandarlo en el mensaje (sin probar). El canal se lee de la columna K de Solicitudes.
+6. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
 ## Sitio web y tareas programadas (resumen de la charla "WebSite CBC", 3/12/2026)
 
