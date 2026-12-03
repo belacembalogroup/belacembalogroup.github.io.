@@ -36,6 +36,7 @@ Cómo se instala una actualización: en `Código.gs` pegar Contratos.gs y a cont
 
 ## Reglas de negocio
 
+- Filmaciones, sesiones de fotos o grabaciones con fines comerciales, publicitarios o promocionales (incluidas redes sociales con marcas o patrocinios) y drones: solo con autorización escrita previa (3/12/2026). Está en la cláusula QUINTA del contrato (ES/EN/PT, `Contratos.gs`), en Términos, en las reglas, la ficha y las preguntas frecuentes de la página. Pendiente: la plantilla de Zoho (ES/EN/PT) y la Guía de la casa en Drive.
 - Código `CBC-AAAA-XXXX` (4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`), único en Drive y en Zoho.
 - Todo en USD: limpieza 60; total = estadía + 60; seña 50 %; saldo 50 %; depósito 20 % del total; pago final = saldo + depósito; retenciones 0/20/30/50 % de la seña. Formato `US$ 824,00`, fechas DD/MM/AAAA, teléfono `+16672041266`.
 - Archivo de reserva `<código>.json` en la carpeta del huésped: `etapas` (solicitud, contrato, sena, pago_final, llegada, salida) con `estado` pendiente/hecho/cancelado y `fecha`. Lo lee Mis reservas.
