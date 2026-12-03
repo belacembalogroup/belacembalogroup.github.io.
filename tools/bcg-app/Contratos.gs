@@ -319,6 +319,75 @@ function pruebaDescargas() {
   Logger.log('Certificado: ' + b.getBytes().length + ' bytes');
 }
 
+/* ---------- Reserva confirmada (a mano desde el panel) ---------- */
+
+function idClientePorEmail_(ss, email) {
+  var v = ss.getSheetByName('Clientes').getDataRange().getValues(), h = v[0], ie = h.indexOf('Email'), ii = h.indexOf('ID cliente');
+  email = String(email || '').toLowerCase();
+  for (var i = 1; i < v.length; i++) if (email && String(v[i][ie]).toLowerCase() === email) return String(v[i][ii]);
+  return '';
+}
+
+function filaEnColumna_(sh, col, valor) {
+  var n = sh.getLastRow(); if (n < 1) return 0;
+  var v = sh.getRange(1, col, n, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === valor) return i + 1;
+  return 0;
+}
+
+/** a = { codigo }. Requiere Contrato Firmado hecho. En modo prueba solo informa; no escribe nada. */
+function reservaConfirmada(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var it = carpeta.getFilesByName(cod + '.json');
+  if (!it.hasNext()) return { ok: false, error: 'No encontre ' + cod + '.json en la carpeta.' };
+  var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString()), et = j.etapas || {};
+  if (!et.contrato || et.contrato.estado !== 'hecho')
+    return { ok: false, error: 'Primero hay que marcar Contrato Firmado: el contrato de ' + cod + ' todavia no figura como firmado.' };
+
+  var total = Number(j.estadia) + 60;
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET);
+  var est = ss.getSheetByName('Estadias'), bl = ss.getSheetByName('Bloqueos directos');
+  var yaSena = !!(et.sena && et.sena.estado === 'hecho');
+  var yaEst = filaEnColumna_(est, 1, cod) > 0;
+  var yaBl = !!bl && filaEnColumna_(bl, 1, cod) > 0;
+
+  var previstos = [];
+  previstos.push(yaSena ? 'Seña: ya estaba marcada en ' + cod + '.json' : 'Marcar la seña como hecha en ' + cod + '.json (Mis reservas)');
+  previstos.push(yaEst ? 'Reservas (Estadias): ya existe la fila de ' + cod
+    : 'Agregar a Reservas (Estadias): ' + j.nombre + ', ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida) + ', ' + j.noches + ' noches, total ' + usd_(total) + ', Confirmada');
+  previstos.push(yaBl ? 'Bloqueos directos: ya estaba ' + cod
+    : 'Anotar el bloqueo ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida) + ' en la pestaña "Bloqueos directos"');
+  var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  if (prueba) return out;
+
+  if (!yaEst) {
+    var h = est.getRange(1, 1, 1, est.getLastColumn()).getValues()[0];
+    var d = {
+      'Código Airbnb': cod, 'ID cliente': idClientePorEmail_(ss, j.email), 'Huésped': j.nombre,
+      'Ingreso': j.llegada, 'Salida': j.salida, 'Noches': String(j.noches), 'Huéspedes': String(j.huespedes),
+      'Total pagado huésped USD': '$' + total.toFixed(2).replace('.', ','),
+      'Neto anfitrión esperado USD': '$' + total.toFixed(2).replace('.', ','),
+      'Estado reserva': 'Confirmada', 'Fuente': 'Contrato directo', 'Observaciones': 'Contrato ' + cod,
+      'Fecha de reserva': hoy, 'Fuente fecha reserva': 'Reserva confirmada en el panel'
+    };
+    var fila = h.map(function (n) { return d[n] !== undefined ? d[n] : ''; });
+    est.getRange(est.getLastRow() + 1, 1, 1, fila.length).setNumberFormat('@').setValues([fila]);
+  }
+  if (!yaBl) {
+    if (!bl) { bl = ss.insertSheet('Bloqueos directos'); bl.getRange(1, 1, 1, 3).setValues([['Código', 'Desde', 'Hasta']]); }
+    bl.getRange(bl.getLastRow() + 1, 1, 1, 3).setNumberFormat('@').setValues([[cod, j.llegada, j.salida]]);
+  }
+  if (!yaSena) {
+    j.etapas = et; j.etapas.sena = { estado: 'hecho', fecha: hoy };
+    f.setContent(JSON.stringify(j, null, 2));
+  }
+  out.guardado = true;
+  return out;
+}
+
 // Pruebas desde el editor (usar solo con un contrato ya firmado).
 function pruebaFirmado() {
   Logger.log(JSON.stringify(contratoFirmado({ codigo: 'CBC-2026-533C' }), null, 2));
@@ -331,6 +400,23 @@ function pruebaFirmadoReal() {
   try {
     props.setProperty('MODO_PRUEBA', '0');
     Logger.log(JSON.stringify(contratoFirmado({ codigo: 'CBC-2026-533C' }), null, 2));
+  } finally {
+    if (anterior === null) props.deleteProperty('MODO_PRUEBA');
+    else props.setProperty('MODO_PRUEBA', anterior);
+  }
+}
+
+function pruebaReservaConfirmada() {
+  Logger.log(JSON.stringify(reservaConfirmada({ codigo: 'CBC-2026-533C' }), null, 2));
+}
+
+// Corre Reserva confirmada en REAL solo para este caso y restaura MODO_PRUEBA al terminar.
+function pruebaReservaConfirmadaReal() {
+  var props = PropertiesService.getScriptProperties();
+  var anterior = props.getProperty('MODO_PRUEBA');
+  try {
+    props.setProperty('MODO_PRUEBA', '0');
+    Logger.log(JSON.stringify(reservaConfirmada({ codigo: 'CBC-2026-533C' }), null, 2));
   } finally {
     if (anterior === null) props.deleteProperty('MODO_PRUEBA');
     else props.setProperty('MODO_PRUEBA', anterior);

@@ -50,10 +50,13 @@ Hecho y probado:
 - **Enviar contrato**: ventana con resumen, estadía editable, idioma; genera código, envía por Zoho (probado real, el contrato llega completo), manda mail al huésped con enlace a Mis reservas (`…/app/mis-reservas/#CODIGO`) y crea carpeta + `<código>.json`. Mis reservas muestra la reserva.
 - Se corrigió el formato del teléfono (+ y dígitos).
 - **Contrato Firmado**: probado contra Zoho real el 2/12/2026 con `CBC-2026-533C`. Zoho entrega el PDF firmado dentro de un ZIP: el 1.er PDF es el contrato y los siguientes son los documentos de identidad que subió el huésped. Se guardan `Contrato firmado <código>.pdf`, `Documento de identidad <código>.pdf` (con `(2)`, `(3)` si hay más), `Certificado contrato <código>.pdf`, se marca la etapa `contrato` en el `.json` y se agrega o actualiza el cliente en Clientes. Los firmantes se leen de `actions` (`action_status`). En modo prueba solo lista los archivos que guardaría.
-- Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal` (pone `MODO_PRUEBA` en 0 solo para ese caso y lo restaura), `pruebaDescargas`.
+- **Reserva confirmada** (a mano, botón del panel): exige Contrato Firmado hecho; marca la etapa `sena` en el `.json`, agrega la fila en `Estadias` (Fuente "Contrato directo", Estado "Confirmada", total con limpieza, neto = total) y anota las fechas en la pestaña `Bloqueos directos` de la base de clientes (Código, Desde, Hasta). No duplica si se repite. Probado en real el 2/12/2026 con `CBC-2026-533C`.
+- **Calendario de reservas directas (.ics)**: el script público de la web (proyecto "WebSite/App CBC") entrega `…/exec?tipo=ics&n=cbc.ics` desde `Bloqueos directos`, sin nombres. La tarea de GitHub (`calendario.yml`) lo suma al calendario de la web (`--directas` en `actualizar_calendario.py`); si no se puede leer, sigue solo con Airbnb. Deployment ID del script público: el de la URL que usa la web.
+- Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal`, `pruebaReservaConfirmada`, `pruebaReservaConfirmadaReal` (las "Real" ponen `MODO_PRUEBA` en 0 solo para ese caso y lo restauran), `pruebaDescargas`.
+- Datos de prueba que hay que borrar antes de usar en serio: fila `CBC-2026-533C` en `Estadias`, fila en `Bloqueos directos`, cliente `CBC-039` en Clientes, y la carpeta de `CBC-2026-533C` en Drive.
 
 Pendiente:
-1. **Reserva confirmada**: marcar seña, bloquear fechas, copiar a Reservas, publicar el calendario para Airbnb desde el script (yo cambio una vez la dirección de importación en Airbnb).
+1. **Reserva confirmada**, resto: pegar el `.ics` en Airbnb (importar calendario) una vez, con los datos de prueba ya borrados; verificar que Airbnb y la web bloqueen las fechas.
 2. **Pago completo recibido.**
 3. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
 4. **Vista previa del contrato** (al final, generada en la pantalla del panel).

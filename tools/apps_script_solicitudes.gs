@@ -78,6 +78,7 @@ function guardarResena(p) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.tipo === 'reserva') return verReserva(p);
+  if (p.tipo === 'ics') return calendarioDirectas_();
   if (p.tipo !== 'resenas') return ContentService.createTextOutput('ok');
   const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
   const filas = hoja.getLastRow() > 1 ? hoja.getRange(2, 1, hoja.getLastRow() - 1, 10).getValues() : [];
@@ -90,6 +91,28 @@ function doGet(e) {
     i: String(f[6])
   })).reverse();
   return ContentService.createTextOutput(JSON.stringify(lista)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---- Calendario de reservas directas (.ics) -----------------------------
+// Lo importa Airbnb y lo lee la tarea de GitHub que arma el calendario de la web.
+// Sale de la pestaña "Bloqueos directos" (Código, Desde, Hasta). No lleva nombres.
+// Direccion: .../exec?tipo=ics&n=cbc.ics   (el final "n=cbc.ics" es solo para que termine en .ics)
+const HOJA_BASE_CLIENTES = '1XQDnPaMtF6NJlZkSnxzseTpWC29ovnC0J4pkDBpTKKs';   // pestaña "Bloqueos directos"
+
+function calendarioDirectas_() {
+  const sh = SpreadsheetApp.openById(HOJA_BASE_CLIENTES).getSheetByName('Bloqueos directos');
+  const filas = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues() : [];
+  const dia = x => x instanceof Date ? Utilities.formatDate(x, 'America/Montevideo', 'yyyyMMdd') : String(x).trim().replace(/-/g, '');
+  const stamp = Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bela Cembalo Group//Reservas directas//ES', 'CALSCALE:GREGORIAN'];
+  filas.forEach(function (r) {
+    const a = dia(r[1]), b = dia(r[2]);
+    if (!/^\d{8}$/.test(a) || !/^\d{8}$/.test(b) || b <= a) return;
+    L.push('BEGIN:VEVENT', 'UID:' + String(r[0]).trim() + '@belacembalogroup.com', 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + a, 'DTEND;VALUE=DATE:' + b, 'SUMMARY:Reservado', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return ContentService.createTextOutput(L.join('\r\n')).setMimeType(ContentService.MimeType.ICAL);
 }
 
 // ---- Mis reservas -------------------------------------------------------

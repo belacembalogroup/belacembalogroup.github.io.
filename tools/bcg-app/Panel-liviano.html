@@ -247,7 +247,7 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
 <div class="ln">${esc(s.tel)}${s.mail?" · "+esc(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}${k<3?`<button type="button" data-a="disc" data-r="${s.row}">Descartar</button>`:""}`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
-  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
+  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
     if(a==="disc")solSet(s.row,21,"'"+ymdS(new Date()));else if(a==="rest")solSet(s.row,21,"");else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
 
@@ -307,6 +307,23 @@ function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
     if(p.modo!=="REAL"){$("fi-msg").innerHTML+="<br><br><b>Archivos que se guardarían:</b><br>"+esc((p.archivos||[]).join(", "))+"<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
     $("fi-msg").innerHTML+="<br><br>Guardado en Drive: "+esc((p.archivos||[]).join(", "))+(p.cliente?"<br>Cliente "+esc(p.cliente):"");
     await solSet(s.row,SCOL[2],"'"+ymdS(new Date()))}).catch(err=>{$("fi-msg").textContent=why(err)})}
+/* ---- Reserva confirmada ---- */
+function abrirConfirmada(row){const s=SO.find(x=>x.row===row);if(!s)return;
+  const old=document.getElementById("envmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="envmod";
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  <h3 style="margin:0 0 8px">Reserva confirmada</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
+  <div id="rc-msg" class="ln" style="margin-top:10px">Revisando…</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" id="rc-no">Cerrar</button></div></div>`;
+  document.body.appendChild(d);$("rc-no").onclick=()=>d.remove();
+  if(!s.codres){$("rc-msg").textContent="Esta solicitud no tiene código de reserva: enviá el contrato primero.";return}
+  mcp.callTool("BCG","reservaConfirmada",{codigo:s.codres}).then(async r=>{const p=pj(r.payload)||{};
+    if(!p.ok){$("rc-msg").textContent=p.error||"Error";return}
+    const lista=(p.previstos||[]).map(x=>"• "+esc(x)).join("<br>");
+    if(p.modo!=="REAL"){$("rc-msg").innerHTML="<b>Lo que se haría:</b><br>"+lista+"<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
+    $("rc-msg").innerHTML="<b>Hecho:</b><br>"+lista;
+    await solSet(s.row,SCOL[3],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
 async function solSet(row,col,val){if(!mcp||soBusy)return;soBusy=true;$("smsg").textContent="Guardando…";
   try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:colL(col)+row,values:[[val]]});await readSol(true);$("smsg").textContent="Guardado."}
   catch(err){$("smsg").textContent=why(err)}
