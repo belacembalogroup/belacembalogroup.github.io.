@@ -62,7 +62,8 @@ Pendiente:
 1. **Reserva confirmada**: verificar con la primera reserva directa real que Airbnb y la web bloqueen las fechas (el `.ics` ya está importado en Airbnb como "Reservas directas").
 2. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso (sugerido: dividir en dos partes).
 3. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
-4. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+4. **Panel dentro de belacembalogroup.com** (al terminar los contratos): opción 1 = página de acceso oculta `/panel` con botón "Entrar" al panel de Apps Script (Solo yo); opción 3 (más adelante, junto con la plataforma privada) = panel como parte del sitio con inicio de sesión propio y Apps Script solo como motor. Incrustarlo en un iframe no sirve: el inicio de sesión de Google no se puede mostrar dentro de otra página.
+5. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
 ## Cómo seguir
 
