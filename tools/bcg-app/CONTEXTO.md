@@ -71,3 +71,6 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 ## Vista previa del contrato (2/12/2026)
 - Primer botón de etapa de Solicitudes: ventana con el contrato v7 en pantalla (ES/EN/PT), estadía editable, [Guardar PDF en Drive] (carpeta Contratos temporales) y [Marcar como revisada]. No envía ni guarda contratos.
 - El texto está duplicado en `TEXTO_CONTRATO` (Contratos.gs) y en las plantillas de Zoho: si cambia una cláusula en Zoho, cambiarla también ahí.
+- Prueba completa con datos reales (2/12/2026, reserva CBC-2027-MSR6): vista previa → enviar → firmar → Contrato firmado → Reserva confirmada → Pago completo recibido, todo OK. Datos de prueba limpiados; MODO_PRUEBA vuelto a 1.
+- Canal: la columna Fuente "Contrato directo" se muestra como Directa (azul) en Reservas/calendario.
+- Pendiente: Check in / Check in completo / Check out / Check out completo; MODO_PRUEBA=0 solo con "apruebo implementación final".
