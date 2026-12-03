@@ -220,7 +220,7 @@ async function loadAll(fresh){
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20];
-const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Check in","Check in completo","Check out","Check out completo"];
+const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Check in enviado","Check in completo","Check out enviado","Check out completo"];
 let SO=null,sfilt="act",soBusy=false;
 const colL=i=>String.fromCharCode(65+i);
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -326,7 +326,7 @@ function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)re
     await solSet(s.row,SCOL[col],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
 const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Reserva confirmada",3);
 const abrirPago=row=>abrirPaso(row,"pagoCompleto","Pago completo recibido",4);
-const abrirCheckin=row=>abrirPaso(row,"guiaIngreso","Check in",5);
+const abrirCheckin=row=>abrirPaso(row,"guiaIngreso","Check in enviado",5);
 const abrirCheckinOk=row=>abrirPaso(row,"guiaIngresoFirmada","Check in completo",6);
 /* ---- Vista previa del contrato ---- */
 function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
