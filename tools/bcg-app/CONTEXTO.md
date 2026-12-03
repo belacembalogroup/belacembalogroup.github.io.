@@ -69,7 +69,8 @@ Pendiente:
 4. **Panel dentro de belacembalogroup.com**: opción 1 hecha el 3/12/2026 (página oculta `/panel/` con botón "Entrar" al panel de Apps Script, `noindex`, fuera del sitemap y con Disallow en robots.txt). Opción 3 (más adelante, junto con la plataforma privada) = panel como parte del sitio con inicio de sesión propio y Apps Script solo como motor. Incrustarlo en un iframe no sirve: el inicio de sesión de Google no se puede mostrar dentro de otra página.
 5. **WhatsApp con la API de Meta (al final de todo el proyecto)**: si la solicitud llegó por WhatsApp, mandar por WhatsApp los contratos, las instrucciones de check-in/check-out y todo lo relacionado; si llegó por email, por email (como ahora). Requiere cuenta de WhatsApp Business verificada, plantillas aprobadas por Meta, costo por mensaje y el token cargado por el dueño en las Propiedades del script (nunca en el chat). Los contratos de Zoho solo salen por email: habría que sacar el enlace de firma y mandarlo en el mensaje (sin probar). El canal se lee de la columna K de Solicitudes.
 6. Auto-envío del contrato: anulado por ahora (3/12/2026); el contrato se envía siempre a mano con el botón Enviar contrato.
-7. Otros: aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+7. Escribano: aprobó el contrato (3/12/2026), incluida la cláusula "únicamente en dólares".
+8. Otros: pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
 ## Sitio web y tareas programadas (resumen de la charla "WebSite CBC", 3/12/2026)
 
