@@ -595,13 +595,6 @@ function pagoCompleto(a) {
   return out;
 }
 
-/* ---------- Check in: Guia de Ingreso (envio y firmada) ---------- */
-var GUIAS_INGRESO = {
-  es: { id: '642859000000070055', huesped: '642859000000070068', erika: '642859000000070070' },
-  pt: { id: '642859000000070072', huesped: '642859000000070085', erika: '642859000000070087' },
-  en: { id: '642859000000070089', huesped: '642859000000070102', erika: '642859000000070104' }
-};
-
 // Busca el pedido de Zoho "<prefijo> <codigo> - ..." que siga vigente (no anulado, rechazado ni vencido).
 function buscarPedidoZoho_(prefijo, cod) {
   var q = 'requests?data=' + encodeURIComponent(JSON.stringify({
