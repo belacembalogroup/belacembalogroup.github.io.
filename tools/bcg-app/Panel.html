@@ -53,6 +53,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .bar em{font-style:normal;font-size:11px;color:var(--soft)}
 .mlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;text-align:center;font-size:12px;color:var(--soft);margin-top:6px}
 .muted{color:var(--soft);font-size:13px}
+.pbar{height:12px;border-radius:6px;background:#eceae3;overflow:hidden}.pbar i{display:block;height:100%;background:#3b7d8c}.mrow{display:grid;grid-template-columns:120px 1fr 56px;gap:10px;align-items:center;margin:10px 0;font-size:14px}.mrow b{text-align:right}.crow{display:grid;grid-template-columns:70px 1fr 110px;gap:10px;align-items:center;margin:10px 0;font-size:14px}.crow b{text-align:right}
 .msg{padding:14px 16px;border-radius:12px;background:#fff;border:1px dashed #d6c9b3;font-size:14px}
 [hidden]{display:none!important}
 .scard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px}
@@ -151,7 +152,23 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
   </section>
 
   <section id="v-temporada" hidden>
-    <div class="card"><p class="muted">Reporte completo por temporada (noviembre a octubre). Las entradas salen de las reservas; los gastos se definen en la próxima etapa. Esta sección se está armando.</p></div>
+    <div class="tabs" id="ttabs"></div>
+    <div class="kpis" style="margin-top:12px">
+      <div class="kpi"><span>Ingreso final esperado</span><b id="t-inc">–</b><small id="t-inc2"></small></div>
+      <div class="kpi"><span>Avance meta US$ 15.000</span><b id="t-meta">–</b><small id="t-meta2"></small></div>
+      <div class="kpi"><span>Noches reservadas</span><b id="t-n">–</b><small id="t-occ"></small></div>
+      <div class="kpi"><span>Gastos de la temporada</span><b>Pendiente</b><small>se define de dónde sacarlos</small></div>
+    </div>
+    <div class="grid2" style="margin-top:16px;align-items:start">
+      <div class="card"><h2>Metas de ingresos</h2><p class="muted">Sobre el ingreso final del anfitrión. Avance sobre reservas, no es dinero cobrado.</p><div id="t-metas"></div></div>
+      <div class="card"><h2>Comparación de temporadas</h2><p class="muted">Ingreso final (US$) por temporada, de noviembre a octubre.</p><div id="t-comp"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Ingresos por reserva</h2><p class="muted">Neto del anfitrión por reserva (Airbnb y directas). El cobro sale de las columnas de pago de la hoja Estadias.</p>
+      <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Fechas</th><th>Noches</th><th>Ingreso final US$</th><th>Cobro</th></tr></thead><tbody id="t-body"><tr><td colspan="6" class="muted">Cargando…</td></tr></tbody></table></div></div>
+    <div class="grid2" style="margin-top:16px;align-items:start">
+      <div class="card"><h2>Perfil de estadías</h2><div id="t-perfil" class="muted">–</div></div>
+      <div class="card"><h2>Próximas etapas</h2><p class="muted">Se agregan cuando definamos de dónde sale cada dato: gastos por categoría y estado de resultados, demanda y conversión, recomendaciones de precios, calendario turístico y control de pendientes.</p></div>
+    </div>
   </section>
   <section id="v-resenas" hidden>
     <p class="muted">Reseñas que dejan los huéspedes desde Mis reservas. Nada se muestra en la web hasta que lo publicás. Las reseñas de Airbnb se muestran aparte y no pasan por acá.</p>
@@ -193,7 +210,7 @@ let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
 const TITLES={solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol()}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes()}));
 $("q").addEventListener("input",drawCli);
 // errors
@@ -212,14 +229,14 @@ async function loadAll(fresh){
     const [e,c]=await Promise.all([get("Estadias!A1:R400"),get("Clientes!A1:K400")]);
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
-      net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||""}));
+      net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")])}));
     const HC=c[0]||[],jx=n=>HC.indexOf(n);
     CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
   try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawCli();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 // ---- Solicitudes ----
@@ -411,6 +428,28 @@ function drawSum(){
   CL.filter(c=>!c.tel&&ids.has(c.id)).forEach(c=>al.push(["a-bad",`<b>Falta el teléfono</b> · ${esc(c.name)} (${esc(c.id)})`]));
   $("alerts").innerHTML=al.length?al.map(([k,h])=>`<div class="alert ${k}">${h}</div>`).join(""):'<p class="muted">Nada pendiente.</p>';
 }
+// ---- Reporte de temporadas ----
+let TSEL=null;
+const tSeas=s=>s.ci?seasonOf(s.ci):0;
+const tValid=s=>s.ci&&s.co&&!/cancel|no contratada|pendiente/i.test(s.st);
+const tLab=y=>"Temporada "+y+" · nov "+String((y-1)%100).padStart(2,"0")+" – oct "+String(y%100).padStart(2,"0");
+function tCobro(s){if(/^s[ií]/i.test(s.bank))return'<span class="pill p-ok">Acreditado</span>';if(/enviado/i.test(s.pay))return'<span class="pill p-warn">Enviado</span>';if(/hist/i.test(s.st))return'<span class="pill p-off">Histórica</span>';return'<span class="pill p-off">Por cobrar</span>'}
+function drawTemp(){if(!ST)return;const all=ST.filter(tValid);
+  const ys=[...new Set(all.map(tSeas).concat([SEASON]))].sort((a,b)=>b-a);if(!TSEL||ys.indexOf(TSEL)<0)TSEL=SEASON;
+  $("ttabs").innerHTML=ys.map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===TSEL}">${y}</button>`).join("");
+  document.querySelectorAll("#ttabs button").forEach(b=>b.addEventListener("click",()=>{TSEL=+b.dataset.y;drawTemp()}));
+  const ss=all.filter(s=>tSeas(s)===TSEL).sort((a,b)=>a.ci-b.ci),inc=ss.reduce((a,s)=>a+s.net,0),nn=ss.reduce((a,s)=>a+s.n,0);
+  $("t-inc").textContent=usd(inc);$("t-inc2").textContent=ss.length+" reservas · "+tLab(TSEL);
+  $("t-meta").textContent=(inc/15000*100).toFixed(1).replace(".",",")+"%";$("t-meta2").textContent=inc>=15000?"Meta alcanzada":"faltan "+usd(15000-inc);
+  $("t-n").textContent=nn;$("t-occ").textContent=(nn/365*100).toFixed(1).replace(".",",")+"% de las 365 noches";
+  $("t-metas").innerHTML=[15000,20000,25000].map(m=>{const p=Math.min(100,inc/m*100);return`<div class="mrow"><span>Meta ${usd(m)}</span><div class="pbar"><i style="width:${p.toFixed(1)}%"></i></div><b>${p.toFixed(1).replace(".",",")}%</b></div>`}).join("");
+  const tot=ys.slice().reverse().map(y=>({y,v:all.filter(s=>tSeas(s)===y).reduce((a,s)=>a+s.net,0),n:all.filter(s=>tSeas(s)===y).length}));const mx=Math.max(1,...tot.map(t=>t.v));
+  $("t-comp").innerHTML=tot.map(t=>`<div class="crow"><span>${t.y}${t.y===SEASON?"*":""}</span><div class="pbar"><i style="width:${(t.v/mx*100).toFixed(1)}%;background:${t.y===TSEL?"#3b7d8c":"#9fc3cd"}"></i></div><b>${usd(t.v)}</b></div>`).join("")+`<p class="muted">* temporada en curso: reservas comprometidas, no cobradas. Reservas: ${tot.map(t=>t.y+": "+t.n).join(" · ")}.</p>`;
+  $("t-body").innerHTML=ss.map(s=>`<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}</div></td><td><span class="pill ${chan(s)==="Airbnb"?"p-air":"p-dir"}">${chan(s)}</span></td><td>${esc(s.ci.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))} → ${esc(s.co.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))}</td><td>${s.n}</td><td>${s.net?esc(num2(s.net)):"–"}</td><td>${tCobro(s)}</td></tr>`).join("")+(ss.length?`<tr><td><b>Total</b></td><td></td><td></td><td><b>${nn}</b></td><td><b>${esc(num2(inc))}</b></td><td></td></tr>`:'<tr><td colspan="6" class="muted">Sin reservas en esta temporada.</td></tr>');
+  const ns=ss.map(s=>s.n).sort((a,b)=>a-b),med=a=>a.length?(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):0,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const ant=ss.filter(s=>s.bk).map(s=>Math.round((s.ci-s.bk)/864e5)).filter(d=>d>=0).sort((a,b)=>a-b),f1=x=>x.toFixed(1).replace(".",",");
+  $("t-perfil").innerHTML=ss.length?`<table style="min-width:0"><tr><td>Estadía promedio / mediana</td><td><b>${f1(avg(ns))} / ${f1(med(ns))} noches</b></td></tr><tr><td>Reservas de 7 o más noches</td><td><b>${ns.filter(x=>x>=7).length} de ${ns.length}</b></td></tr>`+(ant.length?`<tr><td>Anticipación promedio / mediana</td><td><b>${f1(avg(ant))} / ${f1(med(ant))} días</b></td></tr><tr><td>Anticipación mínima / máxima</td><td><b>${ant[0]} / ${ant[ant.length-1]} días</b></td></tr>`:"")+`</table>`:"Sin reservas en esta temporada."}
+const num2=n=>n.toLocaleString("es-UY",{minimumFractionDigits:2,maximumFractionDigits:2});
 function drawRes(){if(!ST)return;let r=ST.slice();
   if(filt==="prox")r=r.filter(s=>s.co>=today).sort((a,b)=>a.ci-b.ci);else if(filt==="temp")r=r.filter(s=>s.ci>=sStart&&s.ci<sEnd).sort((a,b)=>a.ci-b.ci);else r.sort((a,b)=>b.ci-a.ci);
   $("rbody").innerHTML=r.map(s=>{const c=chan(s),okb=/^s[ií]/i.test(s.bank),st=/hist/i.test(s.st)?"p-off":/cancel/i.test(s.st)?"p-warn":"p-ok";
