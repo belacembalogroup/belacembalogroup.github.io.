@@ -111,3 +111,5 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 - Las 38 reservas de airbnb_.csv y airbnb_pending.csv coinciden con Estadias; se agregó CBC-039 (Mikaela, HME5KK43FR, comisión de cancelación −100, 2025) y las columnas S «Ingresos brutos USD» y T «Comisión Airbnb USD»; Huéspedes completados (adultos + niños).
 - Reporte de temporadas: bruto, ajustes, comisión e ingreso final salen en vivo de Estadias (2025 = 8.873,45; 2026 = 12.984,19 coinciden con el PDF). Desde ahora cada reserva nueva debe cargar bruto y comisión.
 - Make (Tipo-de-Cambio-mensual.xlsx y Casa-Bela-Cembalo.ics): solo los usaban las tareas de Claude desactivadas; no se tocan.
+
+- Gastos del Reporte de temporadas (2026-12-03): salen de las planillas mensuales de gastos 2025 y 2026 (cargadas por ahora fijas en el panel: GM/TCM), convertidas a US$ con el promedio mensual del tipo de cambio del mes del gasto (Tipo-de-Cambio-mensual.xlsx, hasta oct 2026). Temporada 2025 = ene–oct 2025; temporada 2026 = nov 2025–oct 2026. Pendiente: leer las planillas en vivo desde Google Sheets (link a definir por el dueño) y duda sobre jul–dic 2025 (UTE/OSE/ANTEL repiten ene–jun).
