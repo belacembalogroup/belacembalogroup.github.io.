@@ -11,7 +11,8 @@ function doGet() {
 }
 
 // Unico punto de entrada del panel. Devuelve siempre un texto JSON.
-function bridge(server, tool, argsJson) {
+function bridge(server, tool, argsJson, token) {
+  pinVerificar_(token);
   var a = JSON.parse(argsJson || '{}');
   var out;
   if (server === 'Google Sheets' && tool === 'get_values') out = sheetGet_(a);
@@ -31,6 +32,65 @@ function bridge(server, tool, argsJson) {
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
+}
+
+// ---- Codigo de acceso (PIN de 8 digitos, varios codigos con nombre) ----
+// Propiedades del script > PANEL_PIN. Uno o varios, separados por coma; cada uno de 8 digitos,
+// con nombre opcional: Ana:11111111,Luis:22222222  (o solo 11111111). Sin PANEL_PIN el panel entra como siempre.
+// Cada intento queda en la pestana "Accesos" (Fecha, Nombre, Resultado); nunca se guarda lo que se tipeo.
+// La sesion dura 6 h (limite de CacheService). 5 errores seguidos bloquean 15 min (para todos).
+var PIN_MAX_FALLOS = 5, PIN_BLOQUEO_SEG = 900, PIN_SESION_SEG = 21600, PIN_HOJA = 'Accesos';
+
+function pinConfig_() { return PropertiesService.getScriptProperties().getProperty('PANEL_PIN'); }
+
+function pinLista_() {
+  var out = [];
+  String(pinConfig_() || '').split(',').forEach(function (e) {
+    e = e.trim(); if (!e) return;
+    var i = e.lastIndexOf(':'), nombre = i > 0 ? e.slice(0, i).trim() : 'Acceso', cod = (i >= 0 ? e.slice(i + 1) : e).trim();
+    if (/^\d{8}$/.test(cod)) out.push({ nombre: nombre || 'Acceso', cod: cod });
+  });
+  return out;
+}
+
+function pinLog_(nombre, resultado) {
+  try {
+    var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(PIN_HOJA);
+    if (!sh) { sh = ss.insertSheet(PIN_HOJA); sh.getRange(1, 1, 1, 3).setValues([['Fecha', 'Nombre', 'Resultado']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+    var f = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+    var r = sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, 3).setNumberFormat('@').setValues([[f, nombre, resultado]]);
+  } catch (e) { /* el log nunca debe impedir entrar */ }
+}
+
+function pinEstado() { return { requerido: !!pinConfig_() }; }
+
+function pinVerificar_(token) {
+  if (!pinConfig_()) return;
+  if (!token || !CacheService.getScriptCache().get('pt_' + token)) throw new Error('PIN_REQUERIDO');
+}
+
+function pinEntrar(codigo) {
+  if (!pinConfig_()) return { ok: true, token: '' };
+  var c = CacheService.getScriptCache(), lista = pinLista_();
+  var fallos = parseInt(c.get('pin_fallos') || '0', 10);
+  if (fallos >= PIN_MAX_FALLOS) { pinLog_('(desconocido)', 'Bloqueado 15 min'); return { ok: false, bloqueado: true, msg: 'Demasiados intentos. Probá de nuevo en 15 minutos.' }; }
+  if (!lista.length) return { ok: false, msg: 'PANEL_PIN no tiene ningún código válido de 8 dígitos.' };
+  var cod = String(codigo || ''), hit = null;
+  lista.forEach(function (p) { if (p.cod === cod) hit = p; });
+  if (!hit) {
+    fallos++;
+    c.put('pin_fallos', String(fallos), PIN_BLOQUEO_SEG);
+    var q = PIN_MAX_FALLOS - fallos;
+    pinLog_('(desconocido)', q > 0 ? 'Código incorrecto' : 'Bloqueado 15 min');
+    return q > 0 ? { ok: false, msg: 'Código incorrecto. Te quedan ' + q + ' intento' + (q === 1 ? '' : 's') + '.' }
+                 : { ok: false, bloqueado: true, msg: 'Demasiados intentos. Probá de nuevo en 15 minutos.' };
+  }
+  c.remove('pin_fallos');
+  var t = Utilities.getUuid() + Utilities.getUuid();
+  c.put('pt_' + t, '1', PIN_SESION_SEG);
+  pinLog_(hit.nombre, 'Entró');
+  return { ok: true, token: t, nombre: hit.nombre === 'Acceso' ? '' : hit.nombre };
 }
 
 function rango_(a) {

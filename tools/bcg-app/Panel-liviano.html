@@ -90,9 +90,24 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .tbl.stk{border:0;background:none;overflow:visible}.tbl.stk table{min-width:0!important}.tbl.stk thead{display:none}.tbl.stk tr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}.tbl.stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.tbl.stk td::before{content:attr(data-l);color:var(--soft);font-size:12px;font-weight:600;text-align:left;flex:none;max-width:45%}.tbl.stk td:first-child{display:block;text-align:left;font-size:15px}.tbl.stk td:first-child::before{content:none}.tbl.stk td[colspan]::before{content:none}
 input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs button{min-height:44px}.gs input{max-width:none}}
 .gs{position:relative}.gs input{width:100%;max-width:520px}.gsr{position:absolute;z-index:30;left:0;right:0;max-width:520px;top:50px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:60vh;overflow:auto;padding:6px}.gsr h4{margin:8px 10px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:600}.gsr button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px;min-height:44px}.gsr button:hover,.gsr button:focus-visible{background:#faf3e8}.gsr .muted{display:block}
+#hola{position:absolute;top:8px;right:14px;z-index:5;align-items:center;gap:6px;background:#000;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+main{position:relative}
+@media(max-width:640px){main{padding-top:40px}#hola{top:10px;right:12px}}
+#pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:none;align-items:center;justify-content:center;padding:24px;color:#fff}
+#pin .box{text-align:center;max-width:420px;width:100%}
+#pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
+#pin p{margin:0 0 24px;color:rgba(255,255,255,.7);font-size:15px}
+#pin input{width:100%;max-width:340px;box-sizing:border-box;font-size:28px;letter-spacing:.4em;text-align:center;padding:10px 0 10px .4em;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;margin-bottom:20px}
+#pin input:focus{outline:2px solid #e2694f;border-color:transparent}
+#pin button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 40px;border:0;border-radius:999px;background:#fff;color:#1F2A33;font-weight:600;font-size:16px;cursor:pointer}
+#pin button:hover{background:#e2694f;color:#fff}
+#pin button:disabled{opacity:.6}
+#pin .err{color:#ff9d8a;font-size:13px;margin:16px 0 0;min-height:18px}
+#pin small{display:block;margin-top:20px;color:rgba(255,255,255,.45);font-size:13px}
 </style>
 </head>
 <body>
+<div id="pin"><form class="box" id="pinf" autocomplete="off"><img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.style.display='none'"><p>Ingresá tu código de 8 dígitos</p><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-label="Código de 8 dígitos"><button type="submit" id="pinb">Entrar</button><div class="err" id="pine" role="alert"></div><small>Acceso privado.</small></form></div>
 <div class="app">
 <aside>
   <img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.onerror=function(){this.outerHTML='<span style=&quot;color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px&quot;>BELA CEMBALO GROUP</span>'};this.src='https://belacembalogroup.com/logo-bela-cembalo-group-blanco.svg'">
@@ -112,7 +127,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 <main>
   <div id="phead" class="onlyprint"></div>
   <div class="gs"><input type="search" id="gs" placeholder="Buscar huésped, código o fecha (ej. 14/12)" aria-label="Buscar en todo el panel" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div>
-  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
+  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-resumen" hidden>
@@ -224,11 +239,26 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 <script>
 /* Puente con Apps Script: el panel usa las mismas llamadas de siempre y aqui se enrutan al servidor. */
 (function(){
-  function call(server,tool,args){return new Promise(function(res,rej){
+  var TOKEN="",ready=null,pinEl=document.getElementById("pin"),pinI=document.getElementById("pini"),pinE=document.getElementById("pine"),pinB=document.getElementById("pinb");
+  function run(fn,args){return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);r[fn].apply(r,args||[])})}
+  function ask(){ /* muestra la pantalla de codigo y resuelve al acertar */
+    return new Promise(function(done){
+      pinEl.style.display="flex";pinI.value="";pinE.textContent="";setTimeout(function(){pinI.focus()},50);
+      document.getElementById("pinf").onsubmit=function(ev){ev.preventDefault();
+        if(!/^\d{8}$/.test(pinI.value)){pinE.textContent="Ingresá los 8 dígitos.";return}
+        pinB.disabled=true;
+        run("pinEntrar",[pinI.value]).then(function(r){pinB.disabled=false;
+          if(r&&r.ok){TOKEN=r.token||"";var h=document.getElementById("hola");if(h){if(r.nombre){h.textContent="Hola, "+r.nombre;h.style.display="inline-flex"}else h.style.display="none"}pinEl.style.display="none";done()}
+          else{pinE.textContent=(r&&r.msg)||"Código incorrecto.";pinI.value="";pinI.focus()}})
+        .catch(function(){pinB.disabled=false;pinE.textContent="No se pudo verificar. Probá de nuevo."})}})}
+  function unlock(){if(!ready)ready=run("pinEstado").then(function(s){return s&&s.requerido?ask():null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
+  function call(server,tool,args){return unlock().then(function(){return new Promise(function(res,rej){
     google.script.run.withSuccessHandler(function(r){res({payload:r})})
-      .withFailureHandler(function(e){rej({code:"error",server:server,message:(e&&e.message)||String(e)})})
-      .bridge(server,tool,JSON.stringify(args||{}))})}
-  window.claude={use:function(n){return Promise.resolve(n==="mcp"?{callTool:call,invalidate:function(){return Promise.resolve()}}:null)}};
+      .withFailureHandler(function(e){var m=(e&&e.message)||String(e);
+        if(m.indexOf("PIN_REQUERIDO")>=0){TOKEN="";ready=null;call(server,tool,args).then(res,rej);return}
+        rej({code:"error",server:server,message:m})})
+      .bridge(server,tool,JSON.stringify(args||{}),TOKEN)})})}
+  window.claude={use:function(n){return unlock().then(function(){return n==="mcp"?{callTool:call,invalidate:function(){return Promise.resolve()}}:null})}};
 })();
 </script>
 <script>
@@ -272,6 +302,7 @@ async function loadAll(fresh){
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
+    try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
       net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
@@ -517,7 +548,7 @@ function drawPend(){const el=$("h-pend");if(!el)return;
       PEND[row-2]=[PEND[row-2][0],on?"Sí":"",on?ymd(today):""];drawPend()}
     catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
 // ---- Hoy ----
-let RESP=null;
+let RESP=null,ACC=null;
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
   const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
@@ -536,6 +567,8 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const at=[];
   cam.forEach(c=>at.push(`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`));
   if(ph)at.push(`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`);
+  if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
+    if(mal.length){const u=mal[mal.length-1];at.push(`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`)}}
   $("h-atn").innerHTML=at.length?at.join(""):'<p class="muted">Nada pendiente.</p>';
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
   const R=(RESP||[]).slice(1).filter(r=>r[0]);const u=R[R.length-1];
