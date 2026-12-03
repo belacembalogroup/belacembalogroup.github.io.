@@ -278,6 +278,44 @@ function abRegistrar_(ss, acciones, modo) {
   return nuevas;
 }
 
+/* ---------- Bloqueos de Airbnb (calendario inmediato de la web y del panel) ---------- */
+// Pestaña "Bloqueos Airbnb" (Código, Desde, Hasta, Creado). La leen el panel y la web para mostrar la
+// fecha ocupada al instante, sin esperar a que Airbnb actualice su calendario (iCal). NO va al .ics que
+// importa Airbnb (para no devolverle sus propias reservas). Cada fila se borra sola a las 48 h o cuando
+// pasa la fecha de salida, y al instante si llega la cancelación.
+var AB_BLOQ = 'Bloqueos Airbnb';
+var AB_BLOQ_HORAS = 48;
+
+function abBloqueoHoja_(ss) {
+  var sh = ss.getSheetByName(AB_BLOQ);
+  if (!sh) { sh = ss.insertSheet(AB_BLOQ); sh.getRange(1, 1, 1, 4).setValues([['Código', 'Desde', 'Hasta', 'Creado']]); sh.setFrozenRows(1); }
+  return sh;
+}
+function abBloqueoAgregar_(ss, cod, ci, co) {
+  var sh = abBloqueoHoja_(ss), n = sh.getLastRow();
+  var cods = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues() : [];
+  for (var i = 0; i < cods.length; i++) if (String(cods[i][0]).trim() === cod) return false;
+  var ahora = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd HH:mm');
+  sh.getRange(n + 1, 1, 1, 4).setNumberFormat('@').setValues([[cod, ci, co, ahora]]);
+  return true;
+}
+function abBloqueoQuitar_(ss, cod) {
+  var sh = ss.getSheetByName(AB_BLOQ); if (!sh) return 0;
+  var n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues() : [], q = 0;
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim() === cod) { sh.deleteRow(i + 2); q++; }
+  return q;
+}
+function abBloqueoLimpiar_(ss) {
+  var sh = ss.getSheetByName(AB_BLOQ); if (!sh) return 0;
+  var n = sh.getLastRow(); if (n < 2) return 0;
+  var v = sh.getRange(2, 1, n - 1, 4).getDisplayValues(), ahora = new Date(), hoy = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd'), q = 0;
+  for (var i = v.length - 1; i >= 0; i--) {
+    var cr = String(v[i][3]).replace(' ', 'T'), vencido = !cr || isNaN(new Date(cr + ':00-03:00').getTime()) || (ahora - new Date(cr + ':00-03:00')) > AB_BLOQ_HORAS * 3600000;
+    if (vencido || String(v[i][2]) < hoy) { sh.deleteRow(i + 2); q++; }
+  }
+  return q;
+}
+
 function abEscribirFila_(sh, h, fila, d) {
   var celdas = {};
   Object.keys(d).forEach(function (k) { var c = h.indexOf(k); if (c >= 0) celdas[c + 1] = d[k]; });
@@ -287,10 +325,12 @@ function abEscribirFila_(sh, h, fila, d) {
 function abAplicar_(ss, acciones) {
   var sh = ss.getSheetByName('Estadias'), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   acciones.forEach(function (a) {
+    if (a.tipo === 'cancelada' && a.estado === 'Sin fila') { abBloqueoQuitar_(ss, a.codigo); return; }   // cancelada sin fila: libera cualquier bloqueo provisorio
     if (a.estado !== 'Nueva') return;
     if (a.tipo === 'confirmada') {
       var d = a.datos, vivo = abLeerEstadias_(sh).filter(function (r) { return r.cod === d.codigo; });
       if (vivo.length) return;
+      abBloqueoAgregar_(ss, d.codigo, d.ci, d.co);
       var fila = h.map(function () { return ''; }), dd = {
         'Código Airbnb': d.codigo, 'Huésped': d.nombre, 'Ingreso': d.ci, 'Salida': d.co, 'Noches': String(d.noches), 'Huéspedes': String(d.huespedes),
         'Total pagado huésped USD': abMontoSheet_(d.total), 'Neto anfitrión esperado USD': abMontoSheet_(d.neto),
@@ -302,6 +342,7 @@ function abAplicar_(ss, acciones) {
       sh.getRange(sh.getLastRow() + 1, 1, 1, fila.length).setNumberFormat('@').setValues([fila]);
     } else if (a.tipo === 'cancelada') {
       var r = abLeerEstadias_(sh).filter(function (x) { return x.cod === a.codigo; })[0];
+      abBloqueoQuitar_(ss, a.codigo);
       if (r) abEscribirFila_(sh, h, r.fila, { 'Estado reserva': 'Cancelada', 'Pago Airbnb enviado': 'N/A (cancelada)', 'Banco acreditado': 'N/A (cancelada)', 'Neto anfitrión esperado USD': '$0,00' });
     } else if (a.tipo === 'cobro') {
       var r2 = abLeerEstadias_(sh).filter(function (x) { return x.cod === a.codigo; })[0];
@@ -320,6 +361,7 @@ function airbnbSincronizar(dias) {
   var nuevas = abRegistrar_(ss, acciones, prueba ? 'PRUEBA' : 'REAL');
   if (!prueba) {
     abAplicar_(ss, nuevas);
+    abBloqueoLimpiar_(ss);
     var rev = nuevas.filter(function (a) { return a.estado === 'Revisar'; });
     if (rev.length) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + rev.length + ' mail(s) de Airbnb/PNC para revisar',
       rev.map(function (a) { return '- ' + a.detalle; }).join('\n') + '\n\nTambién están en la hoja "Revisión Airbnb" de la planilla de clientes.');

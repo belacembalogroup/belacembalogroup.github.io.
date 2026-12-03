@@ -118,8 +118,14 @@ function calendarioDirectas_() {
 
 // La web pide los bloqueos directos en vivo: .../exec?tipo=directas  ->  [["2027-09-12","2027-09-19"], ...]  (sin nombres ni códigos)
 function directasJson_() {
-  const sh = SpreadsheetApp.openById(HOJA_BASE_CLIENTES).getSheetByName('Bloqueos directos');
-  const filas = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues() : [];
+  // Reservas directas + bloqueos provisorios de reservas nuevas de Airbnb (pestaña "Bloqueos Airbnb";
+  // estos NO salen en el .ics, para no devolverle a Airbnb sus propias reservas).
+  const libro = SpreadsheetApp.openById(HOJA_BASE_CLIENTES);
+  let filas = [];
+  ['Bloqueos directos', 'Bloqueos Airbnb'].forEach(function (nombre) {
+    const sh = libro.getSheetByName(nombre);
+    if (sh && sh.getLastRow() > 1) filas = filas.concat(sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues());
+  });
   const dia = x => x instanceof Date ? Utilities.formatDate(x, 'America/Montevideo', 'yyyy-MM-dd') : String(x).trim();
   const out = [];
   filas.forEach(function (r) {
