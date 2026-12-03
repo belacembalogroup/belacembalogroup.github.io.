@@ -90,7 +90,9 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .tbl.stk{border:0;background:none;overflow:visible}.tbl.stk table{min-width:0!important}.tbl.stk thead{display:none}.tbl.stk tr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}.tbl.stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.tbl.stk td::before{content:attr(data-l);color:var(--soft);font-size:12px;font-weight:600;text-align:left;flex:none;max-width:45%}.tbl.stk td:first-child{display:block;text-align:left;font-size:15px}.tbl.stk td:first-child::before{content:none}.tbl.stk td[colspan]::before{content:none}
 input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs button{min-height:44px}.gs input{max-width:none}}
 .gs{position:relative}.gs input{width:100%;max-width:520px}.gsr{position:absolute;z-index:30;left:0;right:0;max-width:520px;top:50px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:60vh;overflow:auto;padding:6px}.gsr h4{margin:8px 10px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:600}.gsr button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px;min-height:44px}.gsr button:hover,.gsr button:focus-visible{background:#faf3e8}.gsr .muted{display:block}
-#hola{align-items:center;gap:6px;background:rgba(8,16,20,.07);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+#hola{position:absolute;top:8px;right:14px;z-index:5;align-items:center;gap:6px;background:rgba(8,16,20,.07);border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+main{position:relative}
+@media(max-width:640px){main{padding-top:40px}#hola{top:10px;right:12px}}
 #pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:none;align-items:center;justify-content:center;padding:24px;color:#fff}
 #pin .box{text-align:center;max-width:420px;width:100%}
 #pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
