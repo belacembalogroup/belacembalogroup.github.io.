@@ -157,7 +157,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
       <div class="kpi"><span>Ingreso final esperado</span><b id="t-inc">–</b><small id="t-inc2"></small></div>
       <div class="kpi"><span>Avance meta US$ 15.000</span><b id="t-meta">–</b><small id="t-meta2"></small></div>
       <div class="kpi"><span>Noches reservadas</span><b id="t-n">–</b><small id="t-occ"></small></div>
-      <div class="kpi"><span>Gastos de la temporada</span><b>Pendiente</b><small>se define de dónde sacarlos</small></div>
+      <div class="kpi"><span>Gastos de la temporada</span><b id="t-gas">–</b><small id="t-gas2"></small></div>
     </div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Metas de ingresos</h2><p class="muted">Sobre el ingreso final del anfitrión. Avance sobre reservas, no es dinero cobrado.</p><div id="t-metas"></div></div>
@@ -165,9 +165,19 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
     </div>
     <div class="card" style="margin-top:16px"><h2>Ingresos por reserva</h2><p class="muted">Neto del anfitrión por reserva (Airbnb y directas). El cobro sale de las columnas de pago de la hoja Estadias.</p>
       <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Fechas</th><th>Noches</th><th>Ingreso final US$</th><th>Cobro</th></tr></thead><tbody id="t-body"><tr><td colspan="6" class="muted">Cargando…</td></tr></tbody></table></div></div>
+    <div class="card" style="margin-top:16px"><h2>Estado de resultados</h2><p class="muted">Comparación de temporadas, noviembre a octubre (US$). El resultado es provisional, no es utilidad neta contable.</p>
+      <div class="tbl" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>Concepto (US$)</th><th>2025</th><th>2026</th><th id="t-pl27">2027*</th></tr></thead><tbody id="t-pl"></tbody></table></div><div id="t-plnote" class="muted" style="margin-top:8px"></div></div>
+    <div class="grid2" style="margin-top:16px;align-items:start">
+      <div class="card"><h2>Gastos por temporada</h2><p class="muted">Planillas en pesos ($U), con su equivalente en US$ (promedio mensual BCU).</p>
+        <div class="tbl" style="margin-top:8px"><table style="min-width:0"><thead><tr><th>Temporada</th><th>Total</th><th>Operativos</th><th>Obras</th></tr></thead><tbody id="t-gtemp"></tbody></table></div></div>
+      <div class="card"><h2>Conciliación temporada 2026</h2><p class="muted">Gastos de noviembre 2025 a octubre 2026.</p>
+        <div class="tbl" style="margin-top:8px"><table style="min-width:420px"><thead><tr><th>Período</th><th>$U</th><th>US$</th></tr></thead><tbody id="t-conc"></tbody></table></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Gastos por categoría</h2><p class="muted">Cada categoría en $U y US$ (tipo de cambio efectivo de la temporada). Las obras están separadas de los gastos operativos.</p>
+      <div class="tbl" style="margin-top:8px"><table style="min-width:640px"><thead><tr><th>Categoría</th><th>2025 · $U</th><th>2025 · US$</th><th>2026 · $U</th><th>2026 · US$</th><th>2027</th></tr></thead><tbody id="t-gcat"></tbody></table></div><div id="t-gnote" class="muted" style="margin-top:8px"></div></div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Perfil de estadías</h2><div id="t-perfil" class="muted">–</div></div>
-      <div class="card"><h2>Próximas etapas</h2><p class="muted">Se agregan cuando definamos de dónde sale cada dato: gastos por categoría y estado de resultados, demanda y conversión, recomendaciones de precios, calendario turístico y control de pendientes.</p></div>
+      <div class="card"><h2>Próximas etapas</h2><p class="muted">Se agregan cuando definamos de dónde sale cada dato: demanda y conversión, recomendaciones de precios, calendario turístico y control de pendientes.</p></div>
     </div>
   </section>
   <section id="v-resenas" hidden>
@@ -430,6 +440,11 @@ function drawSum(){
 }
 // ---- Reporte de temporadas ----
 let TSEL=null;
+// Datos del reporte del 03/12/2026 (PDF). Temporadas cerradas: no cambian. 2027: gastos pendientes de carga.
+const TPDF={2025:{br:9385,aj:-230,co:-281.55,fin:8873.45,gU:180277,g:4368.18,oU:0,o:0},2026:{br:13427,aj:-40,co:-402.81,fin:12984.19,gU:440734,g:11078.03,oU:272000,o:6947.81}};
+const TCAT=[["UTE",32805,794.88,54538,1379.33],["OSE",7956,192.78,13358,337.84],["ANTEL",16367,396.58,19699,498.21],["CONTRIBUCIÓN",8625,208.99,8625,218.14],["LIMPIEZA",41100,995.87,48500,1226.62],["JARDINERO",17300,419.19,44400,1122.93],["LAVADERO",11600,281.07,20430,516.70],["PRIMARIA",2400,58.15,0,0],["FERIA",8609,208.60,1750,44.26],["SUPER",1115,27.02,1225,30.98],["MANTENIMIENTO (Andrés)",0,0,169500,4286.84],["ELECTRICISTA",1200,29.08,3500,88.52],["SANITARIO",0,0,0,0],["OTROS",1200,29.08,29709,751.37],["NAFTA Y PEAJE",30000,726.91,25500,644.92],["OBRAS / INVERSIONES",0,0,272000,6879.18]];
+const TCONC=[["Nov 2025",20652,519.89],["Dic 2025 (incluye obras)",309802,7913.41],["Ene–Oct 2026",382280,9592.54]];
+const mU=n=>"$U "+Math.round(n).toLocaleString("es-UY"),mD=n=>"US$ "+num2(n);
 const tSeas=s=>s.ci?seasonOf(s.ci):0;
 const tValid=s=>s.ci&&s.co&&!/cancel|no contratada|pendiente/i.test(s.st);
 const tLab=y=>"Temporada "+y+" · nov "+String((y-1)%100).padStart(2,"0")+" – oct "+String(y%100).padStart(2,"0");
@@ -438,14 +453,27 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tValid);
   const ys=[...new Set(all.map(tSeas).concat([SEASON]))].sort((a,b)=>b-a);if(!TSEL||ys.indexOf(TSEL)<0)TSEL=SEASON;
   $("ttabs").innerHTML=ys.map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===TSEL}">${y}</button>`).join("");
   document.querySelectorAll("#ttabs button").forEach(b=>b.addEventListener("click",()=>{TSEL=+b.dataset.y;drawTemp()}));
-  const ss=all.filter(s=>tSeas(s)===TSEL).sort((a,b)=>a.ci-b.ci),inc=ss.reduce((a,s)=>a+s.net,0),nn=ss.reduce((a,s)=>a+s.n,0);
+  const ss=all.filter(s=>tSeas(s)===TSEL).sort((a,b)=>a.ci-b.ci),incSh=ss.reduce((a,s)=>a+s.net,0),nn=ss.reduce((a,s)=>a+s.n,0),inc=TPDF[TSEL]?TPDF[TSEL].fin:incSh;
   $("t-inc").textContent=usd(inc);$("t-inc2").textContent=ss.length+" reservas · "+tLab(TSEL);
   $("t-meta").textContent=(inc/15000*100).toFixed(1).replace(".",",")+"%";$("t-meta2").textContent=inc>=15000?"Meta alcanzada":"faltan "+usd(15000-inc);
   $("t-n").textContent=nn;$("t-occ").textContent=(nn/365*100).toFixed(1).replace(".",",")+"% de las 365 noches";
   $("t-metas").innerHTML=[15000,20000,25000].map(m=>{const p=Math.min(100,inc/m*100);return`<div class="mrow"><span>Meta ${usd(m)}</span><div class="pbar"><i style="width:${p.toFixed(1)}%"></i></div><b>${p.toFixed(1).replace(".",",")}%</b></div>`}).join("");
-  const tot=ys.slice().reverse().map(y=>({y,v:all.filter(s=>tSeas(s)===y).reduce((a,s)=>a+s.net,0),n:all.filter(s=>tSeas(s)===y).length}));const mx=Math.max(1,...tot.map(t=>t.v));
+  const tot=ys.slice().reverse().map(y=>({y,v:TPDF[y]?TPDF[y].fin:all.filter(s=>tSeas(s)===y).reduce((a,s)=>a+s.net,0),n:all.filter(s=>tSeas(s)===y).length}));const mx=Math.max(1,...tot.map(t=>t.v));
   $("t-comp").innerHTML=tot.map(t=>`<div class="crow"><span>${t.y}${t.y===SEASON?"*":""}</span><div class="pbar"><i style="width:${(t.v/mx*100).toFixed(1)}%;background:${t.y===TSEL?"#3b7d8c":"#9fc3cd"}"></i></div><b>${usd(t.v)}</b></div>`).join("")+`<p class="muted">* temporada en curso: reservas comprometidas, no cobradas. Reservas: ${tot.map(t=>t.y+": "+t.n).join(" · ")}.</p>`;
   $("t-body").innerHTML=ss.map(s=>`<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}</div></td><td><span class="pill ${chan(s)==="Airbnb"?"p-air":"p-dir"}">${chan(s)}</span></td><td>${esc(s.ci.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))} → ${esc(s.co.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))}</td><td>${s.n}</td><td>${s.net?esc(num2(s.net)):"–"}</td><td>${tCobro(s)}</td></tr>`).join("")+(ss.length?`<tr><td><b>Total</b></td><td></td><td></td><td><b>${nn}</b></td><td><b>${esc(num2(inc))}</b></td><td></td></tr>`:'<tr><td colspan="6" class="muted">Sin reservas en esta temporada.</td></tr>');
+  const P=TPDF[TSEL];$("t-gas").textContent=P?"US$ "+Math.round(P.g+P.o).toLocaleString("es-UY"):"Pendiente";$("t-gas2").textContent=P?mU(P.gU+P.oU)+" · operativos y obras":"planillas aún sin cargar";
+  const cur=SEASON,r=(l,fn)=>`<tr><td>${l}</td>`+[2025,2026,cur].map(y=>`<td>${fn(y)}</td>`).join("")+"</tr>",pd2=y=>TPDF[y],fin27=all.filter(s=>tSeas(s)===cur).reduce((a,s)=>a+s.net,0),dash="—",pen='<span class="muted">Pendiente</span>';
+  $("t-pl27").textContent=cur+"*";
+  $("t-pl").innerHTML=r("Ingresos brutos",y=>pd2(y)?num2(pd2(y).br):dash)+r("Ajustes",y=>pd2(y)?num2(pd2(y).aj):dash)+r("Comisiones Airbnb",y=>pd2(y)?num2(pd2(y).co):dash)+r("<b>Ingreso final del anfitrión</b>",y=>"<b>"+num2(pd2(y)?pd2(y).fin:fin27)+"</b>")
+   +r("Gastos operativos",y=>pd2(y)?num2(pd2(y).g)+'<div class="muted">'+mU(pd2(y).gU)+"</div>":pen)+r("Resultado operativo",y=>pd2(y)?num2(pd2(y).fin-pd2(y).g):dash)
+   +r("Obras (aparte)",y=>pd2(y)?(pd2(y).o?num2(pd2(y).o)+'<div class="muted">'+mU(pd2(y).oU)+"</div>":"Sin registro"):pen)
+   +r("<b>Resultado provisional</b>",y=>pd2(y)?'<b'+((pd2(y).fin-pd2(y).g-pd2(y).o)<0?' style="color:#b3261e"':"")+">"+num2(pd2(y).fin-pd2(y).g-pd2(y).o)+"</b>":dash);
+  const dif=incSh-(TPDF[2025]?TPDF[2025].fin:0),sh25=all.filter(s=>tSeas(s)===2025).reduce((a,s)=>a+s.net,0);
+  $("t-plnote").innerHTML="* "+cur+": reservas comprometidas, no cobradas; los gastos se cargan unas 2 semanas después de cada mes. Las obras de 2025 (US$ 15.000 declarados) y el capital aportado (US$ 15.000) quedan fuera de esta tabla."+(TPDF[2025]&&Math.abs(sh25-TPDF[2025].fin)>0.5?" Ojo: las reservas 2025 de la hoja Estadias suman US$ "+num2(sh25)+" y el reporte indica US$ "+num2(TPDF[2025].fin)+" (diferencia de US$ "+num2(sh25-TPDF[2025].fin)+", por un ajuste que no está en la hoja).":"");
+  $("t-gtemp").innerHTML=[2025,2026].map(y=>{const q=TPDF[y];return`<tr><td>${y}</td><td>${mU(q.gU+q.oU)}<div class="muted">${mD(q.g+q.o)}</div></td><td>${mU(q.gU)}<div class="muted">${mD(q.g)}</div></td><td>${mU(q.oU)}<div class="muted">${mD(q.o)}</div></td></tr>`}).join("")+`<tr><td>${cur}</td><td colspan="3" class="muted">Pendiente de carga (las planillas se cargan unas 2 semanas después del cierre de cada mes)</td></tr>`;
+  $("t-conc").innerHTML=TCONC.map(x=>`<tr><td>${x[0]}</td><td>${mU(x[1])}</td><td>${num2(x[2])}</td></tr>`).join("")+`<tr><td><b>Total</b></td><td><b>${mU(712734)}</b></td><td><b>${num2(18025.84)}</b></td></tr>`;
+  $("t-gcat").innerHTML=TCAT.map(x=>`<tr><td>${esc(x[0])}</td><td>${mU(x[1])}</td><td>${num2(x[2])}</td><td>${mU(x[3])}</td><td>${num2(x[4])}</td><td class="muted">Pendiente</td></tr>`).join("")+`<tr><td><b>Total</b></td><td><b>${mU(180277)}</b></td><td><b>${num2(4368.18)}</b></td><td><b>${mU(712734)}</b></td><td><b>${num2(18025.84)}</b></td><td class="muted">Pendiente</td></tr>`;
+  $("t-gnote").textContent="Los totales usan el promedio mensual BCU de cada mes y por eso pueden diferir levemente de la suma de las categorías (que usa el tipo de cambio efectivo de la temporada: 41,271 en 2025 y 39,540 en 2026). ANTEL de julio 2026 está corregido a $U 1.669. Recibos de UTE, OSE y ANTEL son solo respaldo y no se suman.";
   const ns=ss.map(s=>s.n).sort((a,b)=>a-b),med=a=>a.length?(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):0,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
   const ant=ss.filter(s=>s.bk).map(s=>Math.round((s.ci-s.bk)/864e5)).filter(d=>d>=0).sort((a,b)=>a-b),f1=x=>x.toFixed(1).replace(".",",");
   $("t-perfil").innerHTML=ss.length?`<table style="min-width:0"><tr><td>Estadía promedio / mediana</td><td><b>${f1(avg(ns))} / ${f1(med(ns))} noches</b></td></tr><tr><td>Reservas de 7 o más noches</td><td><b>${ns.filter(x=>x>=7).length} de ${ns.length}</b></td></tr>`+(ant.length?`<tr><td>Anticipación promedio / mediana</td><td><b>${f1(avg(ant))} / ${f1(med(ant))} días</b></td></tr><tr><td>Anticipación mínima / máxima</td><td><b>${ant[0]} / ${ant[ant.length-1]} días</b></td></tr>`:"")+`</table>`:"Sin reservas en esta temporada."}
