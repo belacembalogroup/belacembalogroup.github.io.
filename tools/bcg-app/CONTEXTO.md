@@ -43,7 +43,7 @@ Cómo se instala una actualización: en `Código.gs` pegar Contratos.gs y a cont
 - Etapas del panel (Solicitudes): Vista previa del contrato → Enviar contrato → Contrato Firmado → Reserva confirmada → Pago completo recibido → Check in → Check in completo → Check out → Check out completo. Un día después del check out completo la solicitud pasa a Archivadas y queda solo en Reservas.
 - Equivalencias con los comandos de la charla "Contratos CBC" (queda como respaldo): Contrato firmado → etapa contrato; Reserva confirmada → etapa sena (+ bloquear fechas en el calendario); Pago Completo Recibido → pago_final; Check in completo → llegada; Check out completo → salida.
 
-## Estado al 2/12/2026
+## Estado al 3/12/2026
 
 Hecho y probado:
 - Panel dentro de Apps Script (Calendario, Solicitudes, Reservas, Contratos, Clientes, Reseñas, Resumen). Acceso a Zoho OK.
@@ -52,25 +52,19 @@ Hecho y probado:
 - **Contrato Firmado**: probado contra Zoho real el 2/12/2026 con `CBC-2026-533C`. Zoho entrega el PDF firmado dentro de un ZIP: el 1.er PDF es el contrato y los siguientes son los documentos de identidad que subió el huésped. Se guardan `Contrato firmado <código>.pdf`, `Documento de identidad <código>.pdf` (con `(2)`, `(3)` si hay más), `Certificado contrato <código>.pdf`, se marca la etapa `contrato` en el `.json` y se agrega o actualiza el cliente en Clientes. Los firmantes se leen de `actions` (`action_status`). En modo prueba solo lista los archivos que guardaría.
 - **Reserva confirmada** (a mano, botón del panel): exige Contrato Firmado hecho; marca la etapa `sena` en el `.json`, agrega la fila en `Estadias` (Fuente "Contrato directo", Estado "Confirmada", total con limpieza, neto = total) y anota las fechas en la pestaña `Bloqueos directos` de la base de clientes (Código, Desde, Hasta). No duplica si se repite. Probado en real el 2/12/2026 con `CBC-2026-533C`.
 - **Calendario de reservas directas (.ics)**: el script público de la web (proyecto "WebSite/App CBC") entrega `…/exec?tipo=ics&n=cbc.ics` desde `Bloqueos directos`, sin nombres. La tarea de GitHub (`calendario.yml`) lo suma al calendario de la web (`--directas` en `actualizar_calendario.py`); si no se puede leer, sigue solo con Airbnb. Deployment ID del script público: el de la URL que usa la web.
-- **Pago completo recibido** (a mano, botón del panel): exige Reserva confirmada hecha; marca la etapa `pago_final` en el `.json` y en `Estadias` completa "Banco acreditado" (`Sí <fecha> US$ <total sin depósito>`) y agrega a Observaciones "Pago completo recibido <fecha> (incluye depósito en garantía US$ …)". No duplica. Probado solo con datos simulados; falta verificarlo con una reserva real (en modo prueba el botón solo muestra lo que haría).
+- **Pago completo recibido** (a mano, botón del panel): exige Reserva confirmada hecha; marca la etapa `pago_final` en el `.json` y en `Estadias` completa "Banco acreditado" (`Sí <fecha> US$ <total sin depósito>`) y agrega a Observaciones "Pago completo recibido <fecha> (incluye depósito en garantía US$ …)". No duplica. Probado en real el 2/12/2026 con `CBC-2027-MSR6`.
 - Funciones de prueba en `Contratos.gs`: `pruebaEnviar`, `pruebaFirmado`, `pruebaFirmadoReal`, `pruebaReservaConfirmada`, `pruebaReservaConfirmadaReal`, `pruebaPagoCompleto` (las "Real" ponen `MODO_PRUEBA` en 0 solo para ese caso y lo restauran), `pruebaDescargas`.
-- Datos de prueba de `CBC-2026-533C` ya borrados el 2/12/2026 (Estadias, Bloqueos directos, Clientes y carpeta de Drive).
+- **Vista previa del contrato** (primer botón de Solicitudes): ventana con el contrato v7 en pantalla (ES/EN/PT), estadía editable, [Guardar PDF en Drive] (Contratos temporales) y [Marcar como revisada]. No envía ni guarda contratos. El texto está duplicado en `TEXTO_CONTRATO` (Contratos.gs) y en las plantillas de Zoho: si cambia una cláusula en Zoho, cambiarla también ahí.
+- **Canal**: Fuente "Contrato directo" se muestra como Directa (azul) en Reservas, ficha del cliente y calendario.
+- **Prueba completa real** el 2/12/2026 con `CBC-2027-MSR6`: vista previa → enviar → firmar → Contrato firmado → Reserva confirmada → Pago completo recibido, todo OK. Datos de prueba (y los de `CBC-2026-533C`) borrados; MODO_PRUEBA vuelto a 1.
 
 Pendiente:
-1. **Reserva confirmada**: verificar con la primera reserva directa real que Airbnb bloquee las fechas (el `.ics` ya está importado en Airbnb como "Reservas directas", aceptado el 2/12/2026) y que la web también.
-2. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso.
-3. **Vista previa del contrato** (al final, generada en la pantalla del panel).
-4. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
-5. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
+1. **Reserva confirmada**: verificar con la primera reserva directa real que Airbnb y la web bloqueen las fechas (el `.ics` ya está importado en Airbnb como "Reservas directas").
+2. **Check in / Check in completo / Check out / Check out completo**, con las guías de ingreso y egreso y la comparación de 21 casillas de ingreso vs egreso (sugerido: dividir en dos partes).
+3. Pasar `MODO_PRUEBA` a 0 de forma definitiva solo cuando yo diga "apruebo implementación final".
+4. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
 ## Cómo seguir
 
 Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. Antes de cada cambio de código, pedir que lo pruebe con datos simulados y que me entregue los archivos completos para pegar, con pasos cortos.
 
-
-## Vista previa del contrato (2/12/2026)
-- Primer botón de etapa de Solicitudes: ventana con el contrato v7 en pantalla (ES/EN/PT), estadía editable, [Guardar PDF en Drive] (carpeta Contratos temporales) y [Marcar como revisada]. No envía ni guarda contratos.
-- El texto está duplicado en `TEXTO_CONTRATO` (Contratos.gs) y en las plantillas de Zoho: si cambia una cláusula en Zoho, cambiarla también ahí.
-- Prueba completa con datos reales (2/12/2026, reserva CBC-2027-MSR6): vista previa → enviar → firmar → Contrato firmado → Reserva confirmada → Pago completo recibido, todo OK. Datos de prueba limpiados; MODO_PRUEBA vuelto a 1.
-- Canal: la columna Fuente "Contrato directo" se muestra como Directa (azul) en Reservas/calendario.
-- Pendiente: Check in / Check in completo / Check out / Check out completo; MODO_PRUEBA=0 solo con "apruebo implementación final".
