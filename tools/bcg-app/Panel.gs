@@ -21,6 +21,7 @@ function bridge(server, tool, argsJson) {
   else if (server === 'Zoho Sign' && tool === 'ZohoMCP_executeTool') out = zohoLista_();
   else if (server === 'BCG' && tool === 'enviarContrato') out = accionEnviarContrato_(a);
   else if (server === 'BCG' && tool === 'contratoFirmado') out = contratoFirmado(a);
+  else if (server === 'BCG' && tool === 'reservaConfirmada') out = reservaConfirmada(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
 }
