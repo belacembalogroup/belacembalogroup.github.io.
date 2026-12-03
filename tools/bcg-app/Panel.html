@@ -131,7 +131,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 
   <section id="v-reservas" hidden>
     <div class="tabs" id="rtabs"><button type="button" data-f="prox" aria-pressed="true">Próximas</button><button type="button" data-f="temp">Esta temporada</button><button type="button" data-f="todas">Todas</button></div>
-    <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Llegada</th><th>Salida</th><th>Noches</th><th>Neto US$</th><th>Pago Airbnb / banco</th><th>Estado</th></tr></thead><tbody id="rbody"><tr><td colspan="8" class="muted">Cargando…</td></tr></tbody></table></div>
+    <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Llegada</th><th>Salida</th><th>Noches</th><th>Neto US$</th><th>Estado</th><th>Pago Airbnb / banco</th></tr></thead><tbody id="rbody"><tr><td colspan="8" class="muted">Cargando…</td></tr></tbody></table></div>
   </section>
 
   <section id="v-clientes" hidden>
@@ -410,7 +410,7 @@ function drawSum(){
 function drawRes(){if(!ST)return;let r=ST.slice();
   if(filt==="prox")r=r.filter(s=>s.co>=today).sort((a,b)=>a.ci-b.ci);else if(filt==="temp")r=r.filter(s=>s.ci>=sStart&&s.ci<sEnd).sort((a,b)=>a.ci-b.ci);else r.sort((a,b)=>b.ci-a.ci);
   $("rbody").innerHTML=r.map(s=>{const c=chan(s),okb=/^s[ií]/i.test(s.bank),st=/hist/i.test(s.st)?"p-off":/cancel/i.test(s.st)?"p-warn":"p-ok";
-   return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc(Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td></tr>`}).join("")||'<tr><td colspan="8" class="muted">Sin reservas en este filtro.</td></tr>'}
+   return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc(Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td></tr>`}).join("")||'<tr><td colspan="8" class="muted">Sin reservas en este filtro.</td></tr>'}
 function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
   const cnt=id=>ST.filter(s=>s.id===id).length;
   const chs=id=>{const u=[...new Set(ST.filter(s=>s.id===id).map(chan))];return u.length?u.map(x=>`<span class="pill ${x==="Airbnb"?"p-air":"p-dir"}">${x}</span>`).join(" "):"–"};
