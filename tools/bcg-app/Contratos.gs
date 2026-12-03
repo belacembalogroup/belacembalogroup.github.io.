@@ -464,40 +464,118 @@ function leerReserva_(cod) {
   return { carpeta: carpeta, f: f, j: JSON.parse(f.getBlob().getDataAsString()) };
 }
 
-/** a = { codigo }. Requiere Pago completo hecho. Envia la Guia de Ingreso por Zoho (huesped, luego Erika). */
-function guiaIngreso(a) {
-  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+/* ---------- Instrucciones de check-in / check-out por email (PDF adjunto, sin firma) ---------- */
+// Los PDF viven en la carpeta Plantillas de Drive, con estos nombres (ES obligatorio; EN y PT opcionales, si faltan se usa el ES):
+//   "Instrucciones check-in ES.pdf" / "... EN.pdf" / "... PT.pdf"   y   "Instrucciones check-out ES.pdf" / EN / PT
+var PLANTILLAS_DRIVE = '1P6tnAa_NB6CjbowYU9mybmfGzFkdrMa_';
+var SOLICITUDES_SHEET = '1r5VL-lvUuQZkbX1HAj3FJl2DDYM2yYOus5ETgYzgYVo';
+var INSTR = {
+  ingreso: { pdf: 'Instrucciones check-in', clave: 'ingreso', col: 18, horas: 48, campo: 'llegada',
+    asunto: { es: 'Instrucciones de check-in - Casa Bela Cembalo', en: 'Check-in instructions - Casa Bela Cembalo', pt: 'Instrucoes de check-in - Casa Bela Cembalo' },
+    texto: {
+      es: 'Hola NOMBRE, te enviamos adjuntas las instrucciones de check-in de tu reserva CODIGO. Cualquier duda, respondé este mail. ¡Te esperamos!',
+      en: 'Hi NOMBRE, attached are the check-in instructions for your booking CODIGO. If you have any questions, just reply to this email. We look forward to hosting you!',
+      pt: 'Ola NOMBRE, enviamos em anexo as instrucoes de check-in da sua reserva CODIGO. Qualquer duvida, responda este email. Esperamos voce!' } },
+  egreso: { pdf: 'Instrucciones check-out', clave: 'egreso', col: 20, horas: 24, campo: 'salida',
+    asunto: { es: 'Instrucciones de check-out - Casa Bela Cembalo', en: 'Check-out instructions - Casa Bela Cembalo', pt: 'Instrucoes de check-out - Casa Bela Cembalo' },
+    texto: {
+      es: 'Hola NOMBRE, te enviamos adjuntas las instrucciones de check-out de tu reserva CODIGO. ¡Gracias por elegirnos!',
+      en: 'Hi NOMBRE, attached are the check-out instructions for your booking CODIGO. Thank you for staying with us!',
+      pt: 'Ola NOMBRE, enviamos em anexo as instrucoes de check-out da sua reserva CODIGO. Obrigado por nos escolher!' } }
+};
+
+function pdfInstrucciones_(tipo, idioma) {
+  var carp = DriveApp.getFolderById(PLANTILLAS_DRIVE), orden = [idioma, 'es'];
+  for (var i = 0; i < orden.length; i++) {
+    var it = carp.getFilesByName(INSTR[tipo].pdf + ' ' + orden[i].toUpperCase() + '.pdf');
+    if (it.hasNext()) return it.next();
+  }
+  return null;
+}
+
+/** Marca la etapa en la hoja Solicitudes (solo cuando lo manda el automatico; el panel marca el suyo). */
+function marcarSolicitud_(cod, col, hoy) {
+  var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0];
+  var fila = filaEnColumna_(sh, 25, cod);
+  if (fila) sh.getRange(fila, col).setNumberFormat('@').setValue(hoy);
+  return !!fila;
+}
+
+/** Envia el email con el PDF. tipo = 'ingreso' | 'egreso'. auto = true cuando lo manda el disparador. */
+function enviarInstrucciones_(cod, tipo, auto) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cfg = INSTR[tipo];
   var r = leerReserva_(cod);
   if (r.error) return { ok: false, error: r.error };
   var j = r.j, et = j.etapas || {};
-  if (!et.pago_final || et.pago_final.estado !== 'hecho')
-    return { ok: false, error: 'Primero hay que marcar Pago completo recibido de ' + cod + '.' };
-  var ya = buscarPedidoZoho_('Guia Ingreso', cod);
-  if (ya) return { ok: false, error: 'La Guia de Ingreso de ' + cod + ' ya fue enviada a Zoho (estado: ' + ya.request_status + ').' };
-
-  var idioma = GUIAS_INGRESO[j.idioma] ? j.idioma : 'es', pl = GUIAS_INGRESO[idioma];
-  var data = { templates: {
-    request_name: 'Guia Ingreso ' + cod + ' - ' + j.nombre,
-    notes: '', expiration_days: 15, reminder_period: 5, email_reminders: true,
-    actions: [
-      { action_id: pl.huesped, recipient_name: j.nombre, recipient_email: j.email, language: idioma, verify_recipient: false },
-      { action_id: pl.erika, recipient_name: ERIKA.nombre, recipient_email: ERIKA.email, language: 'es', verify_recipient: false }
-    ]
-  } };
+  if (auto && (!et.pago_final || et.pago_final.estado !== 'hecho'))
+    return { ok: false, error: 'Falta Pago completo recibido.' };
+  var ya = j.instrucciones && j.instrucciones[cfg.clave];
+  if (auto && ya) return { ok: false, error: 'Ya enviado el ' + ya + '.' };
+  var idioma = ['es', 'en', 'pt'].indexOf(j.idioma) >= 0 ? j.idioma : 'es';
+  var pdf = pdfInstrucciones_(tipo, idioma);
+  if (!pdf) return { ok: false, error: 'No encontre "' + cfg.pdf + ' ES.pdf" en la carpeta Plantillas de Drive. Subilo con ese nombre.' };
+  var nombreCorto = String(j.nombre || '').split(' ')[0];
+  var cuerpo = cfg.texto[idioma].replace('NOMBRE', nombreCorto).replace('CODIGO', cod);
   var previstos = [
-    'Enviar la Guia de Ingreso (' + idioma.toUpperCase() + ') a ' + j.email + ' para que la complete y firme; despues la firma Erika',
-    'Anotar la fecha de envio en ' + cod + '.json'
+    'Enviar a ' + j.email + ' (' + idioma.toUpperCase() + ') con el PDF "' + pdf.getName() + '"',
+    'Anotar la fecha de envio en ' + cod + '.json' + (auto ? ' y marcar la etapa en la hoja Solicitudes' : '')
   ];
+  if (ya && !auto) previstos.unshift('OJO: ya se habia enviado el ' + ya + '; esto lo manda otra vez');
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
-
-  var z = zoho_('templates/' + pl.id + '/createdocument', 'post', { data: JSON.stringify(data), is_quicksend: 'true' });
-  if (!z || z.code !== 0) return { ok: false, error: 'Zoho no acepto el envio: ' + JSON.stringify(z).slice(0, 300) };
+  GmailApp.sendEmail(j.email, cfg.asunto[idioma], cuerpo,
+    { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()] });
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-  j.guia_ingreso = { enviada: hoy };
+  j.instrucciones = j.instrucciones || {};
+  j.instrucciones[cfg.clave] = hoy;
   r.f.setContent(JSON.stringify(j, null, 2));
-  out.guardado = true; out.zoho = z;
+  if (auto) marcarSolicitud_(cod, cfg.col, hoy);
+  out.guardado = true;
   return out;
+}
+
+/** a = { codigo }. Botones del panel (se pueden usar antes o despues de la fecha automatica). */
+function instruccionesIngreso(a) { return enviarInstrucciones_(String(a.codigo || '').toUpperCase(), 'ingreso', false); }
+function instruccionesEgreso(a) { return enviarInstrucciones_(String(a.codigo || '').toUpperCase(), 'egreso', false); }
+
+/**
+ * Disparador automatico (cada hora). Check-in: 48 h antes de la fecha de llegada; check-out: 24 h antes de la salida.
+ * Solo manda a las reservas con Pago completo recibido y que todavia no tengan el envio marcado. No manda antes de las 8:00 (Montevideo).
+ * En MODO_PRUEBA solo anota en el registro lo que haria.
+ */
+function revisarInstrucciones() {
+  var ahora = new Date(), prueba = prop_('MODO_PRUEBA') !== '0';
+  var hora = Number(Utilities.formatDate(ahora, 'America/Montevideo', 'H'));
+  if (hora < 8) return;
+  var v = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getDataRange().getValues();
+  var hechos = [];
+  for (var i = 1; i < v.length; i++) {
+    var cod = String(v[i][24] || '').trim();
+    if (!cod || v[i][21] || v[i][22]) continue;   // sin codigo, descartada o duplicada
+    ['ingreso', 'egreso'].forEach(function (tipo) {
+      var cfg = INSTR[tipo];
+      if (String(v[i][cfg.col - 1] || '').trim()) return;   // ya marcado en el panel
+      var fecha = tipo === 'ingreso' ? v[i][5] : v[i][6];   // F llegada / G salida
+      var d = fecha instanceof Date ? fecha : new Date(String(fecha).slice(0, 10) + 'T00:00:00');
+      if (isNaN(d.getTime())) return;
+      var inicio = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 3, 0, 0));  // 00:00 de Montevideo (UTC-3)
+      var limite = new Date(inicio.getTime() - cfg.horas * 3600000);
+      var fin = new Date(inicio.getTime() + (tipo === 'ingreso' ? 24 : 12) * 3600000);        // no mandar si ya paso la fecha
+      if (ahora < limite || ahora > fin) return;
+      var r = enviarInstrucciones_(cod, tipo, true);
+      hechos.push(cod + ' ' + tipo + ': ' + (r.ok ? (r.modo === 'REAL' ? 'enviado' : 'PRUEBA, no se envia') : r.error));
+    });
+  }
+  Logger.log(prueba ? 'MODO PRUEBA. ' + JSON.stringify(hechos) : JSON.stringify(hechos));
+}
+
+/** Ejecutar UNA vez desde el editor: crea el disparador que corre revisarInstrucciones cada hora. */
+function instalarDisparadorInstrucciones() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'revisarInstrucciones') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('revisarInstrucciones').timeBased().everyHours(1).create();
+  Logger.log('Disparador instalado: revisarInstrucciones cada hora.');
 }
 
 function casillaMarcada_(v) { return v === true || /^(true|checked|yes|si|sí|1)$/i.test(String(v)); }
