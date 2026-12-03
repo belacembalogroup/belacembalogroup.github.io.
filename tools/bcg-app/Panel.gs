@@ -84,3 +84,76 @@ function zohoLista_() {
     page_context: { row_count: 50, start_index: 1, sort_column: 'created_time', sort_order: 'DESC' } })));
   return { requests: j.requests || [] };
 }
+
+
+/* ===== Tipo de cambio mensual automatico (fuente: INALE) =====
+ * Baja Tipo-de-Cambio-mensual.xlsx, lee el promedio de cada mes y lo guarda en la
+ * pestana "Tipo de cambio" de la planilla de clientes. El panel lee de ahi.
+ * Una sola vez: ejecutar instalarTipoCambio() (programa el dia 5 de cada mes).
+ * Para probar a mano: ejecutar tipoCambioActualizar(). */
+var TC_LIBRO = '1XQDnPaMtF6NJlZkSnxzseTpWC29ovnC0J4pkDBpTKKs';
+var TC_HOJA = 'Tipo de cambio';
+var TC_BASE = 'https://www.inale.org/wp-content/uploads/';
+var TC_ARCHIVO = 'Tipo-de-Cambio-mensual.xlsx';
+
+// Lee el XML de la primera hoja: columna B = año, C..N = enero..diciembre.
+function tcParseHoja_(xml) {
+  var out = [], filas = xml.match(/<row [^>]*>[\s\S]*?<\/row>/g) || [];
+  var cols = 'CDEFGHIJKLMN';
+  filas.forEach(function (f) {
+    var celdas = {}, re = /<c r="([A-Z]+)\d+"([^>]*?)>(?:<f[^>]*\/>|<f[^>]*>[\s\S]*?<\/f>)?<v>([^<]*)<\/v><\/c>/g, m;
+    while ((m = re.exec(f)) !== null) { if (!/ t="(s|str|inlineStr)"/.test(m[2])) celdas[m[1]] = parseFloat(m[3]); }
+    var anio = celdas['B'];
+    if (!(anio >= 2000 && anio <= 2100)) return;
+    for (var i = 0; i < 12; i++) {
+      var v = celdas[cols.charAt(i)];
+      if (v > 0 && v < 1000) out.push({ a: anio, m: i + 1, v: v });
+    }
+  });
+  return out;
+}
+
+function tcDescargar_() {
+  var hoy = new Date(), probados = [];
+  for (var k = 0; k < 5; k++) {
+    var d = new Date(hoy.getFullYear(), hoy.getMonth() - k, 1);
+    var url = TC_BASE + d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + TC_ARCHIVO;
+    probados.push(url);
+    try {
+      var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+      if (r.getResponseCode() === 200) {
+        var arch = Utilities.unzip(r.getBlob().setContentType('application/zip'));
+        for (var i = 0; i < arch.length; i++) {
+          if (arch[i].getName() === 'xl/worksheets/sheet1.xml') return { url: url, datos: tcParseHoja_(arch[i].getDataAsString()) };
+        }
+      }
+    } catch (e) { /* prueba la ruta anterior */ }
+  }
+  throw new Error('No se pudo bajar el archivo. Rutas probadas: ' + probados.join(' | '));
+}
+
+function tipoCambioActualizar() {
+  try {
+    var r = tcDescargar_();
+    var datos = r.datos.filter(function (x) { return x.a >= 2025; });
+    if (datos.length < 12) throw new Error('El archivo tiene menos datos de los esperados (' + datos.length + ' meses desde 2025).');
+    datos.sort(function (a, b) { return a.a - b.a || a.m - b.m; });
+    var filas = [['Año', 'Mes', 'Promedio $U por US$', 'Fuente']].concat(datos.map(function (x) { return [x.a, x.m, x.v, 'INALE ' + TC_ARCHIVO]; }));
+    var ss = SpreadsheetApp.openById(TC_LIBRO), sh = ss.getSheetByName(TC_HOJA) || ss.insertSheet(TC_HOJA);
+    sh.getRange(1, 1, Math.max(sh.getLastRow(), filas.length), 4).clearContent();
+    sh.getRange(1, 1, filas.length, 4).setValues(filas);
+    var u = datos[datos.length - 1];
+    Logger.log('Tipo de cambio actualizado hasta ' + u.m + '/' + u.a + ' (' + u.v + ') desde ' + r.url);
+    return 'Actualizado hasta ' + u.m + '/' + u.a;
+  } catch (e) {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: no se pudo actualizar el tipo de cambio',
+      'El panel sigue usando el ultimo valor cargado.\n\n' + e.message + '\n\nSi INALE cambio el archivo, avisale a Claude en la charla del proyecto.');
+    throw e;
+  }
+}
+
+function instalarTipoCambio() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'tipoCambioActualizar') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('tipoCambioActualizar').timeBased().onMonthDay(5).atHour(8).create();
+  return tipoCambioActualizar();
+}

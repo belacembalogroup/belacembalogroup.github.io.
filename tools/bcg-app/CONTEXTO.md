@@ -113,3 +113,5 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 - Make (Tipo-de-Cambio-mensual.xlsx y Casa-Bela-Cembalo.ics): solo los usaban las tareas de Claude desactivadas; no se tocan.
 
 - Gastos del Reporte de temporadas (2026-12-03): salen de las planillas mensuales de gastos 2025 y 2026 (cargadas por ahora fijas en el panel: GM/TCM), convertidas a US$ con el promedio mensual del tipo de cambio del mes del gasto (Tipo-de-Cambio-mensual.xlsx, hasta oct 2026). Temporada 2025 = ene–oct 2025; temporada 2026 = nov 2025–oct 2026. Pendiente: leer las planillas en vivo desde Google Sheets (link a definir por el dueño) y duda sobre jul–dic 2025 (UTE/OSE/ANTEL repiten ene–jun).
+
+- Tipo de cambio automático (2026-12-03): fuente INALE (https://www.inale.org/wp-content/uploads/AAAA/MM/Tipo-de-Cambio-mensual.xlsx; la carpeta AAAA/MM cambia al subir cada mes). Panel.gs: tipoCambioActualizar() (prueba las últimas 5 rutas, lee xl/worksheets/sheet1.xml, escribe la pestaña «Tipo de cambio» de la planilla de clientes; si falla manda mail) e instalarTipoCambio() (trigger día 5 a las 8). El panel lee esa pestaña (TCM). Se descartó el BCU (no accesible).
