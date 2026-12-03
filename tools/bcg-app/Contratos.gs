@@ -167,13 +167,13 @@ var EMAIL_LOGO = 'https://belacembalogroup.com/atlantida/email-logo.png';
 var EMAIL_L = {
   es: { reserva: 'Reserva', llegada: 'Llegada', salida: 'Salida', noches: 'Noches', desde: 'desde las 16:00', hasta: 'hasta las 10:00',
     dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
-    boton: 'Ver el estado de mi reserva', hola: 'Hola ' },
+    boton: 'Ver el estado de mi reserva', pdf: 'Abrir las instrucciones (PDF)', hola: 'Hola ' },
   en: { reserva: 'Booking', llegada: 'Check-in', salida: 'Check-out', noches: 'Nights', desde: 'from 4:00 PM', hasta: 'until 10:00 AM',
     dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    boton: 'Check my booking status', hola: 'Hi ' },
+    boton: 'Check my booking status', pdf: 'Open the instructions (PDF)', hola: 'Hi ' },
   pt: { reserva: 'Reserva', llegada: 'Chegada', salida: 'Saída', noches: 'Noites', desde: 'a partir das 16:00', hasta: 'até as 10:00',
     dias: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
-    boton: 'Ver o estado da minha reserva', hola: 'Olá ' }
+    boton: 'Ver o estado da minha reserva', pdf: 'Abrir as instruções (PDF)', hola: 'Olá ' }
 };
 
 function htmlEsc_(x) {
@@ -211,7 +211,8 @@ function emailHtml_(o) {
     '<tr><td style="padding:30px 32px 8px"><h1 style="margin:0 0 14px;font:normal 24px/1.25 Georgia,\'Times New Roman\',serif;color:#1F2A33">' + htmlEsc_(o.titulo) + '</h1>' + parrafos + '</td></tr>' +
     '<tr><td style="padding:8px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #B9AD9B;border-radius:8px"><tr><td style="padding:12px 16px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
-    '<tr><td align="center" style="padding:20px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.boton) + '</a></td></tr>' +
+    (o.pdfUrl ? '<tr><td align="center" style="padding:20px 32px 0"><a href="' + htmlEsc_(o.pdfUrl) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.pdf) + '</a></td></tr>' : '') +
+    '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(t.boton) + '</a></td></tr>' +
     '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com · WhatsApp +1 667 204 1266</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
@@ -242,11 +243,11 @@ var EMAIL_INSTR = {
 };
 
 /** HTML del email de instrucciones. tipo = 'ingreso' | 'egreso'. j = archivo de la reserva. */
-function htmlInstrucciones_(j, cod, tipo, idioma) {
+function htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) {
   var c = EMAIL_INSTR[tipo][idioma] || EMAIL_INSTR[tipo].es;
   var nombre = String(j.nombre || '').split(' ')[0];
   return emailHtml_({ idioma: idioma, titulo: c.titulo.replace('NOMBRE', nombre), parrafos: c.parrafos,
-    filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) });
+    filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod), pdfUrl: pdfUrl || '' });
 }
 
 var EMAIL_CONFIRMADA = {
@@ -654,8 +655,11 @@ function enviarInstrucciones_(cod, tipo, auto) {
   if (ya && !auto) previstos.unshift('OJO: ya se habia enviado el ' + ya + '; esto lo manda otra vez');
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
+  // Boton "Abrir el PDF": el PDF queda con link de Drive (cualquiera con el enlace puede verlo). Si falla, el email sale igual sin el boton.
+  var pdfUrl = '';
+  try { pdf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); pdfUrl = pdf.getUrl(); } catch (e) { pdfUrl = ''; }
   GmailApp.sendEmail(j.email, cfg.asunto[idioma], cuerpo,
-    { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma) });
+    { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) });
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   j.instrucciones = j.instrucciones || {};
   j.instrucciones[cfg.clave] = hoy;
