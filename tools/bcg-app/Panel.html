@@ -162,6 +162,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
       <div class="card"><h2>Necesita tu atención</h2><div id="h-atn"><p class="muted">Cargando…</p></div></div>
     </div>
+    <div class="card" style="margin-top:16px"><h2>Pendientes del proyecto</h2><div id="h-pend"><p class="muted">Cargando…</p></div></div>
     <div class="card" style="margin-top:16px"><h2>Respaldos</h2><div id="h-resp"><p class="muted">Cargando…</p></div></div>
   </section>
 
@@ -270,6 +271,7 @@ async function loadAll(fresh){
     try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q23",GID)));gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
+    try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
       net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
@@ -280,7 +282,7 @@ async function loadAll(fresh){
   try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();drawHoy();stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();drawHoy();drawPend();stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 // ---- Solicitudes ----
@@ -503,6 +505,17 @@ $("gs").addEventListener("input",gsRun);$("gs").addEventListener("focus",gsRun);
 $("gs").addEventListener("keydown",e=>{if(e.key==="Escape"){gsClose();$("gs").blur()}else if(e.key==="Enter"){const b=$("gsr").querySelector("button[data-i]");if(b)b.click()}});
 document.addEventListener("click",e=>{if(!e.target.closest(".gs"))gsClose()});
 function stackTables(){document.querySelectorAll(".tbl.stk table").forEach(t=>{const hd=[...t.querySelectorAll("thead th")].map(x=>x.textContent.trim());t.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>{if(hd[i]&&td.colSpan<=1)td.dataset.l=hd[i]}))})}
+// ---- Pendientes del proyecto (pestaña «Pendientes»: A Tarea, B Hecho, C Fecha) ----
+let PEND=null;
+function drawPend(){const el=$("h-pend");if(!el)return;
+  if(!PEND){el.innerHTML='<p class="muted">No se pudo leer la pestaña “Pendientes”.</p>';return}
+  const R=PEND.map((r,i)=>({row:i+2,t:r[0]||"",ok:/^s[ií]/i.test(r[1]||""),f:String(r[2]||"").replace(/^'/,"")})).filter(x=>x.t);
+  el.innerHTML=`<p class="muted" style="margin:0 0 6px">${R.filter(x=>x.ok).length} de ${R.length} hechos</p>`+R.map(x=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;min-height:44px"><input type="checkbox" data-r="${x.row}"${x.ok?" checked":""} style="width:20px;height:20px;margin-top:1px;flex:none"><span style="${x.ok?"text-decoration:line-through;color:var(--soft)":""}">${esc(x.t)}${x.ok&&x.f?` <span class="muted">· ${esc(x.f)}</span>`:""}</span></label>`).join("")+'<p class="muted" id="h-pmsg" style="margin:8px 0 0"></p>';
+  el.querySelectorAll("input[data-r]").forEach(c=>c.onchange=async()=>{const row=+c.dataset.r,on=c.checked,msg=$("h-pmsg");c.disabled=true;msg.textContent="Guardando…";
+    try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"Pendientes!B"+row+":C"+row,values:[[on?"Sí":"",on?"'"+ymd(today):""]]});
+      try{await mcp.invalidate("Google Sheets")}catch(_){}
+      PEND[row-2]=[PEND[row-2][0],on?"Sí":"",on?ymd(today):""];drawPend()}
+    catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
 // ---- Hoy ----
 let RESP=null;
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
