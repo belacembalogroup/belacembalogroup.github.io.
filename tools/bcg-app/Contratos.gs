@@ -212,7 +212,7 @@ function emailHtml_(o) {
     '<tr><td style="padding:8px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #B9AD9B;border-radius:8px"><tr><td style="padding:12px 16px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
     '<tr><td align="center" style="padding:20px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.boton) + '</a></td></tr>' +
-    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo · Calle 9 54 y Rambla, Atlántida, Canelones<br>casabelacembalo@gmail.com · WhatsApp +1 667 204 1266</td></tr>' +
+    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com · WhatsApp +1 667 204 1266</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
