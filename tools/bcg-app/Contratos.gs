@@ -285,6 +285,33 @@ function emailConfirmada_(j, cod) {
     html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filas, url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) }) };
 }
 
+var EMAIL_GRACIAS = {
+  es: { asunto: 'Gracias por tu estadía - Casa Bela Cembalo', titulo: 'Gracias por tu estadía, NOMBRE',
+    parrafos: ['Fue un placer recibirte en Casa Bela Cembalo. Esperamos que hayas disfrutado de Atlántida y que la casa te haya hecho sentir como en la tuya.',
+      'Si tenés un minuto, tu reseña nos ayuda muchísimo a seguir mejorando y a que otros viajeros nos encuentren.',
+      'Las puertas de la casa quedan abiertas para tu próxima visita. ¡Esperamos verte pronto!'], boton: 'Dejar mi reseña' },
+  en: { asunto: 'Thank you for staying with us - Casa Bela Cembalo', titulo: 'Thank you for your stay, NOMBRE',
+    parrafos: ['It was a pleasure to host you at Casa Bela Cembalo. We hope you enjoyed Atlántida and that the house made you feel at home.',
+      'If you have a minute, your review helps us a lot to keep improving and to help other travelers find us.',
+      'The doors of the house are always open for your next visit. We hope to see you soon!'], boton: 'Leave my review' },
+  pt: { asunto: 'Obrigado pela sua estadia - Casa Bela Cembalo', titulo: 'Obrigado pela sua estadia, NOMBRE',
+    parrafos: ['Foi um prazer receber você na Casa Bela Cembalo. Esperamos que tenha aproveitado Atlántida e que a casa tenha feito você se sentir em casa.',
+      'Se tiver um minuto, sua avaliação nos ajuda muito a continuar melhorando e a que outros viajantes nos encontrem.',
+      'As portas da casa estão sempre abertas para a sua próxima visita. Esperamos ver você em breve!'], boton: 'Deixar minha avaliação' }
+};
+
+/** Email de agradecimiento al marcar Check out completo. Devuelve { asunto, texto, html }. */
+function emailGracias_(j, cod) {
+  var idioma = EMAIL_GRACIAS[j.idioma] ? j.idioma : 'es', c = EMAIL_GRACIAS[idioma];
+  var nombre = String(j.nombre || '').split(' ')[0];
+  var titulo = c.titulo.replace('NOMBRE', nombre);
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  var html = emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: url });
+  var t = EMAIL_L[idioma];
+  html = html.replace('>' + htmlEsc_(t.boton) + '</a>', '>' + htmlEsc_(c.boton) + '</a>');
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.parrafos.join('\n\n') + '\n\n' + url, html: html };
+}
+
 /* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
 
 function mensajeHuesped_(s, cod) {
@@ -747,12 +774,20 @@ function marcarEtapaFinal_(cod, tipo, auto) {
   if (auto && ya) return { ok: false, error: 'Ya marcado.' };
   var previstos = [ya ? m.nombre + ' ya figuraba como hecho en ' + cod + '.json'
     : 'Marcar ' + m.nombre + ' como hecho en ' + cod + '.json (Mis reservas)' + (auto ? ' y en la hoja Solicitudes' : '')];
+  if (tipo === 'egreso' && !ya) previstos.push('Enviar el email de agradecimiento a ' + j.email);
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   j.etapas = et; et[m.etapa] = { estado: 'hecho', fecha: hoy };
   r.f.setContent(JSON.stringify(j, null, 2));
   if (auto) marcarSolicitud_(cod, m.col, hoy);
+  if (tipo === 'egreso' && !ya) {   // agradecimiento: solo la primera vez que se marca
+    try {
+      var em = emailGracias_(j, cod);
+      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
+      out.email = 'enviado a ' + j.email;
+    } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de agradecimiento (' + e.message + '). Avisale al huésped a mano.'); }
+  }
   out.guardado = true;
   return out;
 }
