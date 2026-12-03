@@ -65,6 +65,21 @@ Pendiente:
 4. **Panel dentro de belacembalogroup.com** (al terminar los contratos): opción 1 = página de acceso oculta `/panel` con botón "Entrar" al panel de Apps Script (Solo yo); opción 3 (más adelante, junto con la plataforma privada) = panel como parte del sitio con inicio de sesión propio y Apps Script solo como motor. Incrustarlo en un iframe no sirve: el inicio de sesión de Google no se puede mostrar dentro de otra página.
 5. Otros: auto-envío del contrato al llegar una solicitud (sin decidir), aprobación del escribano para "únicamente en dólares", pagos online, Bungalows en Jaureguiberry, mensajes automáticos al huésped.
 
+## Sitio web y tareas programadas (resumen de la charla "WebSite CBC", 3/12/2026)
+
+Esa charla se puede borrar: todo está publicado y automatizado.
+
+- Sitio: belacembalogroup.com/atlantida (GitHub Pages; se publica con push a main). Incluye calendario, formulario de consulta (email por Apps Script y WhatsApp), ES/EN/PT, galería, reseñas, FAQ y SEO.
+- Calendario Airbnb → web: GitHub Actions cada hora (`.github/workflows/calendario.yml`), lee el iCal de Airbnb (secret `AIRBNB_ICAL_URL`, no compartir el enlace: expone los últimos 4 dígitos del teléfono) y escribe `atlantida/calendario.js`. El día de hoy siempre aparece bloqueado (no se reserva ni hace check-in el mismo día).
+- Precios: 290 precios de Airbnb del 26/11/2026 al 31/10/2027 en `atlantida/precios.js`; la web muestra 10 % de descuento por reservar directo. No hay actualización automática: si cambian en Airbnb, mandar capturas nuevas. Falta cargar noviembre y diciembre de 2027.
+- Cotizador: noches −10 % + limpieza US$ 60; seña 50 %; depósito 20 % reembolsable. Comisión de Airbnb 15,5 % solo del anfitrión; el huésped no paga fee.
+- Search Console verificado con `google9f0fe67fa623ecfa.html` (no borrar); sitemap enviado.
+- Web → Airbnb: `atlantida/reservas-directas.ics` ya está pegado en Airbnb. Antes se llenaba con el comando "Contrato Confirmado" del chat; ahora lo llena el botón Reserva confirmada del panel (hoja `Bloqueos directos`).
+- Tareas programadas (corren solas, sin depender de ninguna charla): Reservas y Cancelaciones CBC (5 veces al día), Control Diario CBC (6:00 hora de Nueva York), Reporte Semanal CBC (semanal). Avisos Guías CBC está desactivada durante la prueba. Alguna de ellas escribe los bloqueos de Airbnb en la hoja de calendario que lee el panel (`1FiQPa-c3Oa4VEOp6W8G8VpMVtVtwRMpK8dVq9Dbb2f8`, filas `bloqueo`). Airbnb tiene importado nuestro `.ics`, por eso un bloqueo directo puede volver a esa hoja como "Not available" hasta que Airbnb relea el `.ics`. En la prueba del 2/12/2026 apareció la reserva de prueba ahí y se borró a mano.
+- **Pendiente para "apruebo implementación final"**: sacar el MODO PRUEBA y agregar a Reservas y Cancelaciones y a Control Diario la regla de no tomar como reservas de Airbnb los bloqueos "Not available" que coincidan con reservas directas confirmadas (si no, cada reserva directa se cuenta dos veces).
+- Fechas cercanas: Airbnb lee el `.ics` cada pocas horas, conviene bloquear también a mano en Airbnb.
+- Home del grupo: archivada; se retoma solo con la palabra clave "Bela Cembalo Group".
+
 ## Cómo seguir
 
 Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. Antes de cada cambio de código, pedir que lo pruebe con datos simulados y que me entregue los archivos completos para pegar, con pasos cortos.
