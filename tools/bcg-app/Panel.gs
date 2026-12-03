@@ -11,7 +11,8 @@ function doGet() {
 }
 
 // Unico punto de entrada del panel. Devuelve siempre un texto JSON.
-function bridge(server, tool, argsJson) {
+function bridge(server, tool, argsJson, token) {
+  pinVerificar_(token);
   var a = JSON.parse(argsJson || '{}');
   var out;
   if (server === 'Google Sheets' && tool === 'get_values') out = sheetGet_(a);
@@ -31,6 +32,40 @@ function bridge(server, tool, argsJson) {
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
+}
+
+// ---- Codigo de acceso (PIN de 6 digitos) ----
+// Se define en Configuracion del proyecto > Propiedades del script: PANEL_PIN = 6 digitos.
+// Sin PANEL_PIN el panel entra como siempre. La sesion dura 6 h (limite de CacheService).
+var PIN_MAX_FALLOS = 5, PIN_BLOQUEO_SEG = 900, PIN_SESION_SEG = 21600;
+
+function pinConfig_() { return PropertiesService.getScriptProperties().getProperty('PANEL_PIN'); }
+
+function pinEstado() { return { requerido: !!pinConfig_() }; }
+
+function pinVerificar_(token) {
+  if (!pinConfig_()) return;
+  if (!token || !CacheService.getScriptCache().get('pt_' + token)) throw new Error('PIN_REQUERIDO');
+}
+
+function pinEntrar(codigo) {
+  var pin = pinConfig_();
+  if (!pin) return { ok: true, token: '' };
+  var c = CacheService.getScriptCache();
+  var fallos = parseInt(c.get('pin_fallos') || '0', 10);
+  if (fallos >= PIN_MAX_FALLOS) return { ok: false, bloqueado: true, msg: 'Demasiados intentos. Probá de nuevo en 15 minutos.' };
+  if (!/^\d{6}$/.test(pin)) return { ok: false, msg: 'PANEL_PIN debe tener exactamente 6 dígitos.' };
+  if (String(codigo || '') !== String(pin)) {
+    fallos++;
+    c.put('pin_fallos', String(fallos), PIN_BLOQUEO_SEG);
+    var q = PIN_MAX_FALLOS - fallos;
+    return q > 0 ? { ok: false, msg: 'Código incorrecto. Te quedan ' + q + ' intento' + (q === 1 ? '' : 's') + '.' }
+                 : { ok: false, bloqueado: true, msg: 'Demasiados intentos. Probá de nuevo en 15 minutos.' };
+  }
+  c.remove('pin_fallos');
+  var t = Utilities.getUuid() + Utilities.getUuid();
+  c.put('pt_' + t, '1', PIN_SESION_SEG);
+  return { ok: true, token: t };
 }
 
 function rango_(a) {
