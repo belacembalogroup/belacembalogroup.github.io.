@@ -58,7 +58,7 @@ function guardarResena(p) {
   const reserva = leerReserva(codigo);
   if (!reserva || reserva.cancelada) return listo();
   const hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-  if (!reserva.salida || reserva.salida > hoy) return listo();      // todavía no terminó la estadía
+  if (!reserva.checkout && (!reserva.salida || reserva.salida > hoy)) return listo();      // todavía no terminó la estadía (ni se marcó Check out completo)
 
   const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
   const codigos = hoja.getRange(2, 2, Math.max(hoja.getLastRow() - 1, 1), 1).getValues().map(f => f[0]);
@@ -180,7 +180,8 @@ function leerReserva(codigo) {
       return {
         codigo: codigo, llegada: d.llegada, salida: d.salida,
         noches: Number(d.noches) || 0, huespedes: Number(d.huespedes) || 0,
-        pago_final_hasta: limite, cancelada: cancelada, pasos: pasos
+        pago_final_hasta: limite, cancelada: cancelada, pasos: pasos,
+        checkout: !!(d.etapas && d.etapas.salida && String(d.etapas.salida.estado).toLowerCase() === 'hecho')   // Check out completo marcado
       };
     } catch (err) { return null; }
   }

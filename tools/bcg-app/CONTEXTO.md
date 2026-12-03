@@ -100,3 +100,4 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 - Emails de instrucciones: botón azul "Abrir las instrucciones (PDF)" (link de Drive "cualquiera con el enlace", se activa solo al enviar) y botón con borde "Ver el estado de mi reserva". El PDF sigue adjunto. Si no se puede compartir el PDF, el email sale sin ese botón.
 - Email "Reserva confirmada": se envía solo la primera vez que se marca la seña, nunca en MODO_PRUEBA.
 - Email de agradecimiento (ES/EN/PT): se envía una sola vez al marcar Check out completo (botón del panel o marca automática de las 10:00), nunca en MODO_PRUEBA; botón "Dejar mi reseña" → Mis reservas. Si falla el envío, el panel avisa.
+- Reseña en Mis reservas: el formulario se muestra con la seña acreditada y (Check out completo marcado **o** fecha de salida pasada). El script público devuelve `checkout` (de `etapas.salida` del `.json`) y `guardarResena` aplica la misma regla.
