@@ -16,6 +16,7 @@ function bridge(server, tool, argsJson, token) {
   var a = JSON.parse(argsJson || '{}');
   var out;
   if (server === 'Google Sheets' && tool === 'get_values') out = sheetGet_(a);
+  else if (server === 'Google Sheets' && tool === 'batch_get') out = sheetBatch_(a);
   else if (server === 'Google Sheets' && tool === 'update_values') out = sheetSet_(a);
   else if (server === 'Gmail' && tool === 'search_threads') out = gmailSearch_(a);
   else if (server === 'Gmail' && tool === 'get_thread') out = gmailThread_(a);
@@ -102,6 +103,23 @@ function rango_(a) {
   }
   if (!sh) sh = ss.getSheets()[0];  // la hoja "Untitled" de Solicitudes y las de una sola pestana
   return sh.getRange(ref);
+}
+
+// Lee muchos rangos de una sola vez (abre cada planilla una sola vez). Un rango con error no frena a los demas.
+function sheetBatch_(a) {
+  var abiertas = {};
+  var results = (a.requests || []).map(function (q) {
+    try {
+      var ss = abiertas[q.spreadsheetId] || (abiertas[q.spreadsheetId] = SpreadsheetApp.openById(q.spreadsheetId));
+      var r = String(q.range), sh, ref = r, i = r.lastIndexOf('!');
+      if (i >= 0) { sh = ss.getSheetByName(r.slice(0, i).replace(/^'|'$/g, '').replace(/''/g, "'")); ref = r.slice(i + 1); }
+      if (!sh) sh = ss.getSheets()[0];
+      var v = sh.getRange(ref).getDisplayValues();
+      while (v.length && v[v.length - 1].every(function (c) { return c === ''; })) v.pop();
+      return { values: v };
+    } catch (e) { return { error: String(e && e.message || e) }; }
+  });
+  return { results: results };
 }
 
 function sheetGet_(a) {
