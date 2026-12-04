@@ -32,6 +32,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'checkoutCompleto') out = checkoutCompleto(a);
   else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
   else if (server === 'BCG' && tool === 'verContrato') out = verContrato(a);
+  else if (server === 'BCG' && tool === 'estadoSync') out = estadoSync_();
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
@@ -64,6 +65,12 @@ function pinLog_(nombre, resultado) {
     var r = sh.getLastRow() + 1;
     sh.getRange(r, 1, 1, 3).setNumberFormat('@').setValues([[f, nombre, resultado]]);
   } catch (e) { /* el log nunca debe impedir entrar */ }
+}
+
+/** Ultima corrida de la sincronizacion con Airbnb (la anota el vigia). Solo lectura. */
+function estadoSync_() {
+  var p = PropertiesService.getScriptProperties();
+  return { ok: p.getProperty('VIGIA_OK_airbnb') || '', err: p.getProperty('VIGIA_ERR_airbnb') || '' };
 }
 
 function pinEstado() { return { requerido: !!pinConfig_() }; }

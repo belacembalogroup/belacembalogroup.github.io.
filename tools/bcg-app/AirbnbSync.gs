@@ -377,6 +377,13 @@ function abPrueba() { return airbnbSincronizar(AB_DIAS_PRUEBA); }
 
 function instalarAirbnbSync() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'airbnbPasada_') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('airbnbPasada_').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('airbnbPasada_').timeBased().everyMinutes(5).create();
   return abPrueba();
+}
+
+/** Ejecutar UNA vez: pasa la sincronizacion con Airbnb a cada 5 minutos (solo cambia el disparador; no corre nada mas). */
+function airbnbCada5Min() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'airbnbPasada_') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('airbnbPasada_').timeBased().everyMinutes(5).create();
+  return 'Sincronizacion con Airbnb cada 5 minutos.';
 }
