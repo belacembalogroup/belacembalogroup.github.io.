@@ -195,6 +195,7 @@ main{position:relative}
     <div class="cal" id="calbox"><p class="muted">Cargando…</p></div>
     <div class="cleg"><span><i style="background:#d62839"></i>Airbnb</span><span><i style="background:#1f5fd1"></i>Directa</span><span><i style="background:#000"></i>Bloqueado</span><span><i style="background:#fff;border:1px solid var(--line)"></i>Libre: precio Airbnb / directo (US$ por noche)</span></div>
     <div class="card" id="cdia" style="margin-top:12px"><p class="muted" style="margin:0">Tocá un día para ver el detalle.</p></div>
+    <div class="card" id="cadj" style="margin-top:12px"></div>
   </section>
 
   <section id="v-temporada" hidden>
@@ -764,7 +765,7 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
 function drawProy(all){
   const vs=all.filter(tValid),hoyI=di(today),f=n=>num2(n);
   const mk=y=>{const r=[];for(let i=0;i<12;i++){const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm));let n=0,v=0;vs.forEach(s=>{const k=nIn(s,a,b);if(k&&s.n>0){n+=k;v+=k*(s.net||0)/s.n}});r.push({yy,mm,a,b,d:dim(yy,mm),n,v,fut:b>=hoyI})}return r};
-  const bqM=o=>{let q=0;try{const R=BLK.busy.concat(CLOSED);for(let d=Math.max(o.a,hoyI);d<=o.b;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))q++}}catch(_){}return q};
+  const bqM=o=>{let q=0;try{const R=BLK.busy.concat(CLOSED,MANBLK);for(let d=Math.max(o.a,hoyI);d<=o.b;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))q++}}catch(_){}return q};
   const cur=mk(TSEL),prv=mk(TSEL-1),pn=prv.reduce((x,o)=>x+o.n,0),pv=prv.reduce((x,o)=>x+o.v,0),adnP=pn?pv/pn:0;
   let tR=0,tE=0,tO=0,tN=0,tPn=0;
   const rows=cur.map((o,i)=>{const p=prv[i],ad=p.n&&p.v?p.v/p.n:adnP,cap=o.d-(o.fut?bqM(o):0),nE=o.fut?Math.min(cap,Math.max(o.n,Math.round(p.n*0.75))):o.n,nO=o.fut?Math.min(cap,Math.max(o.n,p.n)):o.n,vE=o.v+(nE-o.n)*ad,vO=o.v+(nO-o.n)*ad;
@@ -838,7 +839,7 @@ function drawDemanda(all){
   $("t-sug").innerHTML=(sug.length?"<ul style='margin:6px 0 0 18px;padding:0'>"+sug.slice(0,8).map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join("")+"</ul>":'<p class="muted">Sin sugerencias por ahora.</p>')+'<p class="muted" style="margin-top:8px">Sugerencias automáticas con los datos de tus reservas. Son orientativas: la decisión de precio es tuya.</p>';
   // calendario turístico
   const win=dI(TSEL-1,10,1),wend=dI(TSEL,9,31),ev=EVT.filter(e=>dI(...e.a)>=win-45&&dI(...e.b)<=wend+45).sort((x,y)=>dI(...x.a)-dI(...y.a));
-  $("t-cal").innerHTML=ev.length?ev.map(e=>{const a=dI(...e.a),b=dI(...e.b),tot=b-a+1,n=vs.reduce((x,s)=>x+nIn(s,a,b),0),p=n/tot*100,bq=(()=>{let q=0;try{const R=BLK.busy.concat(CLOSED);for(let d=a;d<=b;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))q++}}catch(_){}return q})(),past=b<hoyI,fa=new Date(e.a[0],e.a[1],e.a[2]),fb=new Date(e.b[0],e.b[1],e.b[2]),f=d=>d.toLocaleDateString("es-UY",{day:"numeric",month:"short"}),st=past?'<span class="pill p-off">Pasado</span>':p>=100?'<span class="pill p-ok">Completo</span>':p>0?'<span class="pill p-warn">Parcial</span>':bq>0?'<span class="pill p-off">Bloqueado</span>':'<span class="pill p-off">Libre</span>';return`<tr><td><b>${esc(e.t)}</b><div class="muted">${esc(e.o)}</div></td><td>${f(fa)} → ${f(fb)} ${fb.getFullYear()}</td><td>${n} de ${tot} noches · ${p.toFixed(0)}%${bq?` · <b>${bq} bloqueadas</b>`:""}</td><td>${st}${!past&&p<100?`<div class="muted">${tot-n-bq} libres</div>`:""}</td></tr>`}).join(""):'<tr><td colspan="4" class="muted">Sin eventos cargados para esta temporada.</td></tr>';
+  $("t-cal").innerHTML=ev.length?ev.map(e=>{const a=dI(...e.a),b=dI(...e.b),tot=b-a+1,n=vs.reduce((x,s)=>x+nIn(s,a,b),0),p=n/tot*100,bq=(()=>{let q=0;try{const R=BLK.busy.concat(CLOSED,MANBLK);for(let d=a;d<=b;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))q++}}catch(_){}return q})(),past=b<hoyI,fa=new Date(e.a[0],e.a[1],e.a[2]),fb=new Date(e.b[0],e.b[1],e.b[2]),f=d=>d.toLocaleDateString("es-UY",{day:"numeric",month:"short"}),st=past?'<span class="pill p-off">Pasado</span>':p>=100?'<span class="pill p-ok">Completo</span>':p>0?'<span class="pill p-warn">Parcial</span>':bq>0?'<span class="pill p-off">Bloqueado</span>':'<span class="pill p-off">Libre</span>';return`<tr><td><b>${esc(e.t)}</b><div class="muted">${esc(e.o)}</div></td><td>${f(fa)} → ${f(fb)} ${fb.getFullYear()}</td><td>${n} de ${tot} noches · ${p.toFixed(0)}%${bq?` · <b>${bq} bloqueadas</b>`:""}</td><td>${st}${!past&&p<100?`<div class="muted">${tot-n-bq} libres</div>`:""}</td></tr>`}).join(""):'<tr><td colspan="4" class="muted">Sin eventos cargados para esta temporada.</td></tr>';
   $("t-cal-note").textContent=(TSEL>=2027?"Vacaciones de invierno 2027 de Uruguay y Argentina: fechas a confirmar (se publican a mitad de año). ":"")+"Fechas según los calendarios oficiales de Uruguay y Argentina (Carnaval, Semana de Turismo, vacaciones). Confirmá las que cambien. Los fines de semana largos y los puentes turísticos de Argentina se definen cada año.";
 }
 const num2=n=>n.toLocaleString("es-UY",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -953,6 +954,8 @@ async function loadRev(fresh){const box=$("rvlist");if(!mcp){box.innerHTML='<p c
 // calendario
 let PRX={"updated":"2026-11-26","discount":0.1,"airbnb":{"2026-11-26":128,"2026-11-29":128,"2026-11-30":115,"2026-12-01":115,"2026-12-02":115,"2026-12-03":115,"2026-12-04":125,"2026-12-05":125,"2026-12-06":125,"2026-12-07":115,"2026-12-08":115,"2026-12-09":115,"2026-12-10":115,"2026-12-11":129,"2026-12-12":129,"2026-12-13":129,"2026-12-18":135,"2026-12-19":135,"2026-12-20":135,"2026-12-21":143,"2026-12-22":142,"2026-12-23":143,"2026-12-24":156,"2026-12-25":159,"2026-12-26":156,"2026-12-27":139,"2026-12-28":136,"2026-12-29":145,"2026-12-30":170,"2026-12-31":191,"2027-01-01":198,"2027-01-02":201,"2027-01-03":154,"2027-01-04":162,"2027-01-05":162,"2027-01-06":156,"2027-01-07":161,"2027-01-08":220,"2027-01-09":220,"2027-01-17":220,"2027-01-18":190,"2027-01-19":190,"2027-01-20":190,"2027-01-21":190,"2027-02-12":180,"2027-02-13":180,"2027-02-14":180,"2027-02-15":155,"2027-02-27":170,"2027-02-28":170,"2027-03-01":150,"2027-03-02":150,"2027-03-03":150,"2027-03-04":150,"2027-03-05":165,"2027-03-06":165,"2027-03-07":165,"2027-03-08":150,"2027-03-09":150,"2027-03-10":150,"2027-03-11":150,"2027-03-12":165,"2027-03-13":165,"2027-03-14":165,"2027-03-15":150,"2027-03-16":150,"2027-03-17":150,"2027-03-18":150,"2027-03-19":165,"2027-03-20":165,"2027-03-21":165,"2027-03-22":150,"2027-03-28":165,"2027-03-29":150,"2027-03-30":150,"2027-03-31":150,"2027-04-01":130,"2027-04-02":139,"2027-04-03":142,"2027-04-04":130,"2027-04-05":130,"2027-04-06":130,"2027-04-07":130,"2027-04-08":130,"2027-04-09":132,"2027-04-10":132,"2027-04-11":130,"2027-04-12":130,"2027-04-13":132,"2027-04-14":130,"2027-04-15":130,"2027-04-16":132,"2027-04-17":165,"2027-04-18":165,"2027-04-19":165,"2027-04-20":130,"2027-04-21":130,"2027-04-22":130,"2027-04-23":132,"2027-04-24":132,"2027-04-25":130,"2027-04-26":130,"2027-04-27":130,"2027-04-28":130,"2027-04-29":130,"2027-04-30":131,"2027-05-01":132,"2027-05-02":131,"2027-05-03":130,"2027-05-04":130,"2027-05-05":130,"2027-05-06":132,"2027-05-07":130,"2027-05-08":130,"2027-05-09":130,"2027-05-10":130,"2027-05-11":130,"2027-05-12":130,"2027-05-13":130,"2027-05-14":130,"2027-05-15":165,"2027-05-16":165,"2027-05-17":165,"2027-05-18":130,"2027-05-19":130,"2027-05-20":130,"2027-05-21":131,"2027-05-22":131,"2027-05-23":130,"2027-05-24":130,"2027-05-25":130,"2027-05-26":130,"2027-05-27":130,"2027-05-28":130,"2027-05-29":130,"2027-05-30":130,"2027-05-31":130,"2027-06-01":130,"2027-06-02":131,"2027-06-03":130,"2027-06-04":131,"2027-06-05":132,"2027-06-06":134,"2027-06-07":130,"2027-06-08":130,"2027-06-09":130,"2027-06-10":130,"2027-06-11":130,"2027-06-12":130,"2027-06-13":130,"2027-06-14":130,"2027-06-15":130,"2027-06-16":130,"2027-06-17":130,"2027-06-18":130,"2027-06-19":130,"2027-06-20":132,"2027-06-21":134,"2027-06-22":130,"2027-06-23":130,"2027-06-24":130,"2027-06-25":130,"2027-06-26":130,"2027-06-27":130,"2027-06-28":130,"2027-06-29":130,"2027-06-30":130,"2027-07-01":130,"2027-07-02":130,"2027-07-03":135,"2027-07-04":130,"2027-07-05":130,"2027-07-06":130,"2027-07-07":130,"2027-07-08":130,"2027-07-09":130,"2027-07-10":130,"2027-07-11":130,"2027-07-12":130,"2027-07-13":130,"2027-07-14":130,"2027-07-15":130,"2027-07-16":130,"2027-07-17":130,"2027-07-18":130,"2027-07-19":130,"2027-07-20":130,"2027-07-21":130,"2027-07-22":130,"2027-07-23":130,"2027-07-24":138,"2027-07-25":130,"2027-07-26":130,"2027-07-27":130,"2027-07-28":130,"2027-07-29":130,"2027-07-30":130,"2027-07-31":133,"2027-08-01":130,"2027-08-02":134,"2027-08-03":130,"2027-08-04":134,"2027-08-05":134,"2027-08-06":132,"2027-08-07":132,"2027-08-08":130,"2027-08-09":130,"2027-08-10":130,"2027-08-11":130,"2027-08-12":132,"2027-08-13":132,"2027-08-14":132,"2027-08-15":130,"2027-08-16":130,"2027-08-17":130,"2027-08-18":130,"2027-08-19":130,"2027-08-20":132,"2027-08-21":143,"2027-08-22":139,"2027-08-23":139,"2027-08-24":139,"2027-08-25":140,"2027-08-26":139,"2027-08-27":142,"2027-08-28":142,"2027-08-29":139,"2027-08-30":139,"2027-08-31":139,"2027-09-01":138,"2027-09-02":138,"2027-09-03":140,"2027-09-04":142,"2027-09-05":139,"2027-09-06":138,"2027-09-07":138,"2027-09-08":138,"2027-09-09":137,"2027-09-10":142,"2027-09-11":142,"2027-09-12":139,"2027-09-13":138,"2027-09-14":138,"2027-09-15":138,"2027-09-16":138,"2027-09-17":144,"2027-09-18":142,"2027-09-19":139,"2027-09-20":138,"2027-09-21":138,"2027-09-22":138,"2027-09-23":138,"2027-09-24":142,"2027-09-25":144,"2027-09-26":139,"2027-09-27":138,"2027-09-28":138,"2027-09-29":138,"2027-09-30":138,"2027-10-01":142,"2027-10-02":142,"2027-10-03":139,"2027-10-04":138,"2027-10-05":138,"2027-10-06":138,"2027-10-07":138,"2027-10-08":142,"2027-10-09":170,"2027-10-10":170,"2027-10-11":170,"2027-10-12":138,"2027-10-13":138,"2027-10-14":138,"2027-10-15":142,"2027-10-16":142,"2027-10-17":139,"2027-10-18":138,"2027-10-19":138,"2027-10-20":138,"2027-10-21":138,"2027-10-22":142,"2027-10-23":141,"2027-10-24":139,"2027-10-25":138,"2027-10-26":138,"2027-10-27":138,"2027-10-28":138,"2027-10-29":142,"2027-10-30":142,"2027-10-31":139}},BLK={"updated":"2026-12-02T15:05-03:00","busy":[["2026-11-30","2026-12-04"],["2026-12-14","2026-12-18"],["2026-12-18","2026-12-19"],["2026-12-20","2027-01-10"],["2027-01-10","2027-01-17"],["2027-01-17","2027-01-19"],["2027-01-19","2027-01-21"],["2027-01-21","2027-01-22"],["2027-01-22","2027-01-30"],["2027-01-30","2027-02-12"],["2027-02-16","2027-02-22"],["2027-02-22","2027-02-27"],["2027-03-23","2027-03-28"]]},BLKLIVE=false,PRXLIVE=false,cy=today.getFullYear(),cm=today.getMonth(),selD=null,calInit=false;
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let AJ=[],MNO={},PXO={},MANBLK=[];
+const pxv=k=>PXO[k]||(PRX.airbnb&&PRX.airbnb[k]);
 const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 async function initCal(){if(!calInit){calInit=true;
   $("cprev").onclick=()=>{cm--;if(cm<0){cm=11;cy--}drawCal()};$("cnext").onclick=()=>{cm++;if(cm>11){cm=0;cy++}drawCal()};$("choy").onclick=()=>{cy=today.getFullYear();cm=today.getMonth();drawCal()};
@@ -962,13 +965,14 @@ async function initCal(){if(!calInit){calInit=true;
     try{const da=await get("'Bloqueos Airbnb'!A1:D200");dir=dir.concat(da.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[1]||"")&&/^\d{4}-\d{2}-\d{2}$/.test(r[2]||"")).map(r=>[r[1],r[2]]))}catch(_){}
     if(bl.length||dir.length){BLK={updated:up||ymd(new Date()),busy:bl.concat(dir)};BLKLIVE=true}
     if(Object.keys(pr).length){PRX={updated:pa,discount:ds||PRX.discount||0.1,airbnb:pr};PRXLIVE=true}}catch(_){}}}
+  if(mcp){try{await loadAdj()}catch(e){errBanner(e)}}
   drawCal()}
 const CLOSED=[["2027-01-19","2027-01-21"]];
-function inBlk(k){return BLK.busy.concat(CLOSED).some(r=>k>=r[0]&&k<r[1])||!!(ST&&ST.some(s=>s.sol&&s.ci&&s.co&&k>=ymd(s.ci)&&k<ymd(s.co)))}
+function inBlk(k){return BLK.busy.concat(CLOSED,MANBLK).some(r=>k>=r[0]&&k<r[1])||!!(ST&&ST.some(s=>s.sol&&s.ci&&s.co&&k>=ymd(s.ci)&&k<ymd(s.co)))}
 function rawOcc(k){if(!inBlk(k))return null;if(ST){for(const s of ST){if(/cancel/i.test(s.st))continue;if(s.ci&&s.co&&k>=ymd(s.ci)&&k<ymd(s.co))return s}}return"blk"}
 function occ(k){const o=rawOcc(k);if(o)return o;return GAPS[k]?"gap":null}
 let GAPS={};
-function minFor(k,g){const m=k.slice(5,7);if(m==="01"||m==="02"||m==="03")return g>=6?5:g===5?4:2;if(m==="11"||m==="12")return 2;if(m>="04"&&m<="10")return 3;return 1}
+function minFor(k,g){if(MNO[k])return MNO[k];const m=k.slice(5,7);if(m==="01"||m==="02"||m==="03")return g>=6?5:g===5?4:2;if(m==="11"||m==="12")return 2;if(m>="04"&&m<="10")return 3;return 1}
 function calcGaps(){GAPS={};const last=new Date(2027,9,31);let run=[];
   const flush=()=>{if(run.length&&run.length<minFor(run[0],run.length))run.forEach(x=>GAPS[x]={n:run.length,min:minFor(run[0],run.length)});run=[]};
   for(let d=new Date(today);d<=last;d.setDate(d.getDate()+1)){const k=ymd(d);if(inBlk(k))flush();else run.push(k)}flush()}
@@ -981,17 +985,55 @@ function drawCal(){const box=$("calbox");if(!ST&&mcp){box.innerHTML='<p class="m
     for(let d=1;d<=n;d++){const dt=new Date(yy,mm,d),k=ymd(dt),o=occ(k),past=dt<today,cl=["cd"];if(past)cl.push("past");if(ymd(today)===k)cl.push("today");if(selD===k)cl.push("sel");
       let inner=`<b>${d}</b>`;
       if(o){cl.push(o==="blk"||o==="gap"?"ob":chan(o)==="Airbnb"?"oa":"od");const first=o!=="blk"&&o!=="gap"&&k===ymd(o.ci);if(o==="blk"||o==="gap"){const pv=ymd(new Date(yy,mm,d-1));inner+=(occ(pv)!==o||dt.getDay()===1||d===1)?"<small>"+(o==="gap"?"Mín. noches":"Bloqueado")+"</small>":"<small>·</small>"}else if(first||dt.getDay()===1||d===1)inner+=`<small>${esc(o.name.split(" ")[0])}</small>`;else inner+="<small>·</small>"}
-      else{const p=PRX.airbnb&&PRX.airbnb[k];if(p&&!past)inner+=`<small class="pr">${p}</small><small>${Math.round(p*(1-(PRX.discount||0.1)))}</small>`}
+      else{const p=pxv(k);if(p&&!past)inner+=`<small class="pr">${p}</small><small>${Math.round(p*(1-(PRX.discount||0.1)))}</small>`}
       h+=`<button type="button" class="${cl.join(" ")}" data-k="${k}">${inner}</button>`}
     return h+"</div></div>"};
   const y2=cm===11?cy+1:cy,m2=(cm+1)%12;box.innerHTML=mk(cy,cm)+mk(y2,m2);
   box.querySelectorAll("button.cd[data-k]").forEach(b=>b.onclick=()=>{selD=b.dataset.k;drawCal();drawDia(selD);if(innerWidth<=640)$("cdia").scrollIntoView({behavior:"smooth"})});if(selD)drawDia(selD)}
-function drawDia(k){const o=occ(k),p=PRX.airbnb&&PRX.airbnb[k],f=s=>fd(pd(s)),box=$("cdia");let h=`<h2 style="font-size:22px;margin-bottom:6px">${esc(f(k))}</h2>`;
+function drawDia(k){const o=occ(k),p=pxv(k),f=s=>fd(pd(s)),box=$("cdia");let h=`<h2 style="font-size:22px;margin-bottom:6px">${esc(f(k))}</h2>`;
   if(o==="gap")h+=`<p class="muted" style="margin:0">No reservable: queda un hueco de ${GAPS[k].n} noche${GAPS[k].n>1?"s":""} entre dos reservas o bloqueos y la estadía mínima es de ${GAPS[k].min}. Airbnb y la web lo cierran por esa regla.</p>`;else if(o==="blk")h+='<p class="muted" style="margin:0">Noche bloqueada o reservada en Airbnb sin datos cargados en la planilla.</p>';
   else if(o){const nombre=o.name,c=chan(o);h+=`<ul class="list"><li><span class="muted">Huésped</span><span><b>${esc(nombre)}</b></span></li><li><span class="muted">Canal</span><span><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></span></li><li><span class="muted">Estadía</span><span>${esc(fd(o.ci))} → ${esc(fd(o.co))} · ${o.n} noches</span></li>${o.g?`<li><span class="muted">Huéspedes</span><span>${esc(o.g)}</span></li>`:""}<li><span class="muted">Neto</span><span>${o.net?usd(o.net):"–"}</span></li><li><span class="muted">Código</span><span>${esc(o.cod||"–")}</span></li></ul>`}
   else if(p){const d=Math.round(p*(1-(PRX.discount||0.1)));h+=`<ul class="list"><li><span class="muted">Libre · precio Airbnb por noche</span><span><b>US$ ${p}</b></span></li><li><span class="muted">Precio directo por noche (${Math.round((PRX.discount||0.1)*100)}% menos)</span><span><b>US$ ${d}</b></span></li></ul>`}
   else h+='<p class="muted" style="margin:0">Libre. Sin precio cargado para esta fecha.</p>';
-  box.innerHTML=h}
+  try{h+=adjForm(k)}catch(e){errBanner(e)}
+  box.innerHTML=h;try{bindAdj()}catch(e){errBanner(e)}}
+const AJN={bloqueo:"Bloqueado",precio:"Precio web",minima:"Estadía mínima"};
+const okd=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"");
+function ymdAdd(s,n){const d=pd(s);return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))}
+const nextD=s=>ymdAdd(s,1);
+async function loadAdj(){const v=await get("'Ajustes calendario'!A1:F500");AJ=[];MNO={};PXO={};MANBLK=[];
+  v.forEach((r,i)=>{if(i===0||!r||!r[0])return;const t=String(r[0]).trim().toLowerCase(),a=r[1],b=r[2],n=+r[3];if(!okd(a)||!okd(b)||!(b>a))return;
+    AJ.push({row:i+1,t,a,b,v:r[3]||"",n:r[4]||""});
+    if(t==="bloqueo")MANBLK.push([a,b]);
+    else if((t==="precio"||t==="minima")&&n>0){for(let d=pd(a);ymd(d)<b;d.setDate(d.getDate()+1)){if(t==="precio")PXO[ymd(d)]=n;else MNO[ymd(d)]=n}}});
+  try{drawAdjList()}catch(e){errBanner(e)}}
+function adjLine(x){return esc(AJN[x.t]||x.t)+" · "+esc(fd(pd(x.a)))+" → "+esc(fd(pd(ymdAdd(x.b,-1))))+(x.v?" · "+(x.t==="precio"?"US$ ":"")+esc(String(x.v))+(x.t==="minima"?" noches":""):"")+(x.n?" · "+esc(x.n):"")}
+function drawAdjList(){const box=$("cadj");if(!box)return;const hk=ymd(today),L=AJ.filter(x=>x.b>hk);
+  box.innerHTML='<h2 style="font-size:20px;margin-bottom:6px">Cambios manuales del calendario</h2>'+(L.length?'<ul class="list">'+L.map(x=>`<li><span>${adjLine(x)}</span><span><button type="button" class="adq" data-row="${x.row}">Quitar</button></span></li>`).join("")+"</ul>":'<p class="muted" style="margin:0">Todavía no hay cambios. Tocá un día del calendario para bloquear días, poner un precio de la web o una estadía mínima.</p>')+'<p class="muted" id="adqm" style="margin:8px 0 0"></p>';
+  box.querySelectorAll("button.adq").forEach(b=>b.onclick=async()=>{b.disabled=true;$("adqm").textContent="Quitando…";
+    try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+b.dataset.row+":F"+b.dataset.row,values:[["","","","","",""]]});await loadAdj();drawCal()}catch(e){b.disabled=false;$("adqm").textContent="No se pudo quitar: "+((e&&e.message)||e)}})}
+function adjForm(k){const hk=ymd(today);if(k<hk)return"";
+  const cov=AJ.filter(x=>k>=x.a&&k<x.b).map(x=>`<li><span>${adjLine(x)}</span></li>`).join("");
+  return `<h3 style="margin:18px 0 6px;font-size:17px">Ajustar días</h3>${cov?`<ul class="list">${cov}</ul>`:""}
+  <p class="muted" style="margin:6px 0">Vale para la web al instante. Airbnb solo recibe los bloqueos (puede tardar horas): para evitar una doble reserva, bloqueá también en Airbnb. Los precios de Airbnb se cambian en Airbnb.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+  <label>Desde<br><input type="date" id="adA" value="${k}" min="${hk}"></label>
+  <label>Hasta (inclusive)<br><input type="date" id="adB" value="${k}" min="${hk}"></label>
+  <label>Acción<br><select id="adT"><option value="bloqueo">Bloquear</option><option value="precio">Precio web (US$ por noche)</option><option value="minima">Estadía mínima (noches)</option></select></label>
+  <label id="adVl" hidden>Valor<br><input type="number" id="adV" min="1" step="1" style="width:90px"></label>
+  <label>Nota<br><input type="text" id="adN" maxlength="60" placeholder="ej. uso propio"></label>
+  <button type="button" id="adG">Guardar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p>`}
+function bindAdj(){const g=$("adG");if(!g)return;const t=$("adT");
+  t.onchange=()=>{$("adVl").hidden=t.value==="bloqueo"};
+  g.onclick=async()=>{const tp=t.value,a=$("adA").value,b2=$("adB").value,v=$("adV").value.trim(),n=$("adN").value.trim(),m=$("adM");
+    if(!okd(a)||!okd(b2)||b2<a){m.textContent="Revisá las fechas.";return}
+    if(a<ymd(today)){m.textContent="No se pueden cambiar días pasados.";return}
+    if(tp!=="bloqueo"&&!(+v>0)){m.textContent="Poné el valor (un número mayor a 0).";return}
+    g.disabled=true;m.textContent="Guardando…";
+    try{const cur=await get("'Ajustes calendario'!A1:F500");let i=1;while(i<cur.length&&cur[i]&&cur[i][0])i++;const row=i+1;
+      await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+row+":F"+row,values:[[tp,"'"+a,"'"+nextD(b2),tp==="bloqueo"?"":String(Math.round(+v)),n,"'"+ymd(new Date())]]});
+      await loadAdj();selD=a;drawCal();m.textContent="Guardado. La web lo muestra al instante."}
+    catch(e){g.disabled=false;m.textContent="No se pudo guardar: "+((e&&e.message)||e)}}}
 // impresión y PDF
 const PVIEWS={resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",calendario:"Calendario",temporada:"Reporte de temporadas"};
 let curV="hoy";
