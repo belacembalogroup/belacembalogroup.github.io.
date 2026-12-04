@@ -80,6 +80,7 @@ function doGet(e) {
   if (p.tipo === 'reserva') return verReserva(p);
   if (p.tipo === 'ics') return calendarioDirectas_();
   if (p.tipo === 'directas') return directasJson_();
+  if (p.tipo === 'ajustes') return ajustesJson_();
   if (p.tipo !== 'resenas') return ContentService.createTextOutput('ok');
   const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
   const filas = hoja.getLastRow() > 1 ? hoja.getRange(2, 1, hoja.getLastRow() - 1, 10).getValues() : [];
@@ -92,6 +93,33 @@ function doGet(e) {
     i: String(f[6])
   })).reverse();
   return ContentService.createTextOutput(JSON.stringify(lista)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---- Ajustes del calendario hechos desde el panel -----------------------
+// Pestaña "Ajustes calendario" de la base de clientes: Tipo (bloqueo | precio | minima), Desde, Hasta (exclusivo), Valor, Nota, Creado.
+// bloqueo: noches cerradas (salen en el .ics y en ?tipo=directas); precio: precio de referencia por noche para la web;
+// minima: estadía mínima (noches) para las llegadas de ese rango.
+function ajustesCal_() {
+  const out = { bloqueos: [], precios: [], minimas: [] };
+  try {
+    const sh = SpreadsheetApp.openById(HOJA_BASE_CLIENTES).getSheetByName('Ajustes calendario');
+    if (!sh || sh.getLastRow() < 2) return out;
+    const dia = x => x instanceof Date ? Utilities.formatDate(x, 'America/Montevideo', 'yyyy-MM-dd') : String(x).trim();
+    sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r, i) {
+      const t = String(r[0]).trim().toLowerCase(), a = dia(r[1]), b = dia(r[2]), v = Number(r[3]);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b) || b <= a) return;
+      if (t === 'bloqueo') out.bloqueos.push([a, b, i + 2]);
+      else if (t === 'precio' && v > 0) out.precios.push([a, b, v]);
+      else if (t === 'minima' && v > 0) out.minimas.push([a, b, v]);
+    });
+  } catch (e) {}
+  return out;
+}
+
+// La web pide precios y estadías mínimas puestos en el panel: .../exec?tipo=ajustes -> {"precios":[[desde,hasta,US$]],"minimas":[[desde,hasta,noches]]}
+function ajustesJson_() {
+  const a = ajustesCal_();
+  return ContentService.createTextOutput(JSON.stringify({ precios: a.precios, minimas: a.minimas })).setMimeType(ContentService.MimeType.JSON);
 }
 
 // ---- Calendario de reservas directas (.ics) -----------------------------
@@ -110,6 +138,11 @@ function calendarioDirectas_() {
     const a = dia(r[1]), b = dia(r[2]);
     if (!/^\d{8}$/.test(a) || !/^\d{8}$/.test(b) || b <= a) return;
     L.push('BEGIN:VEVENT', 'UID:' + String(r[0]).trim() + '@belacembalogroup.com', 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + a, 'DTEND;VALUE=DATE:' + b, 'SUMMARY:Reservado', 'END:VEVENT');
+  });
+  ajustesCal_().bloqueos.forEach(function (r) {
+    const a = r[0].replace(/-/g, ''), b = r[1].replace(/-/g, '');
+    L.push('BEGIN:VEVENT', 'UID:ajuste-' + a + '-' + b + '@belacembalogroup.com', 'DTSTAMP:' + stamp,
       'DTSTART;VALUE=DATE:' + a, 'DTEND;VALUE=DATE:' + b, 'SUMMARY:Reservado', 'END:VEVENT');
   });
   L.push('END:VCALENDAR');
@@ -132,6 +165,7 @@ function directasJson_() {
     const a = dia(r[1]), b = dia(r[2]);
     if (/^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b) && b > a) out.push([a, b]);
   });
+  ajustesCal_().bloqueos.forEach(function (r) { out.push([r[0], r[1]]); });
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
