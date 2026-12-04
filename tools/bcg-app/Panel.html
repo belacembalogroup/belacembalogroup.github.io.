@@ -232,7 +232,7 @@ main{position:relative}
 
   <section id="v-contratos" hidden>
     <p class="muted">Envíos de Zoho Sign (contratos y guías). Los contratos nuevos se siguen generando con la palabra clave en la charla del contrato.</p>
-    <div class="tbl"><table><thead><tr><th>Documento</th><th>Huésped</th><th>Creado</th><th>Estado</th></tr></thead><tbody id="zbody"><tr><td colspan="4" class="muted">Cargando…</td></tr></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Documento</th><th>Huésped</th><th>Creado</th><th>Estado</th><th>Contrato</th></tr></thead><tbody id="zbody"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
   </section>
 </main>
 </div>
@@ -749,8 +749,12 @@ async function loadZoho(){if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" cla
     let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){}}const list=(p&&p.data&&p.data.requests)||(p&&p.requests)||[];ZO=list;
     const lab={completed:["Firmado","p-ok"],inprogress:["Esperando firma","p-info"],draft:["Borrador","p-off"],recalled:["Retirado","p-off"],declined:["Rechazado","p-warn"],expired:["Vencido","p-warn"]};
     $("zbody").innerHTML=list.map(q=>{const L=lab[q.request_status]||[q.request_status||"–","p-off"];const who=(q.actions||[]).map(a=>a.recipient_name).filter(Boolean)[0]||"–";
-      return `<tr><td><b>${esc(q.request_name)}</b></td><td>${esc(who)}</td><td>${esc(q.created_time?new Date(q.created_time).toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}):"–")}</td><td><span class="pill ${L[1]}">${esc(L[0])}</span></td></tr>`}).join("")||'<tr><td colspan="4" class="muted">No hay envíos en Zoho Sign.</td></tr>';
-  }catch(err){$("zbody").innerHTML=`<tr><td colspan="4" class="muted">${esc(why(err))}</td></tr>`}}
+      return `<tr><td><b>${esc(q.request_name)}</b></td><td>${esc(who)}</td><td>${esc(q.created_time?new Date(q.created_time).toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}):"–")}</td><td><span class="pill ${L[1]}">${esc(L[0])}</span></td><td>${(()=>{const m=/CBC-\d{4}-[A-Z0-9]{4}/.exec(q.request_name||"");return m&&q.request_status==="completed"&&!/^Gu[ií]a/i.test(q.request_name)?`<button type="button" class="btn" data-vc="${m[0]}">Ver firmado</button>`:'<span class="muted">Aún sin firmar</span>'})()}</td></tr>`}).join("")||'<tr><td colspan="5" class="muted">No hay envíos en Zoho Sign.</td></tr>';
+  }catch(err){$("zbody").innerHTML=`<tr><td colspan="5" class="muted">${esc(why(err))}</td></tr>`}}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-vc]");if(!b)return;const w=window.open("","_blank");const t=b.textContent;b.disabled=true;b.textContent="Abriendo…";
+  try{const r=await mcp.callTool("BCG","verContrato",{codigo:b.dataset.vc});const p=pj(r.payload)||{};
+    if(p.ok&&p.url){if(w)w.location=p.url;else b.outerHTML=`<a href="${p.url}" target="_blank" rel="noopener">Abrir</a>`}else{if(w)w.close();alert(p.error||"No se pudo abrir el contrato.")}
+  }catch(err){if(w)w.close();alert(why(err))}b.disabled=false;b.textContent=t});
 async function loadRev(fresh){const box=$("rvlist");if(!mcp){box.innerHTML='<p class="muted">Abrí este panel desde claude.ai.</p>';return}
   try{if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
     const v=await get("'Hoja 1'!A1:K400",RESENAS);const rows=v.slice(1).map((r,i)=>({row:i+2,f:r[0]||"",cod:r[1]||"",n:r[2]||"",p:r[3]||"",s:+r[4]||0,t:r[5]||"",show:/^s/i.test(r[7]||""),m:r[8]||"",st:r[9]||"Pendiente"})).filter(r=>r.cod);

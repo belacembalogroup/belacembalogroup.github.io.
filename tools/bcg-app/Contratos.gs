@@ -1303,3 +1303,15 @@ function pruebaReservaConfirmadaReal() {
 function pruebaPagoCompleto() {
   Logger.log(JSON.stringify(pagoCompleto({ codigo: 'CBC-2026-533C' }), null, 2));
 }
+
+
+// Enlace al contrato firmado guardado en la carpeta del huesped (Drive). Solo lee; no cambia nada.
+function verContrato(a) {
+  var cod = String((a && a.codigo) || '').trim();
+  if (!/^CBC-\d{4}-[A-Z0-9]{4}$/.test(cod)) return { ok: false, error: 'Codigo de reserva no valido.' };
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var it = carpeta.getFilesByName('Contrato firmado ' + cod + '.pdf');
+  if (!it.hasNext()) return { ok: false, error: 'Todavia no hay contrato firmado guardado para ' + cod + '.' };
+  return { ok: true, url: it.next().getUrl() };
+}
