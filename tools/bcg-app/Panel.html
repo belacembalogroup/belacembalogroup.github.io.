@@ -1017,9 +1017,7 @@ function rangoDias(a,b){if(a>b){const t=a;a=b;b=t}const o=[];for(let d=pd(a);ymd
 function clickDia(k,ev){selD=k;ev=ev||{};
   if(ev.metaKey||ev.ctrlKey){if(SEL.has(k)&&SEL.size>1)SEL.delete(k);else SEL.add(k);ANC=k;SELW=false}
   else if(ev.shiftKey&&ANC){SEL=new Set(rangoDias(ANC,k));SELW=false}
-  else if(SELW&&ANC&&k!==ANC){SEL=new Set(rangoDias(ANC,k));SELW=false}
-  else if(SELW&&k===ANC){SELW=false}
-  else{SEL=new Set([k]);ANC=k;SELW=true}}
+  else{SEL=new Set([k]);ANC=k;SELW=false}}
 function grupos(){const hk=ymd(today),ds=[...SEL].filter(x=>x>=hk).sort(),g=[];ds.forEach(x=>{const l=g[g.length-1];if(l&&nextD(l[1])===x)l[1]=x;else g.push([x,x])});return g}
 function selTxt(){const g=grupos(),n=g.reduce((s,r)=>s+rangoDias(r[0],r[1]).length,0),f=x=>pd(x).toLocaleDateString("es-UY",{day:"numeric",month:"short"});
   if(!g.length)return"Elegí un día";if(g.length>1)return"<b>"+n+" días sueltos</b> en "+g.length+" grupos";
@@ -1049,7 +1047,7 @@ function adjForm(k){const hk=ymd(today);if(k<hk)return"";
   <input type="hidden" id="adT" value="bloqueo">
   <div class="ajsum"><span id="adSum">${selTxt()}</span><button type="button" class="lnk" id="adMb">Cambiar</button></div>
   <div class="ajr" id="adMan" hidden style="margin-top:10px"><label>Desde<input type="date" id="adA" value="${k}" min="${hk}"></label><span class="arr">→</span><label>Hasta (inclusive)<input type="date" id="adB" value="${k}" min="${hk}"></label></div>
-  <p class="muted" style="margin:8px 0 0;font-size:12.5px">Tocá un día para empezar y otro para terminar. Shift: extiende. Cmd/Ctrl: suma días sueltos.</p>
+  <p class="muted" style="margin:8px 0 0;font-size:12.5px">Shift: rango · Cmd/Ctrl: días sueltos</p>
   <div class="ajv solo" id="adVw"><label id="adVl" hidden><span id="adVt">US$ por noche</span><input type="number" id="adV" min="1" step="1"></label><label>Nota (opcional)<input type="text" id="adN" maxlength="60" placeholder="ej. uso propio"></label></div>
   <div class="ajt">Vale para la web al instante. Airbnb solo recibe los bloqueos (puede tardar horas): bloqueá también en Airbnb. Los precios de Airbnb se cambian en Airbnb.</div>
   <div class="aja"><button type="button" id="adC" class="ajb g">Cancelar</button><button type="button" id="adG" class="ajb p">Guardar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p></div>`}
