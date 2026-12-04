@@ -403,7 +403,7 @@ function carpetaDe_(cod) {
   return it.hasNext() ? it.next() : null;
 }
 
-// Pais de origen a partir de la nacionalidad que el huesped escribe en el contrato (ES/EN/PT, libre).
+// Pais de origen a partir del pais de residencia (o, en contratos v8 antiguos, la nacionalidad) que el huesped escribe en el contrato (ES/EN/PT, libre).
 // Si no la reconoce, devuelve el texto tal cual lo escribio (con la primera letra en mayuscula).
 var PAISES_NAC = [
   ['Uruguay', 'uruguay uruguayo uruguaya uruguayan uruguaio uruguaia oriental'],
@@ -457,9 +457,10 @@ function guardarCliente_(d, cod) {
     var m = /^CBC-(\d+)$/.exec(String(v[i][0])); if (m) max = Math.max(max, Number(m[1]));
     if (email && String(v[i][3]).toLowerCase() === email) fila = i + 1;
   }
-  var pais = paisDeNacionalidad_(d.nacionalidad), fuentePais = 'Contrato firmado ' + cod + ' (nacionalidad declarada)', estadoPais = 'Declarado por el huésped en el contrato';
+  var pais = paisDeNacionalidad_(d.paisResidencia || d.nacionalidad), fuentePais = 'Contrato firmado ' + cod + (d.paisResidencia ? ' (país de residencia declarado)' : ' (nacionalidad declarada)'), estadoPais = 'Declarado por el huésped en el contrato';
   if (fila > 0) {
-    sh.getRange(fila, 12, 1, 2).setValues([[d.nacionalidad || '', d.domicilio || '']]);
+    if (d.nacionalidad) sh.getRange(fila, 12).setValue(d.nacionalidad);
+    sh.getRange(fila, 13).setValue(d.domicilio || '');
     if (pais) sh.getRange(fila, 5).setValue(pais), sh.getRange(fila, 9, 1, 2).setValues([[fuentePais, estadoPais]]);
     return 'actualizado';
   }
@@ -481,7 +482,8 @@ function contratoFirmado(a) {
   var acts = (fd.document_form_data && fd.document_form_data.actions) || [], datos = {};
   acts.forEach(function (ac) { (ac.fields || []).forEach(function (f) {
     if (f.field_label === 'Documento') datos.documento = f.field_value;
-    if (f.field_label === 'Nacionalidad') datos.nacionalidad = f.field_value;
+    if (f.field_label === 'País de residencia') datos.paisResidencia = f.field_value;
+    if (f.field_label === 'Nacionalidad') datos.nacionalidad = f.field_value;   // contratos v8 (anteriores al cambio a pais de residencia)
     if (f.field_label === 'Domicilio') datos.domicilio = f.field_value;
   }); });
   var out = { ok: true, firmado: true, modo: prueba ? 'PRUEBA' : 'REAL', firmantes: firmantes, datos: datos, guardado: false };
@@ -510,7 +512,7 @@ function contratoFirmado(a) {
     var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString());
     j.etapas = j.etapas || {}; j.etapas.contrato = { estado: 'hecho', fecha: hoy };
     j.huesped = datos; f.setContent(JSON.stringify(j, null, 2));
-    cli = guardarCliente_({ nombre: j.nombre, email: j.email, telefono: j.telefono, nacionalidad: datos.nacionalidad, domicilio: datos.domicilio }, cod);
+    cli = guardarCliente_({ nombre: j.nombre, email: j.email, telefono: j.telefono, paisResidencia: datos.paisResidencia, nacionalidad: datos.nacionalidad, domicilio: datos.domicilio }, cod);
   }
   out.guardado = true; out.cliente = cli;
   return out;
@@ -862,8 +864,8 @@ var TEXTO_CONTRATO = {
    "Fecha de firma",
    "Nombre completo",
    "Documento (tipo y n.º)",
-   "Nacionalidad",
    "Domicilio",
+   "País de residencia",
    "Email",
    "Teléfono",
    "Check-in (desde las 16:00 h)",
@@ -973,8 +975,8 @@ var TEXTO_CONTRATO = {
    "Signing date",
    "Full name",
    "ID document (type and no.)",
-   "Nationality",
    "Home address",
+   "Country of residence",
    "Email",
    "Phone",
    "Check-in (from 4:00 p.m.)",
@@ -1084,8 +1086,8 @@ var TEXTO_CONTRATO = {
    "Data de assinatura",
    "Nome completo",
    "Documento (tipo e n.º)",
-   "Nacionalidade",
    "Endereço residencial",
+   "País de residência",
    "E-mail",
    "Telefone",
    "Check-in (a partir das 16h)",

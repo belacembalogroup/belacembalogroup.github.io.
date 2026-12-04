@@ -414,7 +414,7 @@ function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
     const fx=(p.firmantes||[]).map(f=>esc(f.nombre)+": "+esc(f.estado==="SIGNED"?"firmó":f.estado==="VIEWED"?"lo abrió, falta firmar":f.estado==="UNOPENED"?"no lo abrió":f.estado==="NOACTION"?"espera su turno":f.estado)).join("<br>");
     if(!p.firmado){$("fi-msg").innerHTML="Todavía no está firmado por las dos partes (estado: "+esc(p.estado)+").<br>"+fx;return}
     const dt=p.datos||{};
-    $("fi-msg").innerHTML="Firmado por las dos partes.<br>"+fx+"<br><br><b>Datos del huésped:</b><br>Documento: "+esc(dt.documento||"–")+"<br>Nacionalidad: "+esc(dt.nacionalidad||"–")+"<br>Domicilio: "+esc(dt.domicilio||"–");
+    $("fi-msg").innerHTML="Firmado por las dos partes.<br>"+fx+"<br><br><b>Datos del huésped:</b><br>Documento: "+esc(dt.documento||"–")+"<br>Domicilio: "+esc(dt.domicilio||"–")+"<br>País de residencia: "+esc(dt.paisResidencia||dt.nacionalidad||"–");
     if(p.modo!=="REAL"){$("fi-msg").innerHTML+="<br><br><b>Archivos que se guardarían:</b><br>"+esc((p.archivos||[]).join(", "))+"<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
     $("fi-msg").innerHTML+="<br><br>Guardado en Drive: "+esc((p.archivos||[]).join(", "))+(p.cliente?"<br>Cliente "+esc(p.cliente):"");
     await solSet(s.row,SCOL[2],"'"+ymdS(new Date()))}).catch(err=>{$("fi-msg").textContent=why(err)})}
