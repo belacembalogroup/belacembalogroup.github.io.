@@ -997,19 +997,22 @@ function drawDia(k){const o=occ(k),p=pxv(k),f=s=>fd(pd(s)),box=$("cdia");let h=`
   else h+='<p class="muted" style="margin:0">Libre. Sin precio cargado para esta fecha.</p>';
   try{h+=adjForm(k)}catch(e){errBanner(e)}
   box.innerHTML=h;try{bindAdj()}catch(e){errBanner(e)}}
-const AJN={bloqueo:"Bloqueado",precio:"Precio web",minima:"Estadía mínima"};
+const AJN={bloqueo:"Bloqueado",desbloqueo:"Desbloqueado",precio:"Precio web",minima:"Estadía mínima"};
+const CLOSED0=CLOSED.map(r=>r.slice());
+function restar(rs,cuts){const cut=new Set();cuts.forEach(c=>{for(let d=pd(c[0]);ymd(d)<c[1];d.setDate(d.getDate()+1))cut.add(ymd(d))});const out=[];rs.forEach(r=>{let ini=null;for(let d=pd(r[0]);ymd(d)<=r[1];d.setDate(d.getDate()+1)){const k=ymd(d),fin=k>=r[1]||cut.has(k);if(fin){if(ini){out.push([ini,k]);ini=null}}else if(!ini)ini=k}});return out}
 const okd=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"");
 function ymdAdd(s,n){const d=pd(s);return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))}
 const nextD=s=>ymdAdd(s,1);
-async function loadAdj(){const v=await get("'Ajustes calendario'!A1:F500");AJ=[];MNO={};PXO={};MANBLK=[];
+async function loadAdj(){const v=await get("'Ajustes calendario'!A1:F500");AJ=[];MNO={};PXO={};MANBLK=[];let ABR=[];
   v.forEach((r,i)=>{if(i===0||!r||!r[0])return;const t=String(r[0]).trim().toLowerCase(),a=r[1],b=r[2],n=+r[3];if(!okd(a)||!okd(b)||!(b>a))return;
     AJ.push({row:i+1,t,a,b,v:r[3]||"",n:r[4]||""});
-    if(t==="bloqueo")MANBLK.push([a,b]);
+    if(t==="bloqueo")MANBLK.push([a,b]);else if(t==="desbloqueo")ABR.push([a,b]);
     else if((t==="precio"||t==="minima")&&n>0){for(let d=pd(a);ymd(d)<b;d.setDate(d.getDate()+1)){if(t==="precio")PXO[ymd(d)]=n;else MNO[ymd(d)]=n}}});
+  MANBLK=restar(MANBLK,ABR);CLOSED.length=0;restar(CLOSED0,ABR).forEach(r=>CLOSED.push(r));
   try{drawAdjList()}catch(e){errBanner(e)}}
 function adjLine(x){return esc(AJN[x.t]||x.t)+" · "+esc(fd(pd(x.a)))+" → "+esc(fd(pd(ymdAdd(x.b,-1))))+(x.v?" · "+(x.t==="precio"?"US$ ":"")+esc(String(x.v))+(x.t==="minima"?" noches":""):"")+(x.n?" · "+esc(x.n):"")}
 function drawAdjList(){const box=$("cadj");if(!box)return;const hk=ymd(today),L=AJ.filter(x=>x.b>hk);
-  box.innerHTML='<h2 style="font-size:20px;margin-bottom:6px">Cambios manuales del calendario</h2>'+(L.length?'<ul class="list">'+L.map(x=>`<li><span>${adjLine(x)}</span><span><button type="button" class="adq" data-row="${x.row}">Quitar</button></span></li>`).join("")+"</ul>":'<p class="muted" style="margin:0">Todavía no hay cambios. Tocá un día del calendario para bloquear días, poner un precio de la web o una estadía mínima.</p>')+'<p class="muted" id="adqm" style="margin:8px 0 0"></p>';
+  box.innerHTML='<h2 style="font-size:20px;margin-bottom:6px">Cambios manuales del calendario</h2>'+(L.length?'<ul class="list">'+L.map(x=>`<li><span>${adjLine(x)}</span><span><button type="button" class="adq" data-row="${x.row}">Quitar</button></span></li>`).join("")+"</ul>":'<p class="muted" style="margin:0">Todavía no hay cambios. Tocá un día del calendario para bloquear o desbloquear días, poner un precio de la web o una estadía mínima.</p>')+'<p class="muted" id="adqm" style="margin:8px 0 0"></p>';
   box.querySelectorAll("button.adq").forEach(b=>b.onclick=async()=>{b.disabled=true;$("adqm").textContent="Quitando…";
     try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+b.dataset.row+":F"+b.dataset.row,values:[["","","","","",""]]});await loadAdj();drawCal()}catch(e){b.disabled=false;$("adqm").textContent="No se pudo quitar: "+((e&&e.message)||e)}})}
 function adjForm(k){const hk=ymd(today);if(k<hk)return"";
@@ -1019,19 +1022,20 @@ function adjForm(k){const hk=ymd(today);if(k<hk)return"";
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
   <label>Desde<br><input type="date" id="adA" value="${k}" min="${hk}"></label>
   <label>Hasta (inclusive)<br><input type="date" id="adB" value="${k}" min="${hk}"></label>
-  <label>Acción<br><select id="adT"><option value="bloqueo">Bloquear</option><option value="precio">Precio web (US$ por noche)</option><option value="minima">Estadía mínima (noches)</option></select></label>
+  <label>Acción<br><select id="adT"><option value="bloqueo">Bloquear</option><option value="desbloqueo">Desbloquear (días cerrados a mano)</option><option value="precio">Precio web (US$ por noche)</option><option value="minima">Estadía mínima (noches)</option></select></label>
   <label id="adVl" hidden>Valor<br><input type="number" id="adV" min="1" step="1" style="width:90px"></label>
   <label>Nota<br><input type="text" id="adN" maxlength="60" placeholder="ej. uso propio"></label>
-  <button type="button" id="adG">Guardar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p>`}
+  <button type="button" id="adG">Guardar</button><button type="button" id="adC" class="adq">Cancelar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p>`}
 function bindAdj(){const g=$("adG");if(!g)return;const t=$("adT");
-  t.onchange=()=>{$("adVl").hidden=t.value==="bloqueo"};
+  t.onchange=()=>{$("adVl").hidden=t.value==="bloqueo"||t.value==="desbloqueo"};
+  $("adC").onclick=()=>{selD=null;$("cdia").innerHTML='<p class="muted" style="margin:0">Tocá un día para ver el detalle.</p>';drawCal()};
   g.onclick=async()=>{const tp=t.value,a=$("adA").value,b2=$("adB").value,v=$("adV").value.trim(),n=$("adN").value.trim(),m=$("adM");
     if(!okd(a)||!okd(b2)||b2<a){m.textContent="Revisá las fechas.";return}
     if(a<ymd(today)){m.textContent="No se pueden cambiar días pasados.";return}
-    if(tp!=="bloqueo"&&!(+v>0)){m.textContent="Poné el valor (un número mayor a 0).";return}
+    if(tp!=="bloqueo"&&tp!=="desbloqueo"&&!(+v>0)){m.textContent="Poné el valor (un número mayor a 0).";return}
     g.disabled=true;m.textContent="Guardando…";
     try{const cur=await get("'Ajustes calendario'!A1:F500");let i=1;while(i<cur.length&&cur[i]&&cur[i][0])i++;const row=i+1;
-      await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+row+":F"+row,values:[[tp,"'"+a,"'"+nextD(b2),tp==="bloqueo"?"":String(Math.round(+v)),n,"'"+ymd(new Date())]]});
+      await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+row+":F"+row,values:[[tp,"'"+a,"'"+nextD(b2),(tp==="bloqueo"||tp==="desbloqueo")?"":String(Math.round(+v)),n,"'"+ymd(new Date())]]});
       await loadAdj();selD=a;drawCal();m.textContent="Guardado. La web lo muestra al instante."}
     catch(e){g.disabled=false;m.textContent="No se pudo guardar: "+((e&&e.message)||e)}}}
 // impresión y PDF
