@@ -15,6 +15,7 @@ h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;margin:0;li
 aside{flex:1 1 220px;max-width:100%;background:#081014;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:20px}
 aside img{display:block;width:188px;height:auto;margin:0 auto}
 aside .prop{font-size:12px;color:rgba(255,255,255,.6);font-weight:600}
+aside .prop select{display:block;width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font:500 14px "Manrope",sans-serif;cursor:pointer}aside .prop select option{color:#0f1d24}
 aside .prop span{display:block;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:500;font-size:14px}
 aside .soc{display:flex;justify-content:center;gap:12px;margin-top:6px}aside .soc a{display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:16px;border:1px solid rgba(255,255,255,.2);color:#fff}aside .soc a:hover,aside .soc a:focus-visible{background:rgba(255,255,255,.12)}aside .soc svg{width:34px;height:34px;display:block}@media(max-width:640px){aside .soc{display:none}}
 @media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:130px}aside .prop{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
@@ -1165,15 +1166,23 @@ async function doPDF(){const v=curV,title=PVIEWS[v];try{const blob=makePDF(title
 $("bpdf").addEventListener("click",doPDF);
 setActs("calendario");
 $("reload").addEventListener("click",()=>{ZO=null;calInit=false;loadAll(true);if(!$("v-contratos").hidden)loadZoho();if(!$("v-resenas").hidden)loadRev(true);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)syncMail()});
-/* Modulo privado opcional: si el proyecto de Apps Script tiene la funcion privModulo, aparece una pestana extra. */
-async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})).payload;if(typeof r==="string")r=JSON.parse(r);if(!r||!r.html)return;
+/* Propiedades extra opcionales: si el proyecto de Apps Script define privModulo, el selector de propiedad suma otra opcion. */
+let PRIVON=false;
+async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})).payload;if(typeof r==="string")r=JSON.parse(r);if(!r||!r.vistas)return;
   const st=document.createElement("style");st.textContent=r.css||"";document.head.appendChild(st);
-  const sec=document.createElement("section");sec.id="v-priv";sec.hidden=true;sec.innerHTML=r.html;document.querySelector("main").appendChild(sec);
-  TITLES.priv=r.nombre||"";
-  const b=document.createElement("button");b.type="button";b.dataset.v="priv";b.textContent=r.nombre||"";document.querySelector("nav").appendChild(b);
-  b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-    Object.keys(TITLES).forEach(k=>{const e=$("v-"+k);if(e)e.hidden=k!=="priv"});$("vt").textContent=TITLES.priv;setActs("priv")});
-  if(r.js)new Function("root",r.js)(sec)}catch(e){errBanner(e)}}
+  const cont=document.createElement("div");cont.id="vp";
+  Object.keys(r.vistas).forEach(k=>{const s=document.createElement("section");s.id="vp-"+k;s.hidden=true;s.innerHTML=r.vistas[k];cont.appendChild(s)});
+  document.querySelector("main").appendChild(cont);
+  const span=document.querySelector("aside .prop span");if(!span)return;
+  const sel=document.createElement("select");sel.id="propsel";sel.setAttribute("aria-label","Propiedad");
+  const o1=document.createElement("option");o1.value="";o1.textContent=span.textContent;const o2=document.createElement("option");o2.value="x";o2.textContent=r.nombre||"";sel.appendChild(o1);sel.appendChild(o2);
+  span.replaceWith(sel);
+  const aplicar=()=>{const b=document.querySelector("nav button[aria-current=page]"),v=b?b.dataset.v:"hoy";
+    if(PRIVON)Object.keys(TITLES).forEach(k=>{const e=$("v-"+k);if(e)e.hidden=true});
+    document.querySelectorAll("#vp > section").forEach(s=>{s.hidden=!PRIVON||s.id!=="vp-"+v})};
+  document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",aplicar));
+  sel.onchange=()=>{PRIVON=sel.value==="x";document.body.classList.toggle("privon",PRIVON);const b=document.querySelector("nav button[aria-current=page]")||document.querySelector("nav button");b.click()};
+  if(r.js)new Function("root",r.js)(cont)}catch(e){errBanner(e)}}
 (window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp)cargarPriv();await loadAll(false);initCal()});
 }
 </script>
