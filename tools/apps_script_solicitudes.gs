@@ -222,6 +222,7 @@ function sincronizarCalendario() {
   const hoja = SpreadsheetApp.openById(HOJA_CALENDARIO).getSheets()[0];
   hoja.clearContents();
   hoja.getRange(1, 1, filas.length, 3).setNumberFormat('@').setValues(filas);
+  hoja.getRange('E1').setNumberFormat('@').setValue(new Date().toISOString());   // latido para el vigia del proyecto BCG App
 }
 
 function instalarSync() {
