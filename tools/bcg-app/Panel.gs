@@ -35,6 +35,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'estadoSync') out = estadoSync_();
   else if (server === 'BCG' && tool === 'subirDocumento') out = subirDocumento(a);
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
+  else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
 }
