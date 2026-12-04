@@ -31,6 +31,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'checkinCompleto') out = checkinCompleto(a);
   else if (server === 'BCG' && tool === 'checkoutCompleto') out = checkoutCompleto(a);
   else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
+  else if (server === 'BCG' && tool === 'verContrato') out = verContrato(a);
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
