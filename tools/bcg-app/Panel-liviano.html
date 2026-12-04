@@ -335,6 +335,7 @@ async function loadAll(fresh){
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:B500")}catch(_){VISTOS=null}
     try{DOCS=await get("Documentos!A1:G300")}catch(_){DOCS=[]}
+    try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
     try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
     try{await autoTareas()}catch(_){}
     try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
@@ -673,6 +674,8 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
     dr.filter(x=>/^revis/i.test(x[3]||"")).forEach(x=>at.push(atnItem("doc-rev|"+(x[5]||x[1]),`<div class="alert a-warn"><b>Documento para revisar</b> · ${esc(x[1])}${x[4]?" · "+esc(x[4]):""} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`)));
     const vj=dr.filter(x=>/^pend/i.test(x[3]||"")&&(Date.now()-new Date(String(x[0]).replace(" ","T")).getTime())>864e5);
     if(vj.length)at.push(atnItem("doc-viejo|"+vj.map(x=>x[5]||x[1]).join(","),`<div class="alert a-bad"><b>Documentos sin procesar</b> · ${vj.length} archivo${vj.length>1?"s":""} con más de 24 horas pendiente${vj.length>1?"s":""} · la tarea automática puede no estar corriendo · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`))}catch(e){errBanner(e)}
+  try{const pp=(PRECN||[]).slice(1).filter(x=>x[0]&&/^por/i.test(x[3]||""));
+    if(pp.length){const ds=pp.map(x=>String(x[0])).sort();at.push(atnItem("precios|"+pp.length+"|"+ds[0]+"|"+ds[ds.length-1],`<div class="alert a-info"><b>Precios de Airbnb para aplicar</b> · ${pp.length} día${pp.length>1?"s":""} (${esc(ds[0])} a ${esc(ds[ds.length-1])}) cargados desde capturas, sin publicar en la web · pedile a Claude «aplicar precios»</div>`))}}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
@@ -893,7 +896,7 @@ function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
 function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filter(s=>s.id===c.id).sort((a,b)=>b.ci-a.ci);
   $("cdet").innerHTML=`<h2>${esc(c.name)}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li><li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:14px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}${(()=>{try{return drawRec(c)}catch(e){return""}})()}`;
   try{$("cdet").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const r=recInfo(c.id);copiar(recMsg(c.name,r.n,b.dataset.rm));const t=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.textContent=t},1500)})}catch(e){errBanner(e)}}
-let DOCS=null;
+let DOCS=null;let PRECN=null;
 async function loadDocs(){try{let v=[];try{v=await get("Documentos!A1:G300")}catch(_){v=[]}DOCS=v;drawDocs()}catch(e){errBanner(e)}}
 function drawDocs(){const b=$("d-body");if(!b)return;const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend/i.test(s)?"p-info":"p-warn";
   b.innerHTML=r.map(x=>`<tr><td>${esc(x[0]||"")}</td><td>${esc(x[1]||"")}</td><td>${esc(x[2]||"–")}</td><td><span class="pill ${pc(x[3]||"")}">${esc(x[3]||"Pendiente")}</span></td><td>${esc(x[4]||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Todavía no subiste documentos.</td></tr>'}
