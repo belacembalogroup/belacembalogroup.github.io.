@@ -281,6 +281,8 @@ $("today").textContent=today.toLocaleDateString("es-UY",{weekday:"long",day:"num
 const seasonOf=d=>d.getMonth()>=10?d.getFullYear()+1:d.getFullYear();
 const SEASON=seasonOf(today);document.querySelectorAll(".sl").forEach(e=>e.textContent=SEASON);
 const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
+function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden=false;g.textContent="Error en el panel: "+((e&&e.message)||e)}}catch(_){}}
+window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
 const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
@@ -300,7 +302,7 @@ const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete 
   return rows((await mcp.callTool("Google Sheets","get_values",{spreadsheetId:id||SHEET,range})).payload)};
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
 async function prefetch(){try{
-  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q23"],[GID,"'2026'!A1:Q23"],[GID,"'2027'!A1:Q23"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A23:O23"],[GASTOS,"'"+SEASON+"'!A23:O23"],[SOLSH,"A1:Y600"]];
+  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q23"],[GID,"'2026'!A1:Q23"],[GID,"'2027'!A1:Q23"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A23:O23"],[GASTOS,"'"+SEASON+"'!A23:O23"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:B500"],[RESENAS,"'Hoja 1'!A1:K400"]];
   let r=(await mcp.callTool("Google Sheets","batch_get",{requests:q.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
   (r.results||[]).forEach((x,i)=>{PRE[q[i][0]+"|"+q[i][1]]=x})}catch(_){}}
 async function loadAll(fresh){
@@ -330,7 +332,7 @@ async function loadAll(fresh){
   try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();drawHoy();drawPend();drawRut();stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 // ---- Solicitudes ----
@@ -637,8 +639,8 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const at=[];
   cam.forEach(c=>at.push(atnItem("cobro-"+(c.late?"atrasado":"camino")+"|"+c.s.cod,`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`)));
   if(ph)at.push(atnItem("tel|"+PPEND.map(s=>s.cod).join(","),`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`));
-  if(RVW){
-    RVW.slice(1).filter(r=>r[1]&&/^pend/i.test(r[9]||"Pendiente")).forEach(r=>at.push(atnItem("resena-new|"+r[1]+"|"+(r[0]||""),`<div class="alert a-warn"><b>Reseña nueva</b> · ${esc(r[2]||"Huésped")} · ${esc(String(+r[4]||0))}★ · pendiente de publicar · <a href="#" class="h-gorev">Ir a Reseñas</a></div>`)))}
+  try{if(RVW){
+    RVW.slice(1).filter(r=>r[1]&&/^pend/i.test(r[9]||"Pendiente")).forEach(r=>at.push(atnItem("resena-new|"+r[1]+"|"+(r[0]||""),`<div class="alert a-warn"><b>Reseña nueva</b> · ${esc(r[2]||"Huésped")} · ${esc(String(+r[4]||0))}★ · pendiente de publicar · <a href="#" class="h-gorev">Ir a Reseñas</a></div>`)))}}catch(_){}
   if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
     if(mal.length){const u=mal[mal.length-1];at.push(atnItem("acc|"+String(u[0]),`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`))}}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
