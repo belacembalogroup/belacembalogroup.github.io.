@@ -737,16 +737,6 @@ function pagoCompleto(a) {
   return out;
 }
 
-// Busca el pedido de Zoho "<prefijo> <codigo> - ..." que siga vigente (no anulado, rechazado ni vencido).
-function buscarPedidoZoho_(prefijo, cod) {
-  var q = 'requests?data=' + encodeURIComponent(JSON.stringify({
-    page_context: { row_count: 20, start_index: 1, search_columns: { request_name: prefijo + ' ' + cod } } }));
-  var l = (zoho_(q).requests || []).filter(function (r) {
-    return String(r.request_name).indexOf(prefijo + ' ' + cod) === 0 && ['recalled', 'declined', 'expired'].indexOf(r.request_status) < 0;
-  });
-  return l[0] || null;
-}
-
 function leerReserva_(cod) {
   var carpeta = carpetaDe_(cod);
   if (!carpeta) return { error: 'No encontre la carpeta de ' + cod + ' en Drive.' };

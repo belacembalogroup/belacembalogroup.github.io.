@@ -143,14 +143,9 @@ function sheetSet_(a) {
   var txt = vals.map(function (f) { return f.map(function (c) { return String(c).charAt(0) === "'"; }); });
   var limpio = vals.map(function (f) { return f.map(function (c) { c = String(c); return c.charAt(0) === "'" ? c.slice(1) : c; }); });
   rg = rg.offset(0, 0, limpio.length, limpio[0].length);
-  rg.setNumberFormat('@').setValues(limpio);  // primero todo como texto...
-  // ...y los que no llevaban apostrofe vuelven al formato automatico
-  for (var r = 0; r < txt.length; r++) for (var c = 0; c < txt[r].length; c++) {
-    if (!txt[r][c]) {
-      var cel = rg.getCell(r + 1, c + 1);
-      cel.setNumberFormat('General'); cel.setValue(limpio[r][c]);
-    }
-  }
+  // formato por celda (texto literal o automatico) y valores: 2 llamadas en total
+  rg.setNumberFormats(txt.map(function (f) { return f.map(function (t) { return t ? '@' : 'General'; }); }));
+  rg.setValues(limpio);
   return { updatedCells: limpio.length * limpio[0].length };
 }
 
