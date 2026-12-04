@@ -223,6 +223,8 @@ main{position:relative}
     <div class="card" style="margin-top:16px"><h2>Precios</h2><p class="muted">Tarifa por noche calculada con el ingreso bruto de cada reserva (incluye la tarifa de limpieza) y el neto después de comisión.</p>
       <div class="grid2" style="margin-top:8px;align-items:start"><div id="t-adr"></div><div class="tbl"><table style="min-width:0"><thead><tr><th>Mes</th><th>Ocupación</th><th>Bruto/noche</th><th>Neto/noche</th></tr></thead><tbody id="t-adr-m"></tbody></table></div></div>
       <h3 style="margin:14px 0 4px;font-size:15px">Sugerencias</h3><div id="t-sug"></div></div>
+    <div class="card" style="margin-top:16px"><h2>Rentabilidad por mes y canal</h2><p class="muted">Ingreso neto del anfitrión (después de comisión y ajustes) repartido por noche en cada mes, Airbnb contra Directo, con los gastos operativos del mes y la comparación con la temporada anterior. Las obras no se incluyen.</p>
+      <div class="tbl" style="margin-top:8px"><table style="min-width:820px"><thead><tr><th>Mes</th><th>Airbnb noches</th><th>Airbnb neto</th><th>Directo noches</th><th>Directo neto</th><th>Total neto</th><th>Gastos</th><th>Resultado</th><th id="t-rent-ant">Año ant.</th><th>Variación</th></tr></thead><tbody id="t-rent"></tbody></table></div><div id="t-rent-note" class="muted" style="margin-top:8px"></div></div>
     <div class="card" style="margin-top:16px"><h2>Calendario turístico</h2><p class="muted">Fechas que mueven turistas hacia Atlántida y cuántas de sus noches ya tenés reservadas.</p>
       <div class="tbl" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>Evento</th><th>Fechas</th><th>Noches reservadas</th><th>Estado</th></tr></thead><tbody id="t-cal"></tbody></table></div><div id="t-cal-note" class="muted" style="margin-top:8px"></div></div>
   </section>
@@ -724,6 +726,21 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
   const ant=ss.filter(s=>s.bk).map(s=>Math.round((s.ci-s.bk)/864e5)).filter(d=>d>=0).sort((a,b)=>a-b),f1=x=>x.toFixed(1).replace(".",",");
   $("t-perfil").innerHTML=ss.length?`<table style="min-width:0"><tr><td>Estadía promedio / mediana</td><td><b>${f1(avg(ns))} / ${f1(med(ns))} noches</b></td></tr><tr><td>Reservas de 7 o más noches</td><td><b>${ns.filter(x=>x>=7).length} de ${ns.length}</b></td></tr>`+(ant.length?`<tr><td>Anticipación promedio / mediana</td><td><b>${f1(avg(ant))} / ${f1(med(ant))} días</b></td></tr><tr><td>Anticipación mínima / máxima</td><td><b>${ant[0]} / ${ant[ant.length-1]} días</b></td></tr>`:"")+`</table>`:"Sin reservas en esta temporada."
   drawDemanda(all);
+  try{drawRent(all)}catch(e){errBanner(e)}
+}
+function drawRent(all){
+  const vs=all.filter(tValid),can=all.filter(s=>!tValid(s)&&s.ci&&s.net),hoyI=di(today);
+  const mk=y=>{const r=[];for(let i=0;i<12;i++){const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm));let an=0,aN=0,dn=0,dN=0;vs.forEach(s=>{const k=nIn(s,a,b);if(!k||!(s.n>0))return;const v=k*(s.net||0)/s.n;if(chan(s)==="Airbnb"){an+=k;aN+=v}else{dn+=k;dN+=v}});can.forEach(s=>{if(di(s.ci)>=a&&di(s.ci)<=b)aN+=s.net});r.push({yy,mm,an,aN,dn,dN,t:aN+dN,fut:b>=hoyI})}return r};
+  const cur=mk(TSEL),prv=mk(TSEL-1),G=gSeason(TSEL),f=n=>num2(n);
+  let tA=0,tAn=0,tD=0,tDn=0,tT=0,tG=0,tP=0,tGok=0,tTok=0;
+  const rows=cur.map((o,i)=>{const p=prv[i],lab=MESN[o.mm]+" "+String(o.yy).slice(2),g=G.mon.find(x=>x.l===lab);
+    tAn+=o.an;tA+=o.aN;tDn+=o.dn;tD+=o.dN;tT+=o.t;tP+=p.t;if(g){tG+=g.d;tGok+=o.t}
+    const ant=p.t?f(p.t):"–",vr=p.t&&o.t?((o.t-p.t)/p.t*100):null;
+    return`<tr><td>${lab}${o.fut?'<div class="muted">reservado</div>':""}</td><td>${o.an||"–"}</td><td>${o.aN?f(o.aN):"–"}</td><td>${o.dn||"–"}</td><td>${o.dN?f(o.dN):"–"}</td><td><b>${o.t?f(o.t):"–"}</b></td><td>${g?f(g.d):'<span class="muted">–</span>'}</td><td>${g?(o.t-g.d<0?'<b style="color:#b3261e">'+f(o.t-g.d)+"</b>":"<b>"+f(o.t-g.d)+"</b>"):"–"}</td><td>${ant}</td><td>${vr===null?"–":(vr>=0?"+":"")+vr.toFixed(0)+"%"}</td></tr>`}).join("");
+  $("t-rent-ant").textContent="Temp. "+(TSEL-1);
+  $("t-rent").innerHTML=rows+`<tr><td><b>Total</b></td><td><b>${tAn}</b></td><td><b>${f(tA)}</b></td><td><b>${tDn}</b></td><td><b>${f(tD)}</b></td><td><b>${f(tT)}</b></td><td><b>${tG?f(tG):"–"}</b></td><td><b>${tG?f(tGok-tG):"–"}</b></td><td><b>${tP?f(tP):"–"}</b></td><td><b>${tP&&tT?((tT-tP)/tP*100>=0?"+":"")+((tT-tP)/tP*100).toFixed(0)+"%":"–"}</b></td></tr>`;
+  const pct=(x,y)=>y>0?(x/y*100).toFixed(0)+"%":"–",dd=tDn+tAn?"Directo: "+pct(tDn,tDn+tAn)+" de las noches y "+pct(tD,tT)+" del ingreso neto. ":"";
+  $("t-rent-note").textContent=dd+"El neto por mes reparte cada reserva por noche; la comisión de cancelación va al mes del check-in. Resultado = neto del mes menos gastos operativos (convertidos con el tipo de cambio del mes); el total de resultado solo suma los meses con gastos cargados. La temporada 2025 tiene datos parciales (va de enero a octubre).";
 }
 /* ===== Demanda, precios y calendario turístico ===== */
 const di=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),dI=(y,m,d)=>Math.round(Date.UTC(y,m,d)/864e5),nIn=(s,a,b)=>{const lo=Math.max(di(s.ci),a),hi=Math.min(di(s.co)-1,b);return hi>=lo?hi-lo+1:0};
