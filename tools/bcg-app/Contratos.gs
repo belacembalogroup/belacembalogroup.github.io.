@@ -253,15 +253,15 @@ function htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) {
 var EMAIL_CONFIRMADA = {
   es: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Hola NOMBRE, ¡tu reserva está confirmada!',
     parrafos: ['Recibimos tu seña y el contrato firmado. Tu casa en Atlántida ya está reservada para esas fechas.',
-      'Falta el pago final (saldo más depósito de garantía reembolsable), que se hace hasta 48 horas antes de tu llegada. Los datos de pago están en tu contrato. 48 horas antes de tu llegada te enviamos las instrucciones de check-in.'],
+      'Falta el pago final (saldo más depósito de garantía reembolsable), que se hace hasta 48 horas antes de tu llegada. Los datos de pago están en tu contrato. 24 horas antes de tu llegada te enviamos las instrucciones de check-in.'],
     sena: 'Seña recibida', final: 'Pago final (saldo + depósito)', hasta: 'hasta el' },
   en: { asunto: 'Booking confirmed - Casa Bela Cembalo', titulo: 'Hi NOMBRE, your booking is confirmed!',
     parrafos: ['We received your deposit and the signed contract. Your house in Atlántida is now reserved for those dates.',
-      'The final payment (balance plus refundable security deposit) is due up to 48 hours before your arrival. The payment details are in your contract. We will send you the check-in instructions 48 hours before you arrive.'],
+      'The final payment (balance plus refundable security deposit) is due up to 48 hours before your arrival. The payment details are in your contract. We will send you the check-in instructions 24 hours before you arrive.'],
     sena: 'Deposit received', final: 'Final payment (balance + deposit)', hasta: 'by' },
   pt: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Olá NOMBRE, sua reserva está confirmada!',
     parrafos: ['Recebemos seu sinal e o contrato assinado. Sua casa em Atlántida já está reservada para essas datas.',
-      'Falta o pagamento final (saldo mais depósito de garantia reembolsável), que deve ser feito até 48 horas antes da sua chegada. Os dados de pagamento estão no seu contrato. 48 horas antes da chegada enviamos as instruções de check-in.'],
+      'Falta o pagamento final (saldo mais depósito de garantia reembolsável), que deve ser feito até 48 horas antes da sua chegada. Os dados de pagamento estão no seu contrato. 24 horas antes da chegada enviamos as instruções de check-in.'],
     sena: 'Sinal recebido', final: 'Pagamento final (saldo + depósito)', hasta: 'até' }
 };
 
@@ -620,7 +620,7 @@ function leerReserva_(cod) {
 var PLANTILLAS_DRIVE = '1P6tnAa_NB6CjbowYU9mybmfGzFkdrMa_';
 var SOLICITUDES_SHEET = '1r5VL-lvUuQZkbX1HAj3FJl2DDYM2yYOus5ETgYzgYVo';
 var INSTR = {
-  ingreso: { pdf: 'Instrucciones check-in', clave: 'ingreso', col: 18, horas: 48, campo: 'llegada',
+  ingreso: { pdf: 'Instrucciones check-in', clave: 'ingreso', col: 18, horas: 24, campo: 'llegada',
     asunto: { es: 'Instrucciones de check-in - Casa Bela Cembalo', en: 'Check-in instructions - Casa Bela Cembalo', pt: 'Instrucoes de check-in - Casa Bela Cembalo' },
     texto: {
       es: 'Hola NOMBRE, te enviamos adjuntas las instrucciones de check-in de tu reserva CODIGO. Cualquier duda, respondé este mail. ¡Te esperamos!',
@@ -694,7 +694,7 @@ function instruccionesIngreso(a) { return enviarInstrucciones_(String(a.codigo |
 function instruccionesEgreso(a) { return enviarInstrucciones_(String(a.codigo || '').toUpperCase(), 'egreso', false); }
 
 /**
- * Disparador automatico (cada hora). Check-in: 48 h antes de la fecha de llegada; check-out: 24 h antes de la salida.
+ * Disparador automatico (cada hora). Check-in: 24 h antes de la fecha de llegada; check-out: 24 h antes de la salida.
  * Respeta el orden: check-in solo con Pago completo recibido; check-out solo con Check in completo; los "completo" solo despues de las instrucciones enviadas. No manda emails antes de las 8:00 (Montevideo).
  * Ademas marca Check in completo (16:00 del dia de llegada) y Check out completo (10:00 del dia de salida) si el paso anterior ya esta hecho.
  * En MODO_PRUEBA solo anota en el registro lo que haria.
