@@ -175,7 +175,7 @@ main{position:relative}
     </div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
-      <div class="card"><h2>Necesita tu atención</h2><div id="h-atn"><p class="muted">Cargando…</p></div></div>
+      <div class="card"><h2>Necesita tu atención</h2><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Pendientes del proyecto</h2><div id="h-pend"><p class="muted">Cargando…</p></div></div>
     <div class="card" style="margin-top:16px"><h2>Respaldos</h2><div id="h-resp"><p class="muted">Cargando…</p></div></div>
@@ -315,6 +315,7 @@ async function loadAll(fresh){
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
+    try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
@@ -326,7 +327,7 @@ async function loadAll(fresh){
   try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();drawHoy();drawPend();stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();drawHoy();drawPend();drawRut();stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 // ---- Solicitudes ----
@@ -559,6 +560,28 @@ function drawPend(){const el=$("h-pend");if(!el)return;
     try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"Pendientes!B"+row+":C"+row,values:[[on?"Sí":"",on?"'"+ymd(today):""]]});
       try{await mcp.invalidate("Google Sheets")}catch(_){}
       PEND[row-2]=[PEND[row-2][0],on?"Sí":"",on?ymd(today):""];drawPend()}
+    catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
+// ---- Rutina mensual (pestaña «Rutina mensual»: A Mes a cargar, B Tarea, C Hecho, D Fecha) ----
+// El día 5 o después se agregan las 4 tareas del mes anterior; ese mismo momento se borran las ya tachadas. Las sin marcar quedan.
+let RUT=null;
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+async function rutAuto(){if(!RUT||today.getDate()<5)return;
+  const p=new Date(today.getFullYear(),today.getMonth()-1,1),key=p.getFullYear()+"-"+String(p.getMonth()+1).padStart(2,"0"),mn=MESES[p.getMonth()];
+  if(RUT.some(r=>String(r[0]||"").replace(/^'/,"")===key))return;
+  const keep=RUT.filter(r=>r[1]&&!/^s[ií]/i.test(r[2]||"")).map(r=>[String(r[0]||"").replace(/^'/,""),r[1],"",""]);
+  const nuevo=keep.concat(["Cargar Visitas Airbnb de "+mn,"Cargar Superanfitrión de "+mn,"Cargar Gastos de "+mn,"Revisar precios de Airbnb (mandar capturas si cambiaron)"].map(t=>[key,t,"",""]));
+  const vals=nuevo.map(r=>["'"+r[0],r[1],"",""]);while(vals.length<99)vals.push(["","","",""]);
+  await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Rutina mensual'!A2:D100",values:vals});
+  try{await mcp.invalidate("Google Sheets")}catch(_){}
+  RUT=nuevo}
+function drawRut(){const el=$("h-rut");if(!el)return;if(!RUT){el.innerHTML="";return}
+  const R=RUT.map((r,i)=>({row:i+2,t:r[1]||"",ok:/^s[ií]/i.test(r[2]||""),f:String(r[3]||"").replace(/^'/,"")})).filter(x=>x.t);
+  if(!R.length){el.innerHTML="";return}
+  el.innerHTML=R.map(x=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;min-height:44px"><input type="checkbox" data-rr="${x.row}"${x.ok?" checked":""} style="width:20px;height:20px;margin-top:1px;flex:none"><span style="${x.ok?"text-decoration:line-through;color:var(--soft)":""}">${esc(x.t)}${x.ok&&x.f?` <span class="muted">· ${esc(x.f)}</span>`:""}</span></label>`).join("")+'<p class="muted" id="h-rmsg" style="margin:8px 0 0"></p>';
+  el.querySelectorAll("input[data-rr]").forEach(c=>c.onchange=async()=>{const row=+c.dataset.rr,on=c.checked,msg=$("h-rmsg");c.disabled=true;msg.textContent="Guardando…";
+    try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Rutina mensual'!C"+row+":D"+row,values:[[on?"Sí":"",on?"'"+ymd(today):""]]});
+      try{await mcp.invalidate("Google Sheets")}catch(_){}
+      RUT[row-2]=[RUT[row-2][0],RUT[row-2][1],on?"Sí":"",on?ymd(today):""];drawRut()}
     catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
 // ---- Hoy ----
 let RESP=null,ACC=null;
