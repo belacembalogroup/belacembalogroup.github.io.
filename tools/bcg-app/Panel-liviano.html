@@ -236,6 +236,7 @@ main{position:relative}
       <div class="tbl" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>Evento</th><th>Fechas</th><th>Noches reservadas</th><th>Estado</th></tr></thead><tbody id="t-cal"></tbody></table></div><div id="t-cal-note" class="muted" style="margin-top:8px"></div></div>
   </section>
   <section id="v-docs" hidden>
+    <div class="card" id="d-run" style="margin-bottom:16px"></div>
     <p class="muted">Subí facturas, recibos, planillas o reportes de Airbnb. Se guardan en Drive (carpeta «Por procesar») y quedan registrados abajo. Después se leen y se cargan; si algo no se entiende, queda como «Revisar».</p>
     <div class="card"><h2>Subir documentos</h2><input type="file" id="d-file" multiple accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.heic,.txt"><div style="margin-top:10px"><button class="btn" id="d-subir" type="button">Subir</button></div><div id="d-msg" class="muted" style="margin-top:8px"></div></div>
     <div class="card" style="margin-top:16px"><h2>Registro</h2><div class="tbl"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="d-body"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div></div>
@@ -334,7 +335,7 @@ async function loadAll(fresh){
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:B500")}catch(_){VISTOS=null}
-    try{DOCS=await get("Documentos!A1:G300")}catch(_){DOCS=[]}
+    try{DOCS=await get("Documentos!A1:J300")}catch(_){DOCS=[]}
     try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
     try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
     try{await autoTareas()}catch(_){}
@@ -897,8 +898,16 @@ function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filte
   $("cdet").innerHTML=`<h2>${esc(c.name)}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li><li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:14px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}${(()=>{try{return drawRec(c)}catch(e){return""}})()}`;
   try{$("cdet").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const r=recInfo(c.id);copiar(recMsg(c.name,r.n,b.dataset.rm));const t=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.textContent=t},1500)})}catch(e){errBanner(e)}}
 let DOCS=null;let PRECN=null;
-async function loadDocs(){try{let v=[];try{v=await get("Documentos!A1:G300")}catch(_){v=[]}DOCS=v;drawDocs()}catch(e){errBanner(e)}}
-function drawDocs(){const b=$("d-body");if(!b)return;const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend/i.test(s)?"p-info":"p-warn";
+async function loadDocs(){try{let v=[];try{v=await get("Documentos!A1:J300")}catch(_){v=[]}DOCS=v;drawDocs()}catch(e){errBanner(e)}}
+function drawRun(){try{const el=$("d-run");if(!el)return;const D=DOCS||[],pm=t=>{const m=/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(t||""));return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]+3,+m[5]):null},
+    mv=ms=>new Date(ms-108e5),dk=ms=>mv(ms).toISOString().slice(0,10),hm=ms=>mv(ms).toISOString().slice(11,16),now=Date.now(),
+    wd=ms=>{const k=dk(ms),h=dk(now);return k===h?"hoy":k===dk(now-864e5)?"ayer":k===dk(now+864e5)?"mañana":k.slice(8)+"/"+k.slice(5,7)};
+    const last=pm(D[0]&&D[0][9]),res=(D[1]&&D[1][9])||"";let nx=null;
+    for(let i=0;i<3&&nx===null;i++){const b0=Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate()+i);for(const h of [[11,17],[17,17],[23,17]]){const t=b0+h[0]*36e5+h[1]*6e4;if(t>now){nx=t;break}}}
+    const late=last!==null&&now-last>468e5;
+    el.style.borderColor=late?"var(--border-danger)":"";
+    el.innerHTML=`<h2${late?' style="color:var(--text-danger)"':""}>Tarea automática</h2><table style="width:100%"><tr><td class="muted" style="width:150px">Última corrida</td><td${late?' style="color:var(--text-danger)"':""}>${last===null?"todavía sin registro":esc(wd(last)+" "+hm(last)+(late?" · hace más de 13 horas":"")+(res?" · "+res:""))}</td></tr><tr><td class="muted">Próxima corrida</td><td>${nx===null?"–":esc(wd(nx)+" "+hm(nx))}</td></tr></table><p class="muted" style="margin:8px 0 0">Hora de Montevideo. Corre a las 8:17, 14:17 y 20:17.</p>${late?'<p style="color:var(--text-danger);margin:6px 0 0">La tarea puede no estar corriendo.</p>':""}`}catch(e){errBanner(e)}}
+function drawDocs(){const b=$("d-body");if(!b)return;drawRun();const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend|^dupl/i.test(s)?"p-info":"p-warn";
   b.innerHTML=r.map(x=>`<tr><td>${esc(x[0]||"")}</td><td>${esc(x[1]||"")}</td><td>${esc(x[2]||"–")}</td><td><span class="pill ${pc(x[3]||"")}">${esc(x[3]||"Pendiente")}</span></td><td>${esc(x[4]||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Todavía no subiste documentos.</td></tr>'}
 try{$("d-subir").onclick=async()=>{const fs=[...$("d-file").files],m=$("d-msg");if(!fs.length){m.textContent="Elegí al menos un archivo.";return}
   if(!mcp){m.textContent="Abrí el panel desde su dirección de Apps Script.";return}
