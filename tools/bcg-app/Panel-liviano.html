@@ -738,9 +738,10 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
 function drawProy(all){
   const vs=all.filter(tValid),hoyI=di(today),f=n=>num2(n);
   const mk=y=>{const r=[];for(let i=0;i<12;i++){const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm));let n=0,v=0;vs.forEach(s=>{const k=nIn(s,a,b);if(k&&s.n>0){n+=k;v+=k*(s.net||0)/s.n}});r.push({yy,mm,a,b,d:dim(yy,mm),n,v,fut:b>=hoyI})}return r};
+  const bqM=o=>{let q=0;try{const R=BLK.busy.concat(CLOSED);for(let d=Math.max(o.a,hoyI);d<=o.b;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))q++}}catch(_){}return q};
   const cur=mk(TSEL),prv=mk(TSEL-1),pn=prv.reduce((x,o)=>x+o.n,0),pv=prv.reduce((x,o)=>x+o.v,0),adnP=pn?pv/pn:0;
   let tR=0,tE=0,tO=0,tN=0,tPn=0;
-  const rows=cur.map((o,i)=>{const p=prv[i],ad=p.n&&p.v?p.v/p.n:adnP,nE=o.fut?Math.min(o.d,Math.max(o.n,Math.round(p.n*0.75))):o.n,nO=o.fut?Math.min(o.d,Math.max(o.n,p.n)):o.n,vE=o.v+(nE-o.n)*ad,vO=o.v+(nO-o.n)*ad;
+  const rows=cur.map((o,i)=>{const p=prv[i],ad=p.n&&p.v?p.v/p.n:adnP,cap=o.d-(o.fut?bqM(o):0),nE=o.fut?Math.min(cap,Math.max(o.n,Math.round(p.n*0.75))):o.n,nO=o.fut?Math.min(cap,Math.max(o.n,p.n)):o.n,vE=o.v+(nE-o.n)*ad,vO=o.v+(nO-o.n)*ad;
     tR+=o.v;tE+=vE;tO+=vO;tN+=o.n;tPn+=p.n;
     return`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}${o.fut?"":'<div class="muted">ya vivido</div>'}</td><td>${o.n} de ${o.d}</td><td>${p.n} de ${p.d}</td><td>${o.v?f(o.v):"–"}</td><td>${vE?f(vE):"–"}</td><td>${vO?f(vO):"–"}</td></tr>`}).join("");
   $("t-proy-ant").textContent="Noches temp. "+(TSEL-1);
@@ -748,15 +749,15 @@ function drawProy(all){
   const kp=(t,v,s)=>`<div class="kpi"><div class="muted">${t}</div><b>${usd(v)}</b><div class="muted">${s}</div></div>`;
   $("t-proy-k").innerHTML=`<div class="kpis" style="margin:0">`+kp("Conservador",tR,"solo lo ya reservado")+kp("Esperado",tE,tE>=15000?"supera la meta de US$ 15.000":"faltan "+usd(15000-tE)+" para la meta")+kp("Optimista",tO,"igual que la temporada anterior")+kp("Temporada "+(TSEL-1),pv,"neto de las noches reservadas")+"</div>";
   const hi=EVT.map(e=>({t:e.t,a:dI(...e.a),b:dI(...e.b)})),rp=[];
-  cur.forEach((o,i)=>{if(!o.fut)return;const ds=o.a-hoyI,ps=o.n/o.d*100,pp=prv[i].n/prv[i].d*100,evs=hi.filter(e=>e.a<=o.b&&e.b>=o.a).map(e=>e.t),
+  cur.forEach((o,i)=>{if(!o.fut)return;const ds=o.a-hoyI,bq=bqM(o),disp=Math.max(1,o.d-bq),ps=o.n/disp*100,pp=prv[i].n/prv[i].d*100,evs=hi.filter(e=>e.a<=o.b&&e.b>=o.a).map(e=>e.t),
     pr=Object.keys((PRX&&PRX.airbnb)||{}).filter(k=>k.slice(0,7)===o.yy+"-"+String(o.mm+1).padStart(2,"0")&&k>=ymd(today)).map(k=>PRX.airbnb[k]);
-    if(!pr.length)return;const pa=pr.reduce((x,y)=>x+y,0)/pr.length;let adj=0,mo="Mantener: ocupación normal para la fecha.";
+    if(!pr.length||o.d-bq<=3)return;const pa=pr.reduce((x,y)=>x+y,0)/pr.length;let adj=0,mo="Mantener: ocupación normal para la fecha.";
     if(ps>=70){adj=0.1;mo="Subir: ya está reservado el "+ps.toFixed(0)+"% y quedan pocas noches."}
     else if(evs.length&&ps>=40){adj=0.05;mo="Subir un poco: hay fechas de mucha demanda y va "+ps.toFixed(0)+"% reservado."}
     else if(ps<15&&ds<=60){adj=-0.1;mo="Bajar: "+(ds>0?"faltan "+ds+" días":"el mes ya empezó")+" y solo "+ps.toFixed(0)+"% reservado."}
     else if(ps<30&&ds<=45){adj=-0.05;mo="Bajar un poco: "+(ds>0?"faltan "+ds+" días":"el mes ya empezó")+" y va "+ps.toFixed(0)+"% reservado."}
     else if(ps<30&&ds>45){mo="Mantener: todavía falta tiempo ("+ds+" días)."}
-    const sg=Math.round(pa*(1+adj));rp.push(`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}</td><td>${ps.toFixed(0)}%<div class="muted">temp. ant. ${pp.toFixed(0)}%</div></td><td>${evs.length?esc(evs.slice(0,2).join(", ")):"–"}</td><td>US$ ${Math.round(pa)}</td><td><b>US$ ${sg}</b>${adj?'<div class="muted">'+(adj>0?"+":"")+Math.round(adj*100)+"%</div>":""}</td><td>US$ ${Math.round(sg*(1-(PRX.discount||0.1)))}</td><td>${esc(mo)}</td></tr>`)});
+    const sg=Math.round(pa*(1+adj));rp.push(`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}</td><td>${ps.toFixed(0)}%<div class="muted">temp. ant. ${pp.toFixed(0)}%${bq?" · "+bq+" bloqueadas":""}</div></td><td>${evs.length?esc(evs.slice(0,2).join(", ")):"–"}</td><td>US$ ${Math.round(pa)}</td><td><b>US$ ${sg}</b>${adj?'<div class="muted">'+(adj>0?"+":"")+Math.round(adj*100)+"%</div>":""}</td><td>US$ ${Math.round(sg*(1-(PRX.discount||0.1)))}</td><td>${esc(mo)}</td></tr>`)});
   $("t-psug").innerHTML=rp.length?rp.join(""):'<tr><td colspan="7" class="muted">Sin precios de Airbnb cargados para los meses que faltan.</td></tr>';
   $("t-proy-note").textContent="Esperado: completa cada mes que falta hasta el 75% de las noches de la temporada anterior, al neto por noche de ese mes. Optimista: hasta el 100%. Con una sola temporada completa de historia es una estimación gruesa. Los precios son una sugerencia: los cambiás vos en Airbnb y el panel no toca nada.";
 }
