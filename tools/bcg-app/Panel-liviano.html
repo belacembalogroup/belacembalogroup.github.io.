@@ -317,6 +317,7 @@ async function loadAll(fresh){
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:B500")}catch(_){VISTOS=null}
+    try{await autoTareas()}catch(_){}
     try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
@@ -587,6 +588,18 @@ function drawRut(){const el=$("h-rut");if(!el)return;if(!RUT){el.innerHTML="";re
       try{await mcp.invalidate("Google Sheets")}catch(_){}
       RUT[row-2]=[RUT[row-2][0],RUT[row-2][1],on?"Sí":"",on?ymd(today):""];if(on)RSES.add(row);else RSES.delete(row);drawRut()}
     catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
+// Tareas que se marcan solas cuando el dato ya está cargado (queda «Sí» + fecha + «(auto)» en la hoja).
+async function autoTareas(){
+  const hs=ymd(today)+" (auto)",put=async(rg,v)=>{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:rg,values:[v]})};let hizo=false;
+  if(RUT)for(let i=0;i<RUT.length;i++){const r=RUT[i],t=r[1]||"";if(!t||/^s[ií]/i.test(r[2]||""))continue;
+    const m=/^(\d{4})-(\d{2})$/.exec(String(r[0]||"").replace(/^'/,""));if(!m)continue;const y=+m[1],mi=+m[2]-1;let ok=false;
+    if(/^Cargar Visitas/i.test(t))ok=!!(VIS&&VIS[y*100+mi]);
+    else if(/^Cargar Gastos/i.test(t))ok=!GFAIL&&!!GM[y]&&Object.keys(GM[y]).reduce((a,c)=>a+(GM[y][c][mi]||0),0)>0;
+    if(ok){await put("'Rutina mensual'!C"+(i+2)+":D"+(i+2),["Sí","'"+hs]);RUT[i]=[r[0],r[1],"Sí",hs];RSES.add(i+2);hizo=true}}
+  if(PEND)for(let i=0;i<PEND.length;i++){const r=PEND[i],t=r[0]||"";if(!t||/^s[ií]/i.test(r[1]||""))continue;
+    let ok=false;if(/^Precios de Airbnb de noviembre y diciembre de 2027/i.test(t)){const ks=Object.keys((PRX&&PRX.airbnb)||{});ok=ks.some(k=>k.startsWith("2027-11"))&&ks.some(k=>k.startsWith("2027-12"))}
+    if(ok){await put("Pendientes!B"+(i+2)+":C"+(i+2),["Sí","'"+hs]);PEND[i]=[r[0],"Sí",hs];PSES.add(i+2);hizo=true}}
+  if(hizo){try{await mcp.invalidate("Google Sheets")}catch(_){}}}
 // ---- Avisos vistos (pestaña «Avisos vistos»: A Clave, B Fecha). Un aviso automático marcado queda oculto mientras no cambie su causa; al desmarcar vuelve. ----
 let VISTOS=null;const ASES=new Set();
 async function avisoMarcar(k,on){
