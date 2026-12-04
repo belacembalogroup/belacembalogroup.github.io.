@@ -947,12 +947,13 @@ function drawDia(k){const o=occ(k),p=PRX.airbnb&&PRX.airbnb[k],f=s=>fd(pd(s)),bo
   else h+='<p class="muted" style="margin:0">Libre. Sin precio cargado para esta fecha.</p>';
   box.innerHTML=h}
 // impresión y PDF
-const PVIEWS={resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",calendario:"Calendario"};
+const PVIEWS={resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",calendario:"Calendario",temporada:"Reporte de temporadas"};
 let curV="hoy";
 function setActs(v){curV=v;$("acts-p").hidden=!PVIEWS[v]}
 const clean=t=>String(t==null?"":t).replace(/\s*\n\s*/g," · ").replace(/\s+/g," ").trim();
 function pdfBlocks(v){const out=[],sec=$("v-"+v);
   if(v==="reservas"){const a=document.querySelector("#rtabs button[aria-pressed=true]");out.push({t:"sub",x:"Filtro: "+(a?a.textContent:"")})}
+  if(v==="temporada")out.push({t:"sub",x:tLab(TSEL)});
   if(v==="clientes"&&$("q").value.trim())out.push({t:"sub",x:"Búsqueda: "+$("q").value.trim()});
   if(v==="calendario"){const ms=[...document.querySelectorAll("#calbox .cm")].map(m=>({title:m.querySelector("h3").textContent,cells:[...m.querySelectorAll(".cg > .cd")].map(c=>{if(c.classList.contains("nul"))return null;const k=c.classList.contains("oa")?"a":c.classList.contains("od")?"d":c.classList.contains("ob")?"x":"f";const sm=[...c.querySelectorAll("small")].map(e=>e.textContent.trim()).filter(Boolean);return{d:c.querySelector("b").textContent,k,s:k==="f"?(sm.length>1?sm[0]+" / "+sm[1]:""):(sm[0]&&sm[0]!=="·"?sm[0]:"")}})}));
     out.push({t:"cal",ms});out.push({t:"p",x:$("cupd").textContent});return out}
@@ -962,6 +963,7 @@ function pdfBlocks(v){const out=[],sec=$("v-"+v);
     if(tg==="TABLE"){out.push({t:"table",rows:[...el.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>clean(c.innerText)))});return}
     if(/^H[1-3]$/.test(tg)){out.push({t:"h",x:clean(el.innerText)});return}
     if(el.id==="bars"){out.push({t:"bars",m:[...document.querySelectorAll(".mlab span")].map(s=>s.textContent),v:[...el.querySelectorAll(".bar em")].map(e=>e.textContent||"")});return}
+    if(el.classList.contains("crow")||el.classList.contains("mrow")){out.push({t:"li",x:[...el.children].filter(c=>!c.classList.contains("pbar")).map(c=>clean(c.innerText)).join("  ·  ")});return}
     if(tg==="LI"){out.push({t:"li",x:el.children.length?[...el.children].map(c=>clean(c.innerText)).join("  ·  "):clean(el.innerText)});return}
     if(el.classList.contains("kpi")){const c=[...el.children].map(x=>clean(x.innerText));const last=out[out.length-1];const k={l:c[0]||"",v:c[1]||"",s:c[2]||""};if(last&&last.t==="kpis")last.k.push(k);else out.push({t:"kpis",k:[k]});return}
     if(tg==="P"||!el.children.length||[...el.children].every(c=>/^(B|SPAN|SMALL|EM|I|A|STRONG)$/.test(c.tagName))){const x=clean(el.innerText);if(x)out.push({t:"p",x});return}
