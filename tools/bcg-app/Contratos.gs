@@ -403,6 +403,53 @@ function carpetaDe_(cod) {
   return it.hasNext() ? it.next() : null;
 }
 
+// Pais de origen a partir de la nacionalidad que el huesped escribe en el contrato (ES/EN/PT, libre).
+// Si no la reconoce, devuelve el texto tal cual lo escribio (con la primera letra en mayuscula).
+var PAISES_NAC = [
+  ['Uruguay', 'uruguay uruguayo uruguaya uruguayan uruguaio uruguaia oriental'],
+  ['Argentina', 'argentina argentino argentine argentinian argentinean'],
+  ['Brasil', 'brasil brazil brasileno brasilena brasilero brasileira brasileiro brazilian'],
+  ['Chile', 'chile chileno chilena chilean'],
+  ['Paraguay', 'paraguay paraguayo paraguaya paraguayan paraguaio paraguaia'],
+  ['Bolivia', 'bolivia boliviano boliviana bolivian'],
+  ['Perú', 'peru peruano peruana peruvian'],
+  ['Colombia', 'colombia colombiano colombiana colombian'],
+  ['Venezuela', 'venezuela venezolano venezolana venezuelan venezuelano'],
+  ['Ecuador', 'ecuador ecuatoriano ecuatoriana ecuadorian equatoriano equatoriana'],
+  ['México', 'mexico mexicano mexicana mexican'],
+  ['Estados Unidos', 'estadounidense norteamericano norteamericana americano americana american usa us eeuu united states america estadunidense'],
+  ['Canadá', 'canada canadiense canadian canadense'],
+  ['España', 'espana espanol espanola spanish spain espanhol espanhola'],
+  ['Portugal', 'portugal portugues portuguesa portuguese'],
+  ['Italia', 'italia italiano italiana italian italy'],
+  ['Francia', 'francia frances francesa french france franca'],
+  ['Alemania', 'alemania aleman alemana german germany alemao alema alemanha'],
+  ['Reino Unido', 'britanico britanica british english ingles inglesa uk inglaterra england reino unido'],
+  ['Suiza', 'suiza suizo suiza swiss switzerland suico suica'],
+  ['Chipre', 'chipre chipriota cypriot cyprus cipriota'],
+  ['Países Bajos', 'holanda holandes holandesa dutch netherlands neerlandes paises bajos'],
+  ['Bélgica', 'belgica belga belgian'],
+  ['Israel', 'israel israeli israelense'],
+  ['Costa Rica', 'costarricense costa rica costarriquenho'],
+  ['Panamá', 'panama panameno panamena panamanian panamenho'],
+  ['Cuba', 'cuba cubano cubana cuban'],
+  ['República Dominicana', 'dominicano dominicana dominican dominicana republica']
+];
+function paisDeNacionalidad_(txt) {
+  var t = String(txt || '').trim();
+  if (!t) return '';
+  var min = t.toLowerCase(), norm = (min.normalize ? min.normalize('NFD') : min).replace(/[̀-ͯ]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  var buscar = function (w) {
+    for (var i = 0; i < PAISES_NAC.length; i++) if (PAISES_NAC[i][1].split(' ').indexOf(w) >= 0) return PAISES_NAC[i][0];
+    return '';
+  };
+  var frases = { 'estados unidos': 'Estados Unidos', 'united states': 'Estados Unidos', 'reino unido': 'Reino Unido', 'paises bajos': 'Países Bajos', 'costa rica': 'Costa Rica', 'republica dominicana': 'República Dominicana', 'united kingdom': 'Reino Unido', 'great britain': 'Reino Unido' };
+  for (var f in frases) if (norm.indexOf(f) >= 0) return frases[f];
+  var toks = norm.split(' '), r = '';
+  for (var k = 0; k < toks.length && !r; k++) r = buscar(toks[k]);
+  return r || (t.charAt(0).toUpperCase() + t.slice(1));
+}
+
 function guardarCliente_(d, cod) {
   var sh = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Clientes');
   var v = sh.getDataRange().getValues(), email = String(d.email || '').toLowerCase(), fila = -1, max = 0;
@@ -410,9 +457,14 @@ function guardarCliente_(d, cod) {
     var m = /^CBC-(\d+)$/.exec(String(v[i][0])); if (m) max = Math.max(max, Number(m[1]));
     if (email && String(v[i][3]).toLowerCase() === email) fila = i + 1;
   }
-  if (fila > 0) { sh.getRange(fila, 12, 1, 2).setValues([[d.nacionalidad || '', d.domicilio || '']]); return 'actualizado'; }
+  var pais = paisDeNacionalidad_(d.nacionalidad), fuentePais = 'Contrato firmado ' + cod + ' (nacionalidad declarada)', estadoPais = 'Declarado por el huésped en el contrato';
+  if (fila > 0) {
+    sh.getRange(fila, 12, 1, 2).setValues([[d.nacionalidad || '', d.domicilio || '']]);
+    if (pais) sh.getRange(fila, 5).setValue(pais), sh.getRange(fila, 9, 1, 2).setValues([[fuentePais, estadoPais]]);
+    return 'actualizado';
+  }
   var tel = telFmt_(d.telefono), id = 'CBC-' + ('000' + (max + 1)).slice(-3);
-  var nueva = [id, d.nombre || '', "'" + tel, d.email || '', '', tel.slice(-4), 'Contrato directo ' + cod, '', '', '', 'Futuro', d.nacionalidad || '', d.domicilio || ''];
+  var nueva = [id, d.nombre || '', "'" + tel, d.email || '', pais, tel.slice(-4), 'Contrato directo ' + cod, '', pais ? fuentePais : '', pais ? estadoPais : '', 'Futuro', d.nacionalidad || '', d.domicilio || ''];
   sh.getRange(v.length + 1, 1, 1, nueva.length).setNumberFormat('@').setValues([nueva]);
   return 'agregado como ' + id;
 }
