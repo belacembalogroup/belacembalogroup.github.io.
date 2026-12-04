@@ -486,11 +486,11 @@ function contratoFirmado(a) {
   var fd = zoho_('requests/' + rq.request_id + '/fielddata');
   var acts = (fd.document_form_data && fd.document_form_data.actions) || [], datos = {};
   acts.forEach(function (ac) { (ac.fields || []).forEach(function (f) {
-    if (f.field_label === 'Documento') datos.documento = f.field_value;
     var etiq = etiquetaNorm_(f.field_label);   // sin tildes ni mayusculas: 'Pais de residencia' = 'País de residencia'
+    if (etiq === 'documento' || etiq === 'id document') datos.documento = f.field_value;
     if (etiq === 'pais de residencia' || etiq === 'country of residence') datos.paisResidencia = f.field_value;
     if (etiq === 'nacionalidad') datos.nacionalidad = f.field_value;   // contratos v8 (anteriores al cambio a pais de residencia)
-    if (f.field_label === 'Domicilio') datos.domicilio = f.field_value;
+    if (etiq === 'domicilio' || etiq === 'home address' || etiq === 'endereco residencial') datos.domicilio = f.field_value;
   }); });
   var out = { ok: true, firmado: true, modo: prueba ? 'PRUEBA' : 'REAL', firmantes: firmantes, datos: datos, guardado: false };
 
