@@ -863,7 +863,8 @@ async function applyPhone(i,btn){
   }catch(err){btn.disabled=false;msg.textContent="No se pudo guardar: "+((err&&err.message)||err)}
 }
 /* ===== Huespedes recurrentes ===== */
-function recInfo(id){const q=(ST||[]).filter(s=>s.id===id&&s.ci&&s.co&&!/cancel/i.test(s.st)).sort((a,b)=>a.ci-b.ci),n=q.length,noches=q.reduce((x,s)=>x+(s.n||0),0),neto=q.reduce((x,s)=>x+(s.net||0),0);return{q,n,noches,neto,rec:n>=2}}
+function recIds(id){const set=new Set([id]),c=(CL||[]).find(x=>x.id===id);if(!c)return set;const dg=t=>String(t||"").replace(/\D/g,""),t0=dg(c.tel),m0=String(c.mail||"").trim().toLowerCase();(CL||[]).forEach(x=>{if((t0.length>=8&&dg(x.tel)===t0)||(m0.indexOf("@")>0&&String(x.mail||"").trim().toLowerCase()===m0))set.add(x.id)});return set}
+function recInfo(id){const ids=recIds(id),q=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st)).sort((a,b)=>a.ci-b.ci),n=q.length,noches=q.reduce((x,s)=>x+(s.n||0),0),neto=q.reduce((x,s)=>x+(s.net||0),0);return{q,n,noches,neto,rec:n>=2}}
 const recDesc=nn=>nn>=7?10:nn>=3?5:0;
 function recMsg(nom,n,l){const p=(nom||"").split(" ")[0]||"";
   if(l==="en")return"Hi "+p+"! Thank you for choosing Casa Bela Cembalo again, it is always a pleasure to host you. "+"As a returning guest we would like to offer you an extra 5% off when you book 3 or more nights, or 10% off (instead of 5%) when you book 7 or more nights, if you book your next stay directly with us at belacembalogroup.com/atlantida. "+"Let us know your dates and we will check availability for you.";
