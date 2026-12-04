@@ -105,6 +105,19 @@ main{position:relative}
 #pin button:disabled{opacity:.6}
 #pin .err{color:#ff9d8a;font-size:13px;margin:16px 0 0;min-height:18px}
 #pin small{display:block;margin-top:20px;color:rgba(255,255,255,.45);font-size:13px}
+.ajc{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin-top:16px;box-shadow:0 8px 30px rgba(15,29,36,.06)}
+.ajc label{font-size:12px;font-weight:600;color:var(--soft);display:block}
+.ajc input[type=date],.ajc input[type=number],.ajc input[type=text]{width:100%;box-sizing:border-box;margin-top:5px;font:15px "Manrope",sans-serif;padding:11px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px}
+.ajs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#f1ece2;border-radius:14px;padding:4px;margin:14px 0}
+.ajs button{all:unset;cursor:pointer;text-align:center;padding:9px 2px;border-radius:11px;font-size:13px;font-weight:600;color:var(--soft);line-height:1.25}
+.ajs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(15,29,36,.12)}
+.ajr{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}.ajr .arr{padding-bottom:12px;color:var(--gold);font-size:18px}
+.ajn{display:inline-block;margin:12px 0 0;background:#fbeee9;color:var(--sun);font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px}
+.ajv{display:grid;grid-template-columns:140px 1fr;gap:10px;margin-top:12px}.ajv.solo{grid-template-columns:1fr}
+.aja{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.ajb{all:unset;cursor:pointer;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;min-height:20px}
+.ajb.p{background:var(--ink);color:#fff}.ajb.g{border:1px solid #d6c9b3;color:var(--ink);background:#fff}.ajb:disabled{opacity:.5}
+.ajt{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--sand);font-size:12.5px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -1017,17 +1030,19 @@ function drawAdjList(){const box=$("cadj");if(!box)return;const hk=ymd(today),L=
     try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+b.dataset.row+":F"+b.dataset.row,values:[["","","","","",""]]});await loadAdj();drawCal()}catch(e){b.disabled=false;$("adqm").textContent="No se pudo quitar: "+((e&&e.message)||e)}})}
 function adjForm(k){const hk=ymd(today);if(k<hk)return"";
   const cov=AJ.filter(x=>k>=x.a&&k<x.b).map(x=>`<li><span>${adjLine(x)}</span></li>`).join("");
-  return `<h3 style="margin:18px 0 6px;font-size:17px">Ajustar días</h3>${cov?`<ul class="list">${cov}</ul>`:""}
-  <p class="muted" style="margin:6px 0">Vale para la web al instante. Airbnb solo recibe los bloqueos (puede tardar horas): para evitar una doble reserva, bloqueá también en Airbnb. Los precios de Airbnb se cambian en Airbnb.</p>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
-  <label>Desde<br><input type="date" id="adA" value="${k}" min="${hk}"></label>
-  <label>Hasta (inclusive)<br><input type="date" id="adB" value="${k}" min="${hk}"></label>
-  <label>Acción<br><select id="adT"><option value="bloqueo">Bloquear</option><option value="desbloqueo">Desbloquear (días cerrados a mano)</option><option value="precio">Precio web (US$ por noche)</option><option value="minima">Estadía mínima (noches)</option></select></label>
-  <label id="adVl" hidden>Valor<br><input type="number" id="adV" min="1" step="1" style="width:90px"></label>
-  <label>Nota<br><input type="text" id="adN" maxlength="60" placeholder="ej. uso propio"></label>
-  <button type="button" id="adG">Guardar</button><button type="button" id="adC" class="adq">Cancelar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p>`}
+  return `<div class="ajc"><h3 style="margin:0;font:500 22px Georgia,serif">Ajustar días</h3>${cov?`<ul class="list" style="margin-top:8px">${cov}</ul>`:""}
+  <div class="ajs" id="ajs"><button type="button" data-t="bloqueo" class="on">🔒<br>Bloquear</button><button type="button" data-t="desbloqueo">🔓<br>Desbloquear</button><button type="button" data-t="precio">US$<br>Precio web</button><button type="button" data-t="minima">🌙<br>Mínima</button></div>
+  <input type="hidden" id="adT" value="bloqueo">
+  <div class="ajr"><label>Desde<input type="date" id="adA" value="${k}" min="${hk}"></label><span class="arr">→</span><label>Hasta (inclusive)<input type="date" id="adB" value="${k}" min="${hk}"></label></div>
+  <span class="ajn" id="adNn">1 noche</span>
+  <div class="ajv solo" id="adVw"><label id="adVl" hidden><span id="adVt">US$ por noche</span><input type="number" id="adV" min="1" step="1"></label><label>Nota (opcional)<input type="text" id="adN" maxlength="60" placeholder="ej. uso propio"></label></div>
+  <div class="ajt">Vale para la web al instante. Airbnb solo recibe los bloqueos (puede tardar horas): bloqueá también en Airbnb. Los precios de Airbnb se cambian en Airbnb.</div>
+  <div class="aja"><button type="button" id="adC" class="ajb g">Cancelar</button><button type="button" id="adG" class="ajb p">Guardar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p></div>`}
 function bindAdj(){const g=$("adG");if(!g)return;const t=$("adT");
-  t.onchange=()=>{$("adVl").hidden=t.value==="bloqueo"||t.value==="desbloqueo"};
+  const nn=()=>{const a=$("adA").value,b=$("adB").value;if(okd(a)&&okd(b)&&b>=a){const n=Math.round((pd(b)-pd(a))/864e5)+1;$("adNn").textContent=n+(n===1?" noche":" noches");$("adNn").hidden=false}else $("adNn").hidden=true};
+  t.onchange=()=>{const x=t.value,need=x==="precio"||x==="minima";$("adVl").hidden=!need;$("adVw").className="ajv"+(need?"":" solo");$("adVt").textContent=x==="precio"?"US$ por noche":"Noches mínimas";document.querySelectorAll("#ajs button").forEach(b=>b.classList.toggle("on",b.dataset.t===x))};
+  document.querySelectorAll("#ajs button").forEach(b=>b.onclick=()=>{t.value=b.dataset.t;t.onchange()});
+  $("adA").onchange=()=>{if($("adB").value<$("adA").value)$("adB").value=$("adA").value;nn()};$("adB").onchange=nn;nn();
   $("adC").onclick=()=>{selD=null;$("cdia").innerHTML='<p class="muted" style="margin:0">Tocá un día para ver el detalle.</p>';drawCal()};
   g.onclick=async()=>{const tp=t.value,a=$("adA").value,b2=$("adB").value,v=$("adV").value.trim(),n=$("adN").value.trim(),m=$("adM");
     if(!okd(a)||!okd(b2)||b2<a){m.textContent="Revisá las fechas.";return}
