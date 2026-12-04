@@ -175,3 +175,4 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 ## Ajustes de calendario desde el panel
 - Panel → Calendario: tocar un día abre el formulario (Desde, Hasta inclusive, Acción: bloqueo / precio / minima, Valor, Nota). Se guarda en la pestaña "Ajustes calendario" del libro de clientes (Tipo, Desde, Hasta exclusivo, Valor, Nota, Creado); "Quitar" borra la fila.
 - Script público (WebSite/App CBC): `?tipo=ajustes` devuelve precios y mínimas; los bloqueos manuales salen en `?tipo=directas` y en el .ics (Airbnb los recibe con demora de horas; hay que bloquear también en Airbnb). El precio web es de referencia (la web aplica el 10% directo). Los precios de Airbnb se cambian a mano en Airbnb.
+- Acción "desbloqueo" (Tipo=desbloqueo): reabre días cerrados a mano (bloqueos del panel y el cierre fijo CLOSED). No libera reservas reales ni bloqueos de Airbnb. El formulario tiene botón Cancelar que cierra el detalle del día.
