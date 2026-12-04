@@ -605,7 +605,7 @@ async function autoTareas(){
   if(hizo){try{await mcp.invalidate("Google Sheets")}catch(_){}}}
 // ---- Reseñas: recordatorio y respuesta sugerida (se copian y se pegan donde corresponda; no se envía nada) ----
 let RVW=null;
-const resLink=c=>"https://belacembalogroup.com/app/mis-reservas/#"+encodeURIComponent(c);
+const resLink=c=>"https:\/\/belacembalogroup.com/app/mis-reservas/#"+encodeURIComponent(c);
 const resTxt=(l,n,c)=>({es:`Hola ${n}, ¡gracias por tu estadía en Casa Bela Cembalo! Si tenés un minuto, tu reseña nos ayuda muchísimo: ${resLink(c)}`,en:`Hi ${n}, thank you for staying at Casa Bela Cembalo! If you have a minute, your review helps us a lot: ${resLink(c)}`,pt:`Olá ${n}, obrigado pela sua estadia na Casa Bela Cembalo! Se tiver um minuto, sua avaliação nos ajuda muito: ${resLink(c)}`})[l];
 const resRsp=(l,n)=>({es:`Hola ${n}, ¡muchas gracias por tu reseña y por elegir Casa Bela Cembalo! Nos alegra que hayas disfrutado de tu estadía. Las puertas quedan abiertas para tu próxima visita.`,en:`Hi ${n}, thank you so much for your review and for choosing Casa Bela Cembalo! We're glad you enjoyed your stay. The doors are always open for your next visit.`,pt:`Olá ${n}, muito obrigado pela sua avaliação e por escolher a Casa Bela Cembalo! Ficamos felizes que tenha aproveitado a estadia. As portas estão sempre abertas para a sua próxima visita.`})[l];
 function copiar(t){try{navigator.clipboard.writeText(t).then(()=>{},()=>window.prompt("Copiá el mensaje:",t))}catch(_){window.prompt("Copiá el mensaje:",t)}}
