@@ -544,6 +544,11 @@ function guardarCliente_(d, cod) {
     var m = /^CBC-(\d+)$/.exec(String(v[i][0])); if (m) max = Math.max(max, Number(m[1]));
     if (email && String(v[i][3]).toLowerCase() === email) fila = i + 1;
   }
+  // El ID nuevo tambien tiene en cuenta Estadias: puede haber estadias (p. ej. canceladas) con ID de cliente que no tiene ficha en Clientes.
+  try {
+    var ve = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Estadias').getDataRange().getValues(), ice = ve[0].indexOf('ID cliente');
+    if (ice >= 0) for (var j = 1; j < ve.length; j++) { var me = /^CBC-(\d+)$/.exec(String(ve[j][ice])); if (me) max = Math.max(max, Number(me[1])); }
+  } catch (_) {}
   var pais = paisDeNacionalidad_(d.paisResidencia || d.nacionalidad), fuentePais = 'Contrato firmado ' + cod + (d.paisResidencia ? ' (país de residencia declarado)' : ' (nacionalidad declarada)'), estadoPais = 'Declarado por el huésped en el contrato';
   if (fila > 0) {
     if (d.nacionalidad) sh.getRange(fila, 12).setValue(d.nacionalidad);
