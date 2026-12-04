@@ -178,6 +178,7 @@ main{position:relative}
       <div class="card"><h2>Necesita tu atención</h2><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Pendientes del proyecto</h2><div id="h-pend"><p class="muted">Cargando…</p></div></div>
+    <div class="card" style="margin-top:16px"><h2>Sincronización con Airbnb</h2><div id="h-sync"><p class="muted">Cargando…</p></div></div>
     <div class="card" style="margin-top:16px"><h2>Respaldos</h2><div id="h-resp"><p class="muted">Cargando…</p></div></div>
   </section>
 
@@ -332,7 +333,7 @@ async function loadAll(fresh){
   try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 // ---- Solicitudes ----
@@ -621,6 +622,14 @@ const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k);
 setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;loadAll(true)}catch(_){}},300000);
 // ---- Hoy ----
 let RESP=null,ACC=null;
+let SYNC=null;
+async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
+function drawSync(){const el=$("h-sync");if(!el)return;
+  if(!SYNC||!SYNC.ok){el.innerHTML='<p class="muted">Todavía no hay datos de la sincronización (se anota desde la próxima corrida).</p>';return}
+  const t=Date.parse(SYNC.ok),min=Math.max(0,Math.round((Date.now()-t)/60000)),errP=String(SYNC.err||"").split("|"),fail=!!SYNC.err&&Date.parse(errP[0])>t;
+  const cuando=min<1?"recién":min<60?"hace "+min+" min":min<1440?"hace "+Math.round(min/60)+" h":"hace "+Math.round(min/1440)+" días";
+  const cls=fail||min>30?"p-off":"p-ok",txt=fail?"Falló":min>30?"Atrasada":"Al día";
+  el.innerHTML=`<p style="margin:0 0 8px"><span class="pill ${cls}">${txt}</span></p><div class="ln"><b>Última sincronización:</b> ${cuando}</div>`+(fail?`<div class="ln muted">${esc(errP.slice(1).join("|"))}</div>`:"")+'<div class="ln muted">Lee los mails de Airbnb cada 5 minutos y actualiza Estadias y los calendarios del panel y de la web.</div>'}
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
   const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
