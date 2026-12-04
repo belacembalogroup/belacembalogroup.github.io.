@@ -33,6 +33,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
   else if (server === 'BCG' && tool === 'verContrato') out = verContrato(a);
   else if (server === 'BCG' && tool === 'estadoSync') out = estadoSync_();
+  else if (server === 'BCG' && tool === 'subirDocumento') out = subirDocumento(a);
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   return JSON.stringify(out);
@@ -240,4 +241,40 @@ function instalarTipoCambio() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'tipoCambioActualizar') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('tipoCambioActualizar').timeBased().onMonthDay(5).atHour(8).create();
   return tipoCambioActualizar();
+}
+
+/* ---------- Carga de documentos (el panel sube; despues se leen y se cargan) ---------- */
+var DOCS_PADRE = '1lIxU17FA-djeBeemxnb1BXEW24wAdzJi';   // carpeta privada «BCG Sistema (privado)»
+var DOCS_MAX_MB = 8;
+
+function docsCarpeta_() {
+  var padre = DriveApp.getFolderById(DOCS_PADRE), it = padre.getFoldersByName('Por procesar');
+  return it.hasNext() ? it.next() : padre.createFolder('Por procesar');
+}
+
+function docsHoja_() {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName('Documentos');
+  if (!sh) {
+    sh = ss.insertSheet('Documentos');
+    sh.appendRow(['Fecha', 'Archivo', 'Tipo', 'Estado', 'Detalle', 'ID Drive', 'Huella']);
+    sh.getRange('A:G').setNumberFormat('@');
+  }
+  return sh;
+}
+
+function subirDocumento(a) {
+  var nombre = String(a.nombre || '').replace(/[\\\/:*?"<>|]/g, ' ').trim() || 'documento';
+  var bytes = Utilities.base64Decode(String(a.b64 || ''));
+  if (!bytes.length) return { ok: false, error: 'el archivo está vacío' };
+  if (bytes.length > DOCS_MAX_MB * 1024 * 1024) return { ok: false, error: 'pesa más de ' + DOCS_MAX_MB + ' MB' };
+  var hash = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, bytes).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  var sh = docsHoja_(), n = sh.getLastRow();
+  if (n > 1) {
+    var hs = sh.getRange(2, 7, n - 1, 1).getValues();
+    for (var i = 0; i < hs.length; i++) if (String(hs[i][0]) === hash) return { ok: false, dup: true, error: 'ya se subió antes' };
+  }
+  var ahora = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd HH:mm');
+  var f = docsCarpeta_().createFile(Utilities.newBlob(bytes, a.mime || 'application/octet-stream', ahora.replace(':', '') + ' - ' + nombre));
+  sh.appendRow([ahora, nombre, '', 'Pendiente', '', f.getId(), hash]);
+  return { ok: true, id: f.getId() };
 }

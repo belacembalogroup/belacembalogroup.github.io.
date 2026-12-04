@@ -122,6 +122,7 @@ main{position:relative}
     <button type="button" data-v="resenas">Reseñas</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
     <button type="button" data-v="temporada">Reporte de temporadas</button>
+    <button type="button" data-v="docs">Carga de documentos</button>
   </nav>
 </aside>
 <main>
@@ -234,6 +235,11 @@ main{position:relative}
     <div class="card" style="margin-top:16px"><h2>Calendario turístico</h2><p class="muted">Fechas que mueven turistas hacia Atlántida y cuántas de sus noches ya tenés reservadas.</p>
       <div class="tbl" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>Evento</th><th>Fechas</th><th>Noches reservadas</th><th>Estado</th></tr></thead><tbody id="t-cal"></tbody></table></div><div id="t-cal-note" class="muted" style="margin-top:8px"></div></div>
   </section>
+  <section id="v-docs" hidden>
+    <p class="muted">Subí facturas, recibos, planillas o reportes de Airbnb. Se guardan en Drive (carpeta «Por procesar») y quedan registrados abajo. Después se leen y se cargan; si algo no se entiende, queda como «Revisar».</p>
+    <div class="card"><h2>Subir documentos</h2><input type="file" id="d-file" multiple accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.heic,.txt"><div style="margin-top:10px"><button class="btn" id="d-subir" type="button">Subir</button></div><div id="d-msg" class="muted" style="margin-top:8px"></div></div>
+    <div class="card" style="margin-top:16px"><h2>Registro</h2><div class="tbl"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="d-body"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div></div>
+  </section>
   <section id="v-resenas" hidden>
     <p class="muted">Reseñas que dejan los huéspedes desde Mis reservas. Nada se muestra en la web hasta que lo publicás. Las reseñas de Airbnb se muestran aparte y no pasan por acá.</p>
     <div id="rvlist"><p class="muted">Cargando…</p></div>
@@ -294,9 +300,9 @@ function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
-const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario"};
+const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp()}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes();stackTables()}));
 $("q").addEventListener("input",()=>{drawCli();stackTables()});
 // errors
@@ -328,6 +334,7 @@ async function loadAll(fresh){
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:B500")}catch(_){VISTOS=null}
+    try{DOCS=await get("Documentos!A1:G300")}catch(_){DOCS=[]}
     try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
     try{await autoTareas()}catch(_){}
     try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
@@ -662,9 +669,14 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
     if(mal.length){const u=mal[mal.length-1];at.push(atnItem("acc|"+String(u[0]),`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`))}}
   try{live.filter(s=>s.ci>=new Date(today.getFullYear(),today.getMonth(),today.getDate())&&s.id).forEach(s=>{const r=recInfo(s.id);if(r.rec)at.push(atnItem("recurrente|"+s.cod,`<div class="alert a-info"><b>Huésped recurrente</b> · ${esc(s.name)} · ${r.n}.ª estadía · llega el ${esc(fd(s.ci))}${recDesc(s.n)?" · descuento sugerido "+recDesc(s.n)+"% por "+s.n+" noches si reserva directo":""} · <a href="#" class="h-gocli2" data-cid="${esc(s.id)}">Ver ficha</a></div>`))})}catch(e){errBanner(e)}
+  try{const dr=(DOCS||[]).slice(1).filter(x=>x[1]);
+    dr.filter(x=>/^revis/i.test(x[3]||"")).forEach(x=>at.push(atnItem("doc-rev|"+(x[5]||x[1]),`<div class="alert a-warn"><b>Documento para revisar</b> · ${esc(x[1])}${x[4]?" · "+esc(x[4]):""} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`)));
+    const vj=dr.filter(x=>/^pend/i.test(x[3]||"")&&(Date.now()-new Date(String(x[0]).replace(" ","T")).getTime())>864e5);
+    if(vj.length)at.push(atnItem("doc-viejo|"+vj.map(x=>x[5]||x[1]).join(","),`<div class="alert a-bad"><b>Documentos sin procesar</b> · ${vj.length} archivo${vj.length>1?"s":""} con más de 24 horas pendiente${vj.length>1?"s":""} · la tarea automática puede no estar corriendo · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`))}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
+  try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
   const R=(RESP||[]).slice(1).filter(r=>r[0]);const u=R[R.length-1];
@@ -881,6 +893,19 @@ function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
 function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filter(s=>s.id===c.id).sort((a,b)=>b.ci-a.ci);
   $("cdet").innerHTML=`<h2>${esc(c.name)}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li><li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:14px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}${(()=>{try{return drawRec(c)}catch(e){return""}})()}`;
   try{$("cdet").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const r=recInfo(c.id);copiar(recMsg(c.name,r.n,b.dataset.rm));const t=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.textContent=t},1500)})}catch(e){errBanner(e)}}
+let DOCS=null;
+async function loadDocs(){try{let v=[];try{v=await get("Documentos!A1:G300")}catch(_){v=[]}DOCS=v;drawDocs()}catch(e){errBanner(e)}}
+function drawDocs(){const b=$("d-body");if(!b)return;const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend/i.test(s)?"p-info":"p-warn";
+  b.innerHTML=r.map(x=>`<tr><td>${esc(x[0]||"")}</td><td>${esc(x[1]||"")}</td><td>${esc(x[2]||"–")}</td><td><span class="pill ${pc(x[3]||"")}">${esc(x[3]||"Pendiente")}</span></td><td>${esc(x[4]||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Todavía no subiste documentos.</td></tr>'}
+try{$("d-subir").onclick=async()=>{const fs=[...$("d-file").files],m=$("d-msg");if(!fs.length){m.textContent="Elegí al menos un archivo.";return}
+  if(!mcp){m.textContent="Abrí el panel desde su dirección de Apps Script.";return}
+  $("d-subir").disabled=true;let ok=0,dup=0;const er=[];
+  for(let i=0;i<fs.length;i++){const f=fs[i];m.textContent="Subiendo "+(i+1)+" de "+fs.length+": "+f.name+"…";
+    try{if(f.size>8*1024*1024)throw new Error("pesa más de 8 MB");
+      const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]||"");fr.onerror=()=>rej(new Error("no se pudo leer"));fr.readAsDataURL(f)});
+      const r=await mcp.callTool("BCG","subirDocumento",{nombre:f.name,mime:f.type||"",b64});const p=pj(r.payload)||{};if(p.ok)ok++;else if(p.dup)dup++;else er.push(f.name+": "+(p.error||"error"))}
+    catch(e){er.push(f.name+": "+((e&&e.message)||e))}}
+  m.textContent=ok+" subido"+(ok===1?"":"s")+(dup?" · "+dup+" ya estaba"+(dup===1?"":"n"):"")+(er.length?" · "+er.join("; "):"");$("d-file").value="";$("d-subir").disabled=false;loadDocs()}}catch(e){errBanner(e)}
 async function loadZoho(){if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" class="muted">Abrí este panel desde claude.ai.</td></tr>';return}
   try{const r=await mcp.callTool("Zoho Sign","ZohoMCP_executeTool",{body:{tool_name:"ZohoSign_getRequestList",service_name:"ZohoSign",arguments:{query_params:{row_count:50,sort_column:"created_time",sort_order:"DESC"}}}},{cache:{staleTime:60000,gcTime:600000}});
     let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){}}const list=(p&&p.data&&p.data.requests)||(p&&p.requests)||[];ZO=list;
