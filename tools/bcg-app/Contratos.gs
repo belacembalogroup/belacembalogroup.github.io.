@@ -312,6 +312,88 @@ function emailGracias_(j, cod) {
   return { asunto: c.asunto, texto: titulo + '\n\n' + c.parrafos.join('\n\n') + '\n\n' + url, html: html };
 }
 
+/* ---------- Recordatorios de resena (dia 3 y dia 10 despues de la salida) ---------- */
+var RESENAS_SHEET = '1CP8ytn7LVs9Z_UZ6b5k4tW8JiMzGnp-_1rnl4c5WE3s';   // "Reseñas CBC" (la llena el script publico)
+var EMAIL_RESENA = {
+  es: { r1: { asunto: '¿Nos dejás tu reseña? - Casa Bela Cembalo', titulo: 'Hola NOMBRE, ¡esperamos que estés muy bien!',
+      parrafos: ['Fue un verdadero placer recibirte en Casa Bela Cembalo y esperamos que te hayas llevado lindos recuerdos de Atlántida.',
+        'Si tenés un minuto, nos encantaría conocer tu opinión: tu reseña nos ayuda muchísimo a seguir mejorando y a que otros viajeros nos encuentren.',
+        '¡Muchas gracias de antemano y un abrazo grande de parte de todos en Casa Bela Cembalo!'] },
+    r2: { asunto: 'Último recordatorio: tu reseña - Casa Bela Cembalo', titulo: 'NOMBRE, un último saludo',
+      parrafos: ['Queremos agradecerte nuevamente por habernos elegido. Si ya dejaste tu reseña, ¡mil gracias!',
+        'Si todavía no lo hiciste y te queda un minuto, será muy valiosa para nosotros. Si preferís no hacerlo, no hay ningún problema: no te enviaremos más mensajes.',
+        'Las puertas de la casa quedan abiertas para tu próxima visita. ¡Un abrazo grande!'] }, boton: 'Dejar mi reseña' },
+  en: { r1: { asunto: 'Would you leave us a review? - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we hope you are doing well!',
+      parrafos: ['It was a real pleasure to host you at Casa Bela Cembalo, and we hope you took home some lovely memories of Atlántida.',
+        'If you have a minute, we would love to hear your thoughts: your review helps us a lot to keep improving and to help other travelers find us.',
+        'Thank you so much in advance, and warm regards from everyone at Casa Bela Cembalo!'] },
+    r2: { asunto: 'Last reminder: your review - Casa Bela Cembalo', titulo: 'NOMBRE, one last hello',
+      parrafos: ['We would like to thank you once more for choosing us. If you have already left your review, thank you so much!',
+        'If you have not yet and you have a minute, it would mean a lot to us. If you would rather not, that is perfectly fine: we will not send any more messages.',
+        'The doors of the house are always open for your next visit. Warm regards!'] }, boton: 'Leave my review' },
+  pt: { r1: { asunto: 'Pode deixar sua avaliação? - Casa Bela Cembalo', titulo: 'Olá NOMBRE, esperamos que esteja muito bem!',
+      parrafos: ['Foi um verdadeiro prazer receber você na Casa Bela Cembalo e esperamos que tenha levado boas lembranças de Atlántida.',
+        'Se tiver um minuto, adoraríamos saber a sua opinião: sua avaliação nos ajuda muito a continuar melhorando e a que outros viajantes nos encontrem.',
+        'Muito obrigado desde já e um abraço grande de todos na Casa Bela Cembalo!'] },
+    r2: { asunto: 'Último lembrete: sua avaliação - Casa Bela Cembalo', titulo: 'NOMBRE, um último abraço',
+      parrafos: ['Queremos agradecer novamente por ter nos escolhido. Se você já deixou a sua avaliação, muito obrigado!',
+        'Se ainda não deixou e tiver um minuto, será muito valiosa para nós. Se preferir não deixar, tudo bem: não enviaremos mais mensagens.',
+        'As portas da casa estão sempre abertas para a sua próxima visita. Um abraço grande!'] }, boton: 'Deixar minha avaliação' }
+};
+
+/** Email de recordatorio de resena. k = 'r1' | 'r2'. Devuelve { asunto, texto, html }. */
+function emailResena_(j, cod, k) {
+  var idioma = EMAIL_RESENA[j.idioma] ? j.idioma : 'es', c = EMAIL_RESENA[idioma], m = c[k];
+  var titulo = m.titulo.replace('NOMBRE', String(j.nombre || '').split(' ')[0]);
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  var html = emailHtml_({ idioma: idioma, titulo: titulo, parrafos: m.parrafos, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: url });
+  html = html.replace('>' + htmlEsc_(EMAIL_L[idioma].boton) + '</a>', '>' + htmlEsc_(c.boton) + '</a>');
+  return { asunto: m.asunto, texto: titulo + '\n\n' + m.parrafos.join('\n\n') + '\n\n' + url, html: html };
+}
+
+/**
+ * Lo corre revisarInstrucciones cada hora (desde las 8:00 de Montevideo). Con la etapa "salida" hecha y sin resena en la hoja de resenas:
+ * recordatorio 1 a los 3 dias de la salida (hasta el dia 9); recordatorio final 7 dias despues del primero. Despues no se manda nada mas.
+ * Unico registro: resena_rec { r1, r2 } dentro de <codigo>.json (invisible en el panel). En MODO_PRUEBA solo anota lo que haria.
+ */
+function revisarResenas_(ahora, hora, prueba) {
+  var hechos = [];
+  if (hora < 8) return hechos;
+  var v = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getDataRange().getValues();
+  var con = null, DIA = 86400000;
+  for (var i = 1; i < v.length; i++) {
+    var cod = String(v[i][24] || '').trim();
+    if (!cod || v[i][21] || v[i][22]) continue;
+    var fecha = v[i][6], d = fecha instanceof Date ? fecha : new Date(String(fecha).slice(0, 10) + 'T00:00:00');
+    if (isNaN(d.getTime())) continue;
+    var sal = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 3, 0, 0);   // 00:00 de Montevideo (UTC-3)
+    var dias = (ahora.getTime() - sal) / DIA;
+    if (dias < 3 || dias > 30) continue;
+    var r = leerReserva_(cod);
+    if (r.error) continue;
+    var j = r.j, et = j.etapas || {}, rec = j.resena_rec || {};
+    if (!et.salida || et.salida.estado !== 'hecho' || rec.r2 || !j.email) continue;
+    var k = '';
+    if (!rec.r1) { if (dias <= 9) k = 'r1'; }
+    else if (ahora.getTime() >= Date.parse(rec.r1 + 'T03:00:00Z') + 7 * DIA) k = 'r2';
+    if (!k) continue;
+    if (!con) {   // codigos con resena (se lee una sola vez)
+      con = {};
+      SpreadsheetApp.openById(RESENAS_SHEET).getSheets()[0].getDataRange().getValues().slice(1).forEach(function (f) { if (f[1]) con[String(f[1]).trim()] = 1; });
+    }
+    if (con[cod]) continue;   // ya dejo la resena: no se manda nada
+    if (prueba) { hechos.push(cod + ' resena ' + k + ': PRUEBA, no se envia'); continue; }
+    try {
+      var em = emailResena_(j, cod, k);
+      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
+      rec[k] = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd');
+      j.resena_rec = rec; r.f.setContent(JSON.stringify(j, null, 2));
+      hechos.push(cod + ' resena ' + k + ': enviado');
+    } catch (e) { hechos.push(cod + ' resena ' + k + ': ' + e.message); }
+  }
+  return hechos;
+}
+
 /* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
 
 function mensajeHuesped_(s, cod) {
@@ -798,6 +880,7 @@ function revisarInstrucciones() {
       hechos.push(c2 + ' ' + m.nombre + ': ' + (r2.ok ? (r2.modo === 'REAL' ? 'marcado' : 'PRUEBA, no se marca') : r2.error));
     });
   }
+  try { hechos = hechos.concat(revisarResenas_(ahora, hora, prueba)); } catch (e) { hechos.push('Resenas: ' + e.message); }
   Logger.log(prueba ? 'MODO PRUEBA. ' + JSON.stringify(hechos) : JSON.stringify(hechos));
 }
 

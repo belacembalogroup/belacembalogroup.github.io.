@@ -317,6 +317,7 @@ async function loadAll(fresh){
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:B500")}catch(_){VISTOS=null}
+    try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
     try{await autoTareas()}catch(_){}
     try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
@@ -600,6 +601,12 @@ async function autoTareas(){
     let ok=false;if(/^Precios de Airbnb de noviembre y diciembre de 2027/i.test(t)){const ks=Object.keys((PRX&&PRX.airbnb)||{});ok=ks.some(k=>k.startsWith("2027-11"))&&ks.some(k=>k.startsWith("2027-12"))}
     if(ok){await put("Pendientes!B"+(i+2)+":C"+(i+2),["Sí","'"+hs]);PEND[i]=[r[0],"Sí",hs];PSES.add(i+2);hizo=true}}
   if(hizo){try{await mcp.invalidate("Google Sheets")}catch(_){}}}
+// ---- Reseñas: recordatorio y respuesta sugerida (se copian y se pegan donde corresponda; no se envía nada) ----
+let RVW=null;
+const resLink=c=>"https://belacembalogroup.com/app/mis-reservas/#"+encodeURIComponent(c);
+const resTxt=(l,n,c)=>({es:`Hola ${n}, ¡gracias por tu estadía en Casa Bela Cembalo! Si tenés un minuto, tu reseña nos ayuda muchísimo: ${resLink(c)}`,en:`Hi ${n}, thank you for staying at Casa Bela Cembalo! If you have a minute, your review helps us a lot: ${resLink(c)}`,pt:`Olá ${n}, obrigado pela sua estadia na Casa Bela Cembalo! Se tiver um minuto, sua avaliação nos ajuda muito: ${resLink(c)}`})[l];
+const resRsp=(l,n)=>({es:`Hola ${n}, ¡muchas gracias por tu reseña y por elegir Casa Bela Cembalo! Nos alegra que hayas disfrutado de tu estadía. Las puertas quedan abiertas para tu próxima visita.`,en:`Hi ${n}, thank you so much for your review and for choosing Casa Bela Cembalo! We're glad you enjoyed your stay. The doors are always open for your next visit.`,pt:`Olá ${n}, muito obrigado pela sua avaliação e por escolher a Casa Bela Cembalo! Ficamos felizes que tenha aproveitado a estadia. As portas estão sempre abertas para a sua próxima visita.`})[l];
+function copiar(t){try{navigator.clipboard.writeText(t).then(()=>{},()=>window.prompt("Copiá el mensaje:",t))}catch(_){window.prompt("Copiá el mensaje:",t)}}
 // ---- Avisos vistos (pestaña «Avisos vistos»: A Clave, B Fecha). Un aviso automático marcado queda oculto mientras no cambie su causa; al desmarcar vuelve. ----
 let VISTOS=null;const ASES=new Set();
 async function avisoMarcar(k,on){
@@ -630,10 +637,13 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const at=[];
   cam.forEach(c=>at.push(atnItem("cobro-"+(c.late?"atrasado":"camino")+"|"+c.s.cod,`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`)));
   if(ph)at.push(atnItem("tel|"+PPEND.map(s=>s.cod).join(","),`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`));
+  if(RVW){
+    RVW.slice(1).filter(r=>r[1]&&/^pend/i.test(r[9]||"Pendiente")).forEach(r=>at.push(atnItem("resena-new|"+r[1]+"|"+(r[0]||""),`<div class="alert a-warn"><b>Reseña nueva</b> · ${esc(r[2]||"Huésped")} · ${esc(String(+r[4]||0))}★ · pendiente de publicar · <a href="#" class="h-gorev">Ir a Reseñas</a></div>`)))}
   if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
     if(mal.length){const u=mal[mal.length-1];at.push(atnItem("acc|"+String(u[0]),`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`))}}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
+  $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
   const R=(RESP||[]).slice(1).filter(r=>r[0]);const u=R[R.length-1];
   if(!u)$("h-resp").innerHTML='<p class="muted">Todavía no hay respaldos. Se crea uno cada domingo en Drive (carpeta “Respaldos BCG”).</p>';
@@ -812,7 +822,8 @@ async function loadRev(fresh){const box=$("rvlist");if(!mcp){box.innerHTML='<p c
     rows.sort((a,b)=>(a.st==="Pendiente"?0:1)-(b.st==="Pendiente"?0:1)||b.f.localeCompare(a.f));
     const pub=rows.filter(r=>/^publ/i.test(r.st));const avg=pub.length?(pub.reduce((a,r)=>a+r.s,0)/pub.length).toFixed(1).replace(".",","):"–";
     box.innerHTML=(rows.length?`<p><b>${pub.length}</b> publicadas · promedio <b>${avg}</b> · <b>${rows.filter(r=>r.st==="Pendiente").length}</b> pendientes</p>`:"")+(rows.map(r=>{const k=/^publ/i.test(r.st)?"p-ok":r.st==="Pendiente"?"p-warn":"p-off";
-      return `<div class="card" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><span><b>${esc(r.n||"Huésped")}</b>${r.p?" · "+esc(r.p):""} <span class="muted">· ${esc(r.cod)} · ${esc(r.m)}</span></span><span><span class="pill ${k}">${esc(r.st)}</span></span></div><div style="color:#e2694f;letter-spacing:2px;margin:6px 0">${"★".repeat(r.s)}<span style="color:#d9d2c6">${"★".repeat(5-r.s)}</span></div><p style="margin:0 0 10px">${esc(r.t)}</p><p class="muted" style="margin:0 0 10px">${r.show?"El huésped aceptó que se muestre su primer nombre y país.":"El huésped pidió no mostrar su nombre: sale como “Huésped”."}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${/^publ/i.test(r.st)?`<button type="button" class="btn" data-row="${r.row}" data-to="Oculta">Ocultar</button>`:`<button type="button" class="btn" data-row="${r.row}" data-to="Publicada">Publicar</button>${r.st==="Pendiente"?`<button type="button" class="btn" data-row="${r.row}" data-to="Oculta">Descartar</button>`:""}`}</div></div>`}).join("")||'<p class="muted">Todavía no hay reseñas. Aparecen cuando un huésped que terminó su estadía deja la suya en Mis reservas.</p>');
+      return `<div class="card" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><span><b>${esc(r.n||"Huésped")}</b>${r.p?" · "+esc(r.p):""} <span class="muted">· ${esc(r.cod)} · ${esc(r.m)}</span></span><span><span class="pill ${k}">${esc(r.st)}</span></span></div><div style="color:#e2694f;letter-spacing:2px;margin:6px 0">${"★".repeat(r.s)}<span style="color:#d9d2c6">${"★".repeat(5-r.s)}</span></div><p style="margin:0 0 10px">${esc(r.t)}</p><p class="muted" style="margin:0 0 10px">${r.show?"El huésped aceptó que se muestre su primer nombre y país.":"El huésped pidió no mostrar su nombre: sale como “Huésped”."}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-rp="es" data-n="${esc(String(r.n||"").split(" ")[0]||"")}">Copiar respuesta ES</button><button type="button" class="btn" data-rp="en" data-n="${esc(String(r.n||"").split(" ")[0]||"")}">Copy reply EN</button><button type="button" class="btn" data-rp="pt" data-n="${esc(String(r.n||"").split(" ")[0]||"")}">Copiar resposta PT</button>${/^publ/i.test(r.st)?`<button type="button" class="btn" data-row="${r.row}" data-to="Oculta">Ocultar</button>`:`<button type="button" class="btn" data-row="${r.row}" data-to="Publicada">Publicar</button>${r.st==="Pendiente"?`<button type="button" class="btn" data-row="${r.row}" data-to="Oculta">Descartar</button>`:""}`}</div></div>`}).join("")||'<p class="muted">Todavía no hay reseñas. Aparecen cuando un huésped que terminó su estadía deja la suya en Mis reservas.</p>');
+    box.querySelectorAll("button[data-rp]").forEach(b=>b.addEventListener("click",()=>copiar(resRsp(b.dataset.rp,b.dataset.n||"Huésped"))));
     box.querySelectorAll("button[data-row]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;b.textContent="Guardando…";
       try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:RESENAS,range:"'Hoja 1'!J"+b.dataset.row,values:[[b.dataset.to]]});loadRev(true)}catch(err){b.disabled=false;b.textContent="Reintentar";box.insertAdjacentHTML("afterbegin",`<p class="muted">${esc(why(err))}</p>`)}}))
   }catch(err){box.innerHTML=`<p class="muted">${esc(why(err))}</p>`}}
