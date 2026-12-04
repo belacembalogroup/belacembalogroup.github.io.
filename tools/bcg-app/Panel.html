@@ -225,6 +225,12 @@ main{position:relative}
       <h3 style="margin:14px 0 4px;font-size:15px">Sugerencias</h3><div id="t-sug"></div></div>
     <div class="card" style="margin-top:16px"><h2>Rentabilidad por mes y canal</h2><p class="muted">Ingreso neto del anfitrión (después de comisión y ajustes) repartido por noche en cada mes, Airbnb contra Directo, con los gastos operativos del mes y la comparación con la temporada anterior. Las obras no se incluyen.</p>
       <div class="tbl" style="margin-top:8px"><table style="min-width:820px"><thead><tr><th>Mes</th><th>Airbnb noches</th><th>Airbnb neto</th><th>Directo noches</th><th>Directo neto</th><th>Total neto</th><th>Gastos</th><th>Resultado</th><th id="t-rent-ant">Año ant.</th><th>Variación</th></tr></thead><tbody id="t-rent"></tbody></table></div><div id="t-rent-note" class="muted" style="margin-top:8px"></div></div>
+    <div class="card" style="margin-top:16px"><h2>Proyección y precio sugerido</h2><p class="muted">Cuánto podría cerrar la temporada según lo ya reservado y cómo se llenó la temporada anterior, y qué precio de Airbnb conviene mirar mes a mes.</p>
+      <div id="t-proy-k"></div>
+      <div class="tbl" style="margin-top:8px"><table style="min-width:700px"><thead><tr><th>Mes</th><th>Noches reservadas</th><th id="t-proy-ant">Temp. ant.</th><th>Neto reservado</th><th>Esperado</th><th>Optimista</th></tr></thead><tbody id="t-proy"></tbody></table></div>
+      <h3 style="margin:14px 0 6px;font-size:15px">Precio sugerido por mes</h3>
+      <div class="tbl"><table style="min-width:700px"><thead><tr><th>Mes</th><th>Ocupación</th><th>Evento</th><th>Precio Airbnb hoy</th><th>Sugerido</th><th>Directo (10% menos)</th><th>Motivo</th></tr></thead><tbody id="t-psug"></tbody></table></div>
+      <div id="t-proy-note" class="muted" style="margin-top:8px"></div></div>
     <div class="card" style="margin-top:16px"><h2>Calendario turístico</h2><p class="muted">Fechas que mueven turistas hacia Atlántida y cuántas de sus noches ya tenés reservadas.</p>
       <div class="tbl" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>Evento</th><th>Fechas</th><th>Noches reservadas</th><th>Estado</th></tr></thead><tbody id="t-cal"></tbody></table></div><div id="t-cal-note" class="muted" style="margin-top:8px"></div></div>
   </section>
@@ -727,6 +733,32 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
   $("t-perfil").innerHTML=ss.length?`<table style="min-width:0"><tr><td>Estadía promedio / mediana</td><td><b>${f1(avg(ns))} / ${f1(med(ns))} noches</b></td></tr><tr><td>Reservas de 7 o más noches</td><td><b>${ns.filter(x=>x>=7).length} de ${ns.length}</b></td></tr>`+(ant.length?`<tr><td>Anticipación promedio / mediana</td><td><b>${f1(avg(ant))} / ${f1(med(ant))} días</b></td></tr><tr><td>Anticipación mínima / máxima</td><td><b>${ant[0]} / ${ant[ant.length-1]} días</b></td></tr>`:"")+`</table>`:"Sin reservas en esta temporada."
   drawDemanda(all);
   try{drawRent(all)}catch(e){errBanner(e)}
+  try{drawProy(all)}catch(e){errBanner(e)}
+}
+function drawProy(all){
+  const vs=all.filter(tValid),hoyI=di(today),f=n=>num2(n);
+  const mk=y=>{const r=[];for(let i=0;i<12;i++){const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm));let n=0,v=0;vs.forEach(s=>{const k=nIn(s,a,b);if(k&&s.n>0){n+=k;v+=k*(s.net||0)/s.n}});r.push({yy,mm,a,b,d:dim(yy,mm),n,v,fut:b>=hoyI})}return r};
+  const cur=mk(TSEL),prv=mk(TSEL-1),pn=prv.reduce((x,o)=>x+o.n,0),pv=prv.reduce((x,o)=>x+o.v,0),adnP=pn?pv/pn:0;
+  let tR=0,tE=0,tO=0,tN=0,tPn=0;
+  const rows=cur.map((o,i)=>{const p=prv[i],ad=p.n&&p.v?p.v/p.n:adnP,nE=o.fut?Math.min(o.d,Math.max(o.n,Math.round(p.n*0.75))):o.n,nO=o.fut?Math.min(o.d,Math.max(o.n,p.n)):o.n,vE=o.v+(nE-o.n)*ad,vO=o.v+(nO-o.n)*ad;
+    tR+=o.v;tE+=vE;tO+=vO;tN+=o.n;tPn+=p.n;
+    return`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}${o.fut?"":'<div class="muted">ya vivido</div>'}</td><td>${o.n} de ${o.d}</td><td>${p.n} de ${p.d}</td><td>${o.v?f(o.v):"–"}</td><td>${vE?f(vE):"–"}</td><td>${vO?f(vO):"–"}</td></tr>`}).join("");
+  $("t-proy-ant").textContent="Noches temp. "+(TSEL-1);
+  $("t-proy").innerHTML=rows+`<tr><td><b>Total</b></td><td><b>${tN}</b></td><td><b>${tPn}</b></td><td><b>${f(tR)}</b></td><td><b>${f(tE)}</b></td><td><b>${f(tO)}</b></td></tr>`;
+  const kp=(t,v,s)=>`<div class="kpi"><div class="muted">${t}</div><b>${usd(v)}</b><div class="muted">${s}</div></div>`;
+  $("t-proy-k").innerHTML=`<div class="kpis" style="margin:0">`+kp("Conservador",tR,"solo lo ya reservado")+kp("Esperado",tE,tE>=15000?"supera la meta de US$ 15.000":"faltan "+usd(15000-tE)+" para la meta")+kp("Optimista",tO,"igual que la temporada anterior")+kp("Temporada "+(TSEL-1),pv,"neto de las noches reservadas")+"</div>";
+  const hi=EVT.map(e=>({t:e.t,a:dI(...e.a),b:dI(...e.b)})),rp=[];
+  cur.forEach((o,i)=>{if(!o.fut)return;const ds=o.a-hoyI,ps=o.n/o.d*100,pp=prv[i].n/prv[i].d*100,evs=hi.filter(e=>e.a<=o.b&&e.b>=o.a).map(e=>e.t),
+    pr=Object.keys((PRX&&PRX.airbnb)||{}).filter(k=>k.slice(0,7)===o.yy+"-"+String(o.mm+1).padStart(2,"0")&&k>=ymd(today)).map(k=>PRX.airbnb[k]);
+    if(!pr.length)return;const pa=pr.reduce((x,y)=>x+y,0)/pr.length;let adj=0,mo="Mantener: ocupación normal para la fecha.";
+    if(ps>=70){adj=0.1;mo="Subir: ya está reservado el "+ps.toFixed(0)+"% y quedan pocas noches."}
+    else if(evs.length&&ps>=40){adj=0.05;mo="Subir un poco: hay fechas de mucha demanda y va "+ps.toFixed(0)+"% reservado."}
+    else if(ps<15&&ds<=60){adj=-0.1;mo="Bajar: "+(ds>0?"faltan "+ds+" días":"el mes ya empezó")+" y solo "+ps.toFixed(0)+"% reservado."}
+    else if(ps<30&&ds<=45){adj=-0.05;mo="Bajar un poco: "+(ds>0?"faltan "+ds+" días":"el mes ya empezó")+" y va "+ps.toFixed(0)+"% reservado."}
+    else if(ps<30&&ds>45){mo="Mantener: todavía falta tiempo ("+ds+" días)."}
+    const sg=Math.round(pa*(1+adj));rp.push(`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}</td><td>${ps.toFixed(0)}%<div class="muted">temp. ant. ${pp.toFixed(0)}%</div></td><td>${evs.length?esc(evs.slice(0,2).join(", ")):"–"}</td><td>US$ ${Math.round(pa)}</td><td><b>US$ ${sg}</b>${adj?'<div class="muted">'+(adj>0?"+":"")+Math.round(adj*100)+"%</div>":""}</td><td>US$ ${Math.round(sg*(1-(PRX.discount||0.1)))}</td><td>${esc(mo)}</td></tr>`)});
+  $("t-psug").innerHTML=rp.length?rp.join(""):'<tr><td colspan="7" class="muted">Sin precios de Airbnb cargados para los meses que faltan.</td></tr>';
+  $("t-proy-note").textContent="Esperado: completa cada mes que falta hasta el 75% de las noches de la temporada anterior, al neto por noche de ese mes. Optimista: hasta el 100%. Con una sola temporada completa de historia es una estimación gruesa. Los precios son una sugerencia: los cambiás vos en Airbnb y el panel no toca nada.";
 }
 function drawRent(all){
   const vs=all.filter(tValid),can=all.filter(s=>!tValid(s)&&s.ci&&s.net),hoyI=di(today);
