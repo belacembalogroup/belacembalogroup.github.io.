@@ -100,7 +100,7 @@ function doGet(e) {
 // bloqueo: noches cerradas (salen en el .ics y en ?tipo=directas); precio: precio de referencia por noche para la web;
 // minima: estadía mínima (noches) para las llegadas de ese rango.
 function ajustesCal_() {
-  const out = { bloqueos: [], precios: [], minimas: [] };
+  const out = { bloqueos: [], precios: [], minimas: [], abrir: [] };
   try {
     const sh = SpreadsheetApp.openById(HOJA_BASE_CLIENTES).getSheetByName('Ajustes calendario');
     if (!sh || sh.getLastRow() < 2) return out;
@@ -109,17 +109,29 @@ function ajustesCal_() {
       const t = String(r[0]).trim().toLowerCase(), a = dia(r[1]), b = dia(r[2]), v = Number(r[3]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b) || b <= a) return;
       if (t === 'bloqueo') out.bloqueos.push([a, b, i + 2]);
+      else if (t === 'desbloqueo') out.abrir.push([a, b]);
       else if (t === 'precio' && v > 0) out.precios.push([a, b, v]);
       else if (t === 'minima' && v > 0) out.minimas.push([a, b, v]);
     });
   } catch (e) {}
+  out.bloqueos = restarRangos_(out.bloqueos, out.abrir);
+  return out;
+}
+
+// Quita de los rangos [desde, hasta) los días de los rangos 'cuts'.
+function restarRangos_(rs, cuts) {
+  const cut = {};
+  const sig = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+  cuts.forEach(c => { for (let k = c[0]; k < c[1]; k = sig(k)) cut[k] = 1; });
+  const out = [];
+  rs.forEach(r => { let ini = null; for (let k = r[0]; k <= r[1]; k = sig(k)) { if (k >= r[1] || cut[k]) { if (ini) { out.push([ini, k].concat(r.slice(2))); ini = null; } } else if (!ini) ini = k; } });
   return out;
 }
 
 // La web pide precios y estadías mínimas puestos en el panel: .../exec?tipo=ajustes -> {"precios":[[desde,hasta,US$]],"minimas":[[desde,hasta,noches]]}
 function ajustesJson_() {
   const a = ajustesCal_();
-  return ContentService.createTextOutput(JSON.stringify({ precios: a.precios, minimas: a.minimas })).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ precios: a.precios, minimas: a.minimas, abrir: a.abrir })).setMimeType(ContentService.MimeType.JSON);
 }
 
 // ---- Calendario de reservas directas (.ics) -----------------------------
