@@ -637,15 +637,12 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const at=[];
   cam.forEach(c=>at.push(atnItem("cobro-"+(c.late?"atrasado":"camino")+"|"+c.s.cod,`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`)));
   if(ph)at.push(atnItem("tel|"+PPEND.map(s=>s.cod).join(","),`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`));
-  if(RVW){const con=new Set(RVW.slice(1).map(r=>String(r[1]||"").trim())),d3=new Date(today),d30=new Date(today);d3.setDate(d3.getDate()-3);d30.setDate(d30.getDate()-30);
-    live.filter(s=>/directo/i.test(s.src)&&s.cod&&ymd(s.co)<=ymd(d3)&&ymd(s.co)>=ymd(d30)&&!con.has(String(s.cod).trim())).forEach(s=>{const n=String(s.name||"").split(" ")[0];
-      at.push(atnItem("resena-rec|"+s.cod,`<div class="alert a-warn"><b>Recordatorio de reseña</b> · ${esc(s.name)} · salió el ${esc(fd(s.co))} y no dejó reseña · copiar mensaje: <a href="#" data-cp="es|${esc(n)}|${esc(s.cod)}">ES</a> · <a href="#" data-cp="en|${esc(n)}|${esc(s.cod)}">EN</a> · <a href="#" data-cp="pt|${esc(n)}|${esc(s.cod)}">PT</a></div>`))});
+  if(RVW){
     RVW.slice(1).filter(r=>r[1]&&/^pend/i.test(r[9]||"Pendiente")).forEach(r=>at.push(atnItem("resena-new|"+r[1]+"|"+(r[0]||""),`<div class="alert a-warn"><b>Reseña nueva</b> · ${esc(r[2]||"Huésped")} · ${esc(String(+r[4]||0))}★ · pendiente de publicar · <a href="#" class="h-gorev">Ir a Reseñas</a></div>`)))}
   if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
     if(mal.length){const u=mal[mal.length-1];at.push(atnItem("acc|"+String(u[0]),`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`))}}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
-  $("h-atn").querySelectorAll("a[data-cp]").forEach(a=>a.onclick=e=>{e.preventDefault();const [l,n,c]=a.dataset.cp.split("|");copiar(resTxt(l,n,c))});
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
   const R=(RESP||[]).slice(1).filter(r=>r[0]);const u=R[R.length-1];
