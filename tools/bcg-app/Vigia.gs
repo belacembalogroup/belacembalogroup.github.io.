@@ -54,6 +54,38 @@ function vigiaProblemas_(ahora) {
       out.push('NO CORRE: ' + t.nombre + '\n   Ultima corrida correcta: ' + ok + ' (hace ' + (horas < 48 ? Math.round(horas) + ' horas' : Math.round(horas / 24) + ' dias') + ')');
     }
   });
+  vigiaCalendario_(ahora).forEach(function (m) { out.push(m); });
+  return out;
+}
+
+/**
+ * Calendario de la web (4/12/2026): la copia de bloqueos y precios que arma sincronizarCalendario (otro proyecto de Apps Script)
+ * en la hoja "Calendario CBC". Se mira desde aca: celda E1 = ultima corrida de sincronizarCalendario (maximo 3 h;
+ * si todavia esta vacia no avisa) y fila "actualizado" = ultima vez que GitHub renovo calendario.js (maximo 9 h).
+ */
+var VIGIA_HOJA_CALENDARIO = '1FiQPa-c3Oa4VEOp6W8G8VpMVtVtwRMpK8dVq9Dbb2f8';
+function vigiaCalendario_(ahora) {
+  var out = [];
+  try {
+    var h = SpreadsheetApp.openById(VIGIA_HOJA_CALENDARIO).getSheets()[0];
+    var e1 = String(h.getRange('E1').getValue() || '').trim();
+    var t1 = e1 ? Date.parse(e1) : NaN;
+    if (!isNaN(t1) && (ahora - t1) / 3600000 > 3) {
+      out.push('NO CORRE: Calendario de la web (sincronizarCalendario, proyecto WebSite/App CBC)\n   Ultima corrida correcta: ' + e1 + ' (hace ' + Math.round((ahora - t1) / 3600000) + ' horas)');
+    }
+    var f = h.getRange('A1:B6').getValues();
+    for (var i = 0; i < f.length; i++) {
+      if (String(f[i][0]) === 'actualizado') {
+        var t2 = Date.parse(String(f[i][1]));
+        if (!isNaN(t2) && (ahora - t2) / 3600000 > 9) {
+          out.push('NO SE RENUEVA: calendario.js de la web (tarea de GitHub calendario.yml)\n   Ultima actualizacion: ' + f[i][1] + ' (hace ' + Math.round((ahora - t2) / 3600000) + ' horas)');
+        }
+        break;
+      }
+    }
+  } catch (e) {
+    out.push('NO SE PUDO REVISAR el calendario de la web: ' + (e && e.message || e));
+  }
   return out;
 }
 
