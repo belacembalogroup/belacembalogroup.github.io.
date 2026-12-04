@@ -121,6 +121,7 @@ main{position:relative}
 .ajb{all:unset;cursor:pointer;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;min-height:20px}
 .ajb.p{background:var(--ink);color:#fff}.ajb.g{border:1px solid #d6c9b3;color:var(--ink);background:#fff}.ajb:disabled{opacity:.5}
 .ajt{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--sand);font-size:12.5px;color:var(--soft)}
+@media(max-width:640px){body.hasprop aside .prop{display:block}body.hasprop aside .prop select{margin-top:4px;padding:8px 10px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -1176,7 +1177,7 @@ async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})
   const span=document.querySelector("aside .prop span");if(!span)return;
   const sel=document.createElement("select");sel.id="propsel";sel.setAttribute("aria-label","Propiedad");
   const o1=document.createElement("option");o1.value="";o1.textContent=span.textContent;const o2=document.createElement("option");o2.value="x";o2.textContent=r.nombre||"";sel.appendChild(o1);sel.appendChild(o2);
-  span.replaceWith(sel);
+  span.replaceWith(sel);document.body.classList.add("hasprop");
   const aplicar=()=>{const b=document.querySelector("nav button[aria-current=page]"),v=b?b.dataset.v:"hoy";
     if(PRIVON)Object.keys(TITLES).forEach(k=>{const e=$("v-"+k);if(e)e.hidden=true});
     document.querySelectorAll("#vp > section").forEach(s=>{s.hidden=!PRIVON||s.id!=="vp-"+v})};
