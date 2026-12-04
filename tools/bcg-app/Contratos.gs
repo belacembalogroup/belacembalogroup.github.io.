@@ -696,6 +696,40 @@ function reservaConfirmada(a) {
   return out;
 }
 
+var EMAIL_PAGO = {
+  es: { asunto: 'Pago completo recibido - Casa Bela Cembalo', titulo: 'Hola NOMBRE, ¡recibimos tu pago completo!',
+    p1: 'Tu reserva está al día: recibimos el pago final (saldo más depósito de garantía reembolsable).',
+    p2: '24 horas antes de tu llegada te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mail.',
+    p2hoy: 'Como llegás hoy, en la próxima hora te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mail.',
+    pago: 'Pago completo recibido', dep: 'Incluye depósito de garantía (reembolsable)' },
+  en: { asunto: 'Full payment received - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we received your full payment!',
+    p1: 'Your booking is all set: we received the final payment (balance plus refundable security deposit).',
+    p2: 'We will send you the check-in instructions 24 hours before you arrive. If you have any questions, just reply to this email.',
+    p2hoy: 'Since you arrive today, we will send you the check-in instructions within the next hour. If you have any questions, just reply to this email.',
+    pago: 'Full payment received', dep: 'Includes security deposit (refundable)' },
+  pt: { asunto: 'Pagamento completo recebido - Casa Bela Cembalo', titulo: 'Olá NOMBRE, recebemos seu pagamento completo!',
+    p1: 'Sua reserva está em dia: recebemos o pagamento final (saldo mais depósito de garantia reembolsável).',
+    p2: '24 horas antes da chegada enviamos as instruções de check-in. Se tiver dúvidas, responda este email.',
+    p2hoy: 'Como você chega hoje, enviaremos as instruções de check-in na próxima hora. Se tiver dúvidas, responda este email.',
+    pago: 'Pagamento completo recebido', dep: 'Inclui depósito de garantia (reembolsável)' }
+};
+
+/** Email de pago completo recibido. j = archivo de la reserva. Devuelve { asunto, html, texto }. */
+function emailPagoCompleto_(j, cod) {
+  var idioma = EMAIL_PAGO[j.idioma] ? j.idioma : 'es', c = EMAIL_PAGO[idioma];
+  var total = Number(j.estadia) + 60, deposito = total * 0.2;
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  var p2 = String(j.llegada) <= hoy ? c.p2hoy : c.p2;
+  var filas = filasEmail_(idioma, cod, j.llegada, j.salida, j.noches);
+  filas.push([c.pago, usdEmail_(total, idioma)]);
+  filas.push([c.dep, usdEmail_(deposito, idioma)]);
+  var nombre = String(j.nombre || '').split(' ')[0];
+  var titulo = c.titulo.replace('NOMBRE', nombre);
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.p1 + '\n\n' + p2 + '\n\n' + url,
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: [c.p1, p2], filas: filas, url: url }) };
+}
+
 /* ---------- Pago completo recibido (a mano desde el panel) ---------- */
 
 /** a = { codigo }. Requiere Reserva confirmada hecha. En modo prueba solo informa; no escribe nada. */
@@ -729,6 +763,7 @@ function pagoCompleto(a) {
   previstos.push(yaPago ? 'Pago final: ya estaba marcado en ' + cod + '.json' : 'Marcar el pago final como hecho en ' + cod + '.json (Mis reservas)');
   previstos.push(yaBanco ? 'Estadias: "Banco acreditado" ya dice "' + banco + '"' : 'Estadias: completar "Banco acreditado" con "' + textoBanco + '"');
   previstos.push(yaObs ? 'Estadias: la nota de pago ya estaba en Observaciones' : 'Estadias: agregar en Observaciones "' + textoObs + '"');
+  if (!yaPago) previstos.push('Enviar el email de pago completo recibido a ' + j.email);
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
 
@@ -737,6 +772,11 @@ function pagoCompleto(a) {
   if (!yaPago) {
     j.etapas = et; j.etapas.pago_final = { estado: 'hecho', fecha: hoy };
     f.setContent(JSON.stringify(j, null, 2));
+    try {
+      var em = emailPagoCompleto_(j, cod);
+      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
+      out.email = 'enviado a ' + j.email;
+    } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de pago completo (' + e.message + '). Avisale al huésped a mano.'); }
   }
   out.guardado = true;
   return out;
