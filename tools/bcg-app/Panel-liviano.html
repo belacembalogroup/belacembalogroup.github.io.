@@ -15,8 +15,9 @@ h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;margin:0;li
 aside{flex:1 1 260px;max-width:100%;background:#081014;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:20px}
 aside img{display:block;width:200px;max-width:100%;height:auto;margin:0 auto}
 aside .prop{font-size:12px;color:rgba(255,255,255,.6);font-weight:600}
+aside .lnk{display:flex;gap:8px}aside .lnk a{flex:1;text-align:center;padding:9px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600;text-decoration:none}aside .lnk a:hover{background:rgba(255,255,255,.1)}
 aside .prop span{display:block;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:500;font-size:14px}
-@media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:120px}aside .prop{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
+@media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:120px}aside .prop,aside .lnk{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
 nav{display:flex;flex-direction:column;gap:4px}
 nav button{all:unset;cursor:pointer;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:rgba(255,255,255,.75);font-size:15px}
 nav button[aria-current=page]{background:rgba(255,255,255,.1);color:#fff;font-weight:600}
@@ -112,6 +113,7 @@ main{position:relative}
 <aside>
   <img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.onerror=function(){this.outerHTML='<span style=&quot;color:#fff;font-weight:700;letter-spacing:.04em;font-size:18px&quot;>BELA CEMBALO GROUP</span>'};this.src='https://belacembalogroup.com/logo-bela-cembalo-group-blanco.svg'">
   <div class="prop">Propiedad<span>Casa Bela Cembalo · Atlántida</span></div>
+  <div class="lnk"><a href="https://www.airbnb.com/rooms/1327651047403152362" target="_blank" rel="noopener">Airbnb &#8599;</a><a href="https://www.instagram.com/casabelacembalo.uy/" target="_blank" rel="noopener">Instagram &#8599;</a></div>
   <nav aria-label="Secciones">
     <button type="button" data-v="hoy" aria-current="page">Hoy</button>
     <button type="button" data-v="calendario">Calendario</button>
