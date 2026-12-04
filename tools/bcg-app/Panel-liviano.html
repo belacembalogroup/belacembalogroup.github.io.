@@ -80,7 +80,7 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .cd.past.oa,.cd.past.od,.cd.past.ob{opacity:.65}
 .cd.sel{outline:2px solid var(--sun);outline-offset:1px}
 .cd.rng{background:#fdeee9;border-color:var(--sun)}
-.ajsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border:1px solid #d6c9b3;border-radius:12px;font-size:15px}.ajsum .lnk{all:unset;cursor:pointer;margin-left:auto;color:var(--sun);font-weight:600;font-size:13px}
+.ajsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border:1px solid #d6c9b3;border-radius:12px;font-size:15px}.ajf{display:inline-flex;align-items:center;gap:8px;background:#fbeee9;border-radius:12px;padding:6px 10px}.ajf small{display:block;font-size:11px;color:var(--soft)}.ajx{all:unset;cursor:pointer;color:var(--sun);font-size:18px;line-height:1;padding:0 2px}.ajsum .lnk{all:unset;cursor:pointer;margin-left:auto;color:var(--sun);font-weight:600;font-size:13px}
 .cd.nul{border:0;background:none;cursor:default;min-height:0}
 .cd .pr{color:var(--ink);font-weight:600}
 .cleg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:12px;align-items:center}
@@ -1019,9 +1019,11 @@ function clickDia(k,ev){selD=k;ev=ev||{};
   else if(ev.shiftKey&&ANC){SEL=new Set(rangoDias(ANC,k));SELW=false}
   else{SEL=new Set([k]);ANC=k;SELW=false}}
 function grupos(){const hk=ymd(today),ds=[...SEL].filter(x=>x>=hk).sort(),g=[];ds.forEach(x=>{const l=g[g.length-1];if(l&&nextD(l[1])===x)l[1]=x;else g.push([x,x])});return g}
-function selTxt(){const g=grupos(),n=g.reduce((s,r)=>s+rangoDias(r[0],r[1]).length,0),f=x=>pd(x).toLocaleDateString("es-UY",{day:"numeric",month:"short"});
-  if(!g.length)return"Elegí un día";if(g.length>1)return"<b>"+n+" días sueltos</b> en "+g.length+" grupos";
-  return"<b>"+(g[0][0]===g[0][1]?f(g[0][0]):f(g[0][0])+" → "+f(g[0][1]))+"</b> <span class=\"ajn\" style=\"margin:0\">"+n+(n===1?" noche":" noches")+"</span>"}
+function selTxt(){const g=grupos(),f=x=>pd(x).toLocaleDateString("es-UY",{day:"numeric",month:"short"}),nd=r=>rangoDias(r[0],r[1]).length,n=g.reduce((t,r)=>t+nd(r),0);
+  if(!g.length)return"Elegí un día";
+  const fich=r=>{const c=nd(r);return`<span class="ajf"><span><b>${r[0]===r[1]?f(r[0]):f(r[0])+" → "+f(r[1])}</b><small>${c} ${c===1?"día":"días"}</small></span>${g.length>1?`<button type="button" class="ajx" data-a="${r[0]}" aria-label="Quitar este grupo">×</button>`:""}</span>`};
+  if(g.length===1)return fich(g[0])+` <span class="ajn" style="margin:0">${n} ${n===1?"día":"días"}</span>`;
+  return`<span style="width:100%"><b>${g.length} grupos · ${n} días</b></span>`+g.map(fich).join("")}
 const AJN={bloqueo:"Bloqueado",desbloqueo:"Desbloqueado",precio:"Precio web",minima:"Estadía mínima"};
 const CLOSED0=CLOSED.map(r=>r.slice());
 function restar(rs,cuts){const cut=new Set();cuts.forEach(c=>{for(let d=pd(c[0]);ymd(d)<c[1];d.setDate(d.getDate()+1))cut.add(ymd(d))});const out=[];rs.forEach(r=>{let ini=null;for(let d=pd(r[0]);ymd(d)<=r[1];d.setDate(d.getDate()+1)){const k=ymd(d),fin=k>=r[1]||cut.has(k);if(fin){if(ini){out.push([ini,k]);ini=null}}else if(!ini)ini=k}});return out}
@@ -1052,12 +1054,12 @@ function adjForm(k){const hk=ymd(today);if(k<hk)return"";
   <div class="ajt">Vale para la web al instante. Airbnb solo recibe los bloqueos (puede tardar horas): bloqueá también en Airbnb. Los precios de Airbnb se cambian en Airbnb.</div>
   <div class="aja"><button type="button" id="adC" class="ajb g">Cancelar</button><button type="button" id="adG" class="ajb p">Guardar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p></div>`}
 function bindAdj(){const g=$("adG");if(!g)return;const t=$("adT");
-  const nn=()=>{$("adSum").innerHTML=selTxt()};
+  const nn=()=>{$("adSum").innerHTML=selTxt();document.querySelectorAll("#adSum .ajx").forEach(x=>x.onclick=()=>{const g=grupos().find(r=>r[0]===x.dataset.a);if(g)rangoDias(g[0],g[1]).forEach(d=>SEL.delete(d));if(!SEL.size)SEL.add(selD);nn();mk()})};
   const mk=()=>document.querySelectorAll("button.cd[data-k]").forEach(b=>b.classList.toggle("rng",SEL.has(b.dataset.k)));
   $("adMb").onclick=()=>{const m=$("adMan");m.hidden=!m.hidden;const g=grupos();if(g.length){$("adA").value=g[0][0];$("adB").value=g[g.length-1][1]}};
   t.onchange=()=>{const x=t.value,need=x==="precio"||x==="minima";$("adVl").hidden=!need;$("adVw").className="ajv"+(need?"":" solo");$("adVt").textContent=x==="precio"?"US$ por noche":"Noches mínimas";document.querySelectorAll("#ajs button").forEach(b=>b.classList.toggle("on",b.dataset.t===x))};
   document.querySelectorAll("#ajs button").forEach(b=>b.onclick=()=>{t.value=b.dataset.t;t.onchange()});
-  const man=()=>{const a=$("adA").value;if(!okd(a))return;if(!okd($("adB").value)||$("adB").value<a)$("adB").value=a;SEL=new Set(rangoDias(a,$("adB").value));ANC=a;SELW=false;nn();mk()};$("adA").onchange=man;$("adB").onchange=man;
+  const man=()=>{const a=$("adA").value;if(!okd(a))return;if(!okd($("adB").value)||$("adB").value<a)$("adB").value=a;SEL=new Set(rangoDias(a,$("adB").value));ANC=a;SELW=false;nn();mk()};$("adA").onchange=man;$("adB").onchange=man;nn();
   $("adC").onclick=()=>{selD=null;SEL=new Set();ANC=null;SELW=false;$("cdia").innerHTML='<p class="muted" style="margin:0">Tocá un día para ver el detalle.</p>';drawCal()};
   g.onclick=async()=>{const tp=t.value,v=$("adV").value.trim(),n=$("adN").value.trim(),m=$("adM"),gr=grupos();
     if(!gr.length){m.textContent="Elegí al menos un día de hoy en adelante.";return}
