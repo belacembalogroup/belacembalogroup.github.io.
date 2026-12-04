@@ -841,7 +841,9 @@ function instruccionesEgreso(a) { return enviarInstrucciones_(String(a.codigo ||
  * Ademas marca Check in completo (16:00 del dia de llegada) y Check out completo (10:00 del dia de salida) si el paso anterior ya esta hecho.
  * En MODO_PRUEBA solo anota en el registro lo que haria.
  */
-function revisarInstrucciones() {
+function revisarInstrucciones() { return vigiaCorrer_('instrucciones', revisarInstruccionesCore_); }
+
+function revisarInstruccionesCore_() {
   var ahora = new Date(), prueba = prop_('MODO_PRUEBA') !== '0';
   var hora = Number(Utilities.formatDate(ahora, 'America/Montevideo', 'H'));
   var v = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getDataRange().getValues();
@@ -880,7 +882,7 @@ function revisarInstrucciones() {
       hechos.push(c2 + ' ' + m.nombre + ': ' + (r2.ok ? (r2.modo === 'REAL' ? 'marcado' : 'PRUEBA, no se marca') : r2.error));
     });
   }
-  try { hechos = hechos.concat(revisarResenas_(ahora, hora, prueba)); } catch (e) { hechos.push('Resenas: ' + e.message); }
+  try { hechos = hechos.concat(revisarResenas_(ahora, hora, prueba)); vigiaOk_('resenas'); } catch (e) { hechos.push('Resenas: ' + e.message); vigiaError_('resenas', e.message); }
   Logger.log(prueba ? 'MODO PRUEBA. ' + JSON.stringify(hechos) : JSON.stringify(hechos));
 }
 

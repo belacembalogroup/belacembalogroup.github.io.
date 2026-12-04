@@ -50,11 +50,13 @@ function respaldoSemanal() {
     nombre = RESP_PREFIJO + hoy;
     var carpeta = respaldoCarpeta_();
     var yaEsta = carpeta.getFilesByName(nombre);
-    if (yaEsta.hasNext()) { respaldoRegistrar_('OK', nombre, 'Ya existia la copia de hoy'); return; }
+    if (yaEsta.hasNext()) { respaldoRegistrar_('OK', nombre, 'Ya existia la copia de hoy'); vigiaOk_('respaldo'); return; }
     DriveApp.getFileById(CLIENTES_SHEET).makeCopy(nombre, carpeta);
     var borradas = respaldoLimpiar_(carpeta);
     respaldoRegistrar_('OK', nombre, borradas ? 'Se borraron ' + borradas + ' copia(s) vieja(s)' : '');
+    vigiaOk_('respaldo');
   } catch (e) {
+    vigiaError_('respaldo', e && e.message || e);
     try { respaldoRegistrar_('Error', nombre, String(e && e.message || e)); } catch (_) {}
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: fallo el respaldo semanal',
       'No se pudo copiar la planilla de clientes a Drive.\n\nDetalle: ' + String(e && e.message || e) +

@@ -371,7 +371,7 @@ function airbnbSincronizar(dias) {
   return resumen;
 }
 
-function airbnbPasada_() { return airbnbSincronizar(AB_DIAS); }
+function airbnbPasada_() { return vigiaCorrer_('airbnb', function () { return airbnbSincronizar(AB_DIAS); }); }
 /** Para probar a mano: mira los ultimos 60 dias y anota en "Revisión Airbnb". */
 function abPrueba() { return airbnbSincronizar(AB_DIAS_PRUEBA); }
 

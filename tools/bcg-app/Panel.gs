@@ -223,9 +223,11 @@ function tipoCambioActualizar() {
     sh.getRange(1, 1, Math.max(sh.getLastRow(), filas.length), 4).clearContent();
     sh.getRange(1, 1, filas.length, 4).setValues(filas);
     var u = datos[datos.length - 1];
+    vigiaOk_('tipocambio');
     Logger.log('Tipo de cambio actualizado hasta ' + u.m + '/' + u.a + ' (' + u.v + ') desde ' + r.url);
     return 'Actualizado hasta ' + u.m + '/' + u.a;
   } catch (e) {
+    vigiaError_('tipocambio', e.message);
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: no se pudo actualizar el tipo de cambio',
       'El panel sigue usando el ultimo valor cargado.\n\n' + e.message + '\n\nSi INALE cambio el archivo, avisale a Claude en la charla del proyecto.');
     throw e;
