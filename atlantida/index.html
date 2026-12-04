@@ -473,9 +473,8 @@ const usd=v=>"US$ "+v.toLocaleString("es-UY");
 function quote(a,b){let base=0,net=0,miss=0,n=0;for(let d=parse(a);key(d)<b;d=addD(d,1)){const k=key(d);n++;if(!PR.airbnb[k]){miss++;continue}base+=PR.airbnb[k];net+=dprice(k)}
   if(miss)return null;net=Math.round(base*(1-DISC));const total=net+CLEAN;return{n,base,disc:base-net,net,total,sena:Math.round(total/2)}}
 const GAP={};
-const minFor=k=>{if(k===ABRIR_HOY)return 1;const m=k.slice(5,7);if(m==="01"||m==="02"||m==="03"){const g=GAP[k]||0;return g>=6?5:g===5?4:2}if(m==="11"||m==="12")return 2;if(m>="04"&&m<="10")return 3;return 1};
+const minFor=k=>{const m=k.slice(5,7);if(m==="01"||m==="02"||m==="03"){const g=GAP[k]||0;return g>=6?5:g===5?4:2}if(m==="11"||m==="12")return 2;if(m>="04"&&m<="10")return 3;return 1};
 const LAST="2027-10-31";
-const ABRIR_HOY="2026-12-04";
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -487,7 +486,6 @@ const CLOSED=[["2027-01-19","2027-01-21"]];
 const now=new Date();const today=key(new Date(now.getFullYear(),now.getMonth(),now.getDate()));
 const buildBusy=extra=>{busy.clear();Object.keys(GAP).forEach(k=>delete GAP[k]);
 for(const[s,e]of BUSY.concat(CLOSED,extra||[])){for(let d=parse(s);key(d)<e;d=addD(d,1))busy.add(key(d))}
-busy.delete(ABRIR_HOY);
 let gap=[];const flush=()=>{gap.forEach(k=>GAP[k]=gap.length);if(gap.length&&gap.length<minFor(gap[0]))gap.forEach(k=>busy.add(k));gap=[]};
 for(let d=parse(today);key(d)<=LAST;d=addD(d,1)){const k=key(d);if(busy.has(k))flush();else gap.push(k)}flush()};
 buildBusy();
@@ -508,7 +506,7 @@ function month(m){
   for(let i=1;i<=len;i++){
     const k=y+"-"+pad(mo+1)+"-"+pad(i);
     let c="day",dis=false,lab=T("libre");
-    if(k<today||(k===today&&k!==ABRIR_HOY)||k>LAST){c+=" past";dis=true;lab=T("no disponible")}
+    if(k<=today||k>LAST){c+=" past";dis=true;lab=T("no disponible")}
     else if(co&&k===co){lab=T("tu salida")}
     else if(busy.has(k)){
       if(ci&&!co&&k>ci&&freeRange(ci,k)){c+=" co";lab=T("libre para salida")}
