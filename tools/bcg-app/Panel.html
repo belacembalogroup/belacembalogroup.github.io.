@@ -79,6 +79,8 @@ input[type=search]{width:100%;max-width:420px;font:16px "Manrope",sans-serif;pad
 .cd.oa b,.cd.od b,.cd.ob b,.cd.oa small,.cd.od small,.cd.ob small{color:#fff;font-weight:600}
 .cd.past.oa,.cd.past.od,.cd.past.ob{opacity:.65}
 .cd.sel{outline:2px solid var(--sun);outline-offset:1px}
+.cd.rng{background:#fdeee9;border-color:var(--sun)}
+.ajsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border:1px solid #d6c9b3;border-radius:12px;font-size:15px}.ajsum .lnk{all:unset;cursor:pointer;margin-left:auto;color:var(--sun);font-weight:600;font-size:13px}
 .cd.nul{border:0;background:none;cursor:default;min-height:0}
 .cd .pr{color:var(--ink);font-weight:600}
 .cleg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:12px;align-items:center}
@@ -589,7 +591,7 @@ function gsRun(){const raw=$("gs").value.trim(),box=$("gsr");if(!raw||!ST){gsClo
   let h="",g="";items.forEach((it,i)=>{if(it.g!==g){g=it.g;h+="<h4>"+esc(g)+"</h4>"}h+=`<button type="button" data-i="${i}"><b>${esc(it.t)}</b><span class="muted">${esc(it.s)}</span></button>`});
   box.innerHTML=h;box.hidden=false;
   box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const it=items[+b.dataset.i];gsClose();$("gs").value="";it.f()})}
-function gsCal(d,k){gsNav("calendario");cy=d.getFullYear();cm=d.getMonth();selD=k;drawCal();drawDia(k);if(innerWidth<=640)$("cdia").scrollIntoView({behavior:"smooth"})}
+function gsCal(d,k){gsNav("calendario");cy=d.getFullYear();cm=d.getMonth();selD=k;SEL=new Set([k]);ANC=k;SELW=false;drawCal();drawDia(k);if(innerWidth<=640)$("cdia").scrollIntoView({behavior:"smooth"})}
 $("gs").addEventListener("input",gsRun);$("gs").addEventListener("focus",gsRun);
 $("gs").addEventListener("keydown",e=>{if(e.key==="Escape"){gsClose();$("gs").blur()}else if(e.key==="Enter"){const b=$("gsr").querySelector("button[data-i]");if(b)b.click()}});
 document.addEventListener("click",e=>{if(!e.target.closest(".gs"))gsClose()});
@@ -995,14 +997,14 @@ function drawCal(){const box=$("calbox");if(!ST&&mcp){box.innerHTML='<p class="m
   calcGaps();const mk=(yy,mm)=>{const f=new Date(yy,mm,1),off=(f.getDay()+6)%7,n=new Date(yy,mm+1,0).getDate();
     let h=`<div class="cm"><h3>${MES[mm]} ${yy}</h3><div class="cg">`+["L","M","M","J","V","S","D"].map(x=>`<div class="dh">${x}</div>`).join("");
     for(let i=0;i<off;i++)h+='<div class="cd nul"></div>';
-    for(let d=1;d<=n;d++){const dt=new Date(yy,mm,d),k=ymd(dt),o=occ(k),past=dt<today,cl=["cd"];if(past)cl.push("past");if(ymd(today)===k)cl.push("today");if(selD===k)cl.push("sel");
+    for(let d=1;d<=n;d++){const dt=new Date(yy,mm,d),k=ymd(dt),o=occ(k),past=dt<today,cl=["cd"];if(past)cl.push("past");if(ymd(today)===k)cl.push("today");if(selD===k)cl.push("sel");if(SEL.has(k))cl.push("rng");
       let inner=`<b>${d}</b>`;
       if(o){cl.push(o==="blk"||o==="gap"?"ob":chan(o)==="Airbnb"?"oa":"od");const first=o!=="blk"&&o!=="gap"&&k===ymd(o.ci);if(o==="blk"||o==="gap"){const pv=ymd(new Date(yy,mm,d-1));inner+=(occ(pv)!==o||dt.getDay()===1||d===1)?"<small>"+(o==="gap"?"Mín. noches":"Bloqueado")+"</small>":"<small>·</small>"}else if(first||dt.getDay()===1||d===1)inner+=`<small>${esc(o.name.split(" ")[0])}</small>`;else inner+="<small>·</small>"}
       else{const p=pxv(k);if(p&&!past)inner+=`<small class="pr">${p}</small><small>${Math.round(p*(1-(PRX.discount||0.1)))}</small>`}
       h+=`<button type="button" class="${cl.join(" ")}" data-k="${k}">${inner}</button>`}
     return h+"</div></div>"};
   const y2=cm===11?cy+1:cy,m2=(cm+1)%12;box.innerHTML=mk(cy,cm)+mk(y2,m2);
-  box.querySelectorAll("button.cd[data-k]").forEach(b=>b.onclick=()=>{selD=b.dataset.k;drawCal();drawDia(selD);if(innerWidth<=640)$("cdia").scrollIntoView({behavior:"smooth"})});if(selD)drawDia(selD)}
+  box.querySelectorAll("button.cd[data-k]").forEach(b=>b.onclick=ev=>{clickDia(b.dataset.k,ev);drawCal();drawDia(selD);if(innerWidth<=640)$("cdia").scrollIntoView({behavior:"smooth"})});if(selD)drawDia(selD)}
 function drawDia(k){const o=occ(k),p=pxv(k),f=s=>fd(pd(s)),box=$("cdia");let h=`<h2 style="font-size:22px;margin-bottom:6px">${esc(f(k))}</h2>`;
   if(o==="gap")h+=`<p class="muted" style="margin:0">No reservable: queda un hueco de ${GAPS[k].n} noche${GAPS[k].n>1?"s":""} entre dos reservas o bloqueos y la estadía mínima es de ${GAPS[k].min}. Airbnb y la web lo cierran por esa regla.</p>`;else if(o==="blk")h+='<p class="muted" style="margin:0">Noche bloqueada o reservada en Airbnb sin datos cargados en la planilla.</p>';
   else if(o){const nombre=o.name,c=chan(o);h+=`<ul class="list"><li><span class="muted">Huésped</span><span><b>${esc(nombre)}</b></span></li><li><span class="muted">Canal</span><span><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></span></li><li><span class="muted">Estadía</span><span>${esc(fd(o.ci))} → ${esc(fd(o.co))} · ${o.n} noches</span></li>${o.g?`<li><span class="muted">Huéspedes</span><span>${esc(o.g)}</span></li>`:""}<li><span class="muted">Neto</span><span>${o.net?usd(o.net):"–"}</span></li><li><span class="muted">Código</span><span>${esc(o.cod||"–")}</span></li></ul>`}
@@ -1010,6 +1012,18 @@ function drawDia(k){const o=occ(k),p=pxv(k),f=s=>fd(pd(s)),box=$("cdia");let h=`
   else h+='<p class="muted" style="margin:0">Libre. Sin precio cargado para esta fecha.</p>';
   try{h+=adjForm(k)}catch(e){errBanner(e)}
   box.innerHTML=h;try{bindAdj()}catch(e){errBanner(e)}}
+let SEL=new Set(),ANC=null,SELW=false;
+function rangoDias(a,b){if(a>b){const t=a;a=b;b=t}const o=[];for(let d=pd(a);ymd(d)<=b;d.setDate(d.getDate()+1))o.push(ymd(d));return o}
+function clickDia(k,ev){selD=k;ev=ev||{};
+  if(ev.metaKey||ev.ctrlKey){if(SEL.has(k)&&SEL.size>1)SEL.delete(k);else SEL.add(k);ANC=k;SELW=false}
+  else if(ev.shiftKey&&ANC){SEL=new Set(rangoDias(ANC,k));SELW=false}
+  else if(SELW&&ANC&&k!==ANC){SEL=new Set(rangoDias(ANC,k));SELW=false}
+  else if(SELW&&k===ANC){SELW=false}
+  else{SEL=new Set([k]);ANC=k;SELW=true}}
+function grupos(){const hk=ymd(today),ds=[...SEL].filter(x=>x>=hk).sort(),g=[];ds.forEach(x=>{const l=g[g.length-1];if(l&&nextD(l[1])===x)l[1]=x;else g.push([x,x])});return g}
+function selTxt(){const g=grupos(),n=g.reduce((s,r)=>s+rangoDias(r[0],r[1]).length,0),f=x=>pd(x).toLocaleDateString("es-UY",{day:"numeric",month:"short"});
+  if(!g.length)return"Elegí un día";if(g.length>1)return"<b>"+n+" días sueltos</b> en "+g.length+" grupos";
+  return"<b>"+(g[0][0]===g[0][1]?f(g[0][0]):f(g[0][0])+" → "+f(g[0][1]))+"</b> <span class=\"ajn\" style=\"margin:0\">"+n+(n===1?" noche":" noches")+"</span>"}
 const AJN={bloqueo:"Bloqueado",desbloqueo:"Desbloqueado",precio:"Precio web",minima:"Estadía mínima"};
 const CLOSED0=CLOSED.map(r=>r.slice());
 function restar(rs,cuts){const cut=new Set();cuts.forEach(c=>{for(let d=pd(c[0]);ymd(d)<c[1];d.setDate(d.getDate()+1))cut.add(ymd(d))});const out=[];rs.forEach(r=>{let ini=null;for(let d=pd(r[0]);ymd(d)<=r[1];d.setDate(d.getDate()+1)){const k=ymd(d),fin=k>=r[1]||cut.has(k);if(fin){if(ini){out.push([ini,k]);ini=null}}else if(!ini)ini=k}});return out}
@@ -1033,25 +1047,28 @@ function adjForm(k){const hk=ymd(today);if(k<hk)return"";
   return `<div class="ajc"><h3 style="margin:0;font:500 22px Georgia,serif">Ajustar días</h3>${cov?`<ul class="list" style="margin-top:8px">${cov}</ul>`:""}
   <div class="ajs" id="ajs"><button type="button" data-t="bloqueo" class="on">🔒<br>Bloquear</button><button type="button" data-t="desbloqueo">🔓<br>Desbloquear</button><button type="button" data-t="precio">US$<br>Precio web</button><button type="button" data-t="minima">🌙<br>Mínima</button></div>
   <input type="hidden" id="adT" value="bloqueo">
-  <div class="ajr"><label>Desde<input type="date" id="adA" value="${k}" min="${hk}"></label><span class="arr">→</span><label>Hasta (inclusive)<input type="date" id="adB" value="${k}" min="${hk}"></label></div>
-  <span class="ajn" id="adNn">1 noche</span>
+  <div class="ajsum"><span id="adSum">${selTxt()}</span><button type="button" class="lnk" id="adMb">Cambiar</button></div>
+  <div class="ajr" id="adMan" hidden style="margin-top:10px"><label>Desde<input type="date" id="adA" value="${k}" min="${hk}"></label><span class="arr">→</span><label>Hasta (inclusive)<input type="date" id="adB" value="${k}" min="${hk}"></label></div>
+  <p class="muted" style="margin:8px 0 0;font-size:12.5px">Tocá un día para empezar y otro para terminar. Shift: extiende. Cmd/Ctrl: suma días sueltos.</p>
   <div class="ajv solo" id="adVw"><label id="adVl" hidden><span id="adVt">US$ por noche</span><input type="number" id="adV" min="1" step="1"></label><label>Nota (opcional)<input type="text" id="adN" maxlength="60" placeholder="ej. uso propio"></label></div>
   <div class="ajt">Vale para la web al instante. Airbnb solo recibe los bloqueos (puede tardar horas): bloqueá también en Airbnb. Los precios de Airbnb se cambian en Airbnb.</div>
   <div class="aja"><button type="button" id="adC" class="ajb g">Cancelar</button><button type="button" id="adG" class="ajb p">Guardar</button></div><p class="muted" id="adM" style="margin:8px 0 0"></p></div>`}
 function bindAdj(){const g=$("adG");if(!g)return;const t=$("adT");
-  const nn=()=>{const a=$("adA").value,b=$("adB").value;if(okd(a)&&okd(b)&&b>=a){const n=Math.round((pd(b)-pd(a))/864e5)+1;$("adNn").textContent=n+(n===1?" noche":" noches");$("adNn").hidden=false}else $("adNn").hidden=true};
+  const nn=()=>{$("adSum").innerHTML=selTxt()};
+  const mk=()=>document.querySelectorAll("button.cd[data-k]").forEach(b=>b.classList.toggle("rng",SEL.has(b.dataset.k)));
+  $("adMb").onclick=()=>{const m=$("adMan");m.hidden=!m.hidden;const g=grupos();if(g.length){$("adA").value=g[0][0];$("adB").value=g[g.length-1][1]}};
   t.onchange=()=>{const x=t.value,need=x==="precio"||x==="minima";$("adVl").hidden=!need;$("adVw").className="ajv"+(need?"":" solo");$("adVt").textContent=x==="precio"?"US$ por noche":"Noches mínimas";document.querySelectorAll("#ajs button").forEach(b=>b.classList.toggle("on",b.dataset.t===x))};
   document.querySelectorAll("#ajs button").forEach(b=>b.onclick=()=>{t.value=b.dataset.t;t.onchange()});
-  $("adA").onchange=()=>{if($("adB").value<$("adA").value)$("adB").value=$("adA").value;nn()};$("adB").onchange=nn;nn();
-  $("adC").onclick=()=>{selD=null;$("cdia").innerHTML='<p class="muted" style="margin:0">Tocá un día para ver el detalle.</p>';drawCal()};
-  g.onclick=async()=>{const tp=t.value,a=$("adA").value,b2=$("adB").value,v=$("adV").value.trim(),n=$("adN").value.trim(),m=$("adM");
-    if(!okd(a)||!okd(b2)||b2<a){m.textContent="Revisá las fechas.";return}
-    if(a<ymd(today)){m.textContent="No se pueden cambiar días pasados.";return}
+  const man=()=>{const a=$("adA").value;if(!okd(a))return;if(!okd($("adB").value)||$("adB").value<a)$("adB").value=a;SEL=new Set(rangoDias(a,$("adB").value));ANC=a;SELW=false;nn();mk()};$("adA").onchange=man;$("adB").onchange=man;
+  $("adC").onclick=()=>{selD=null;SEL=new Set();ANC=null;SELW=false;$("cdia").innerHTML='<p class="muted" style="margin:0">Tocá un día para ver el detalle.</p>';drawCal()};
+  g.onclick=async()=>{const tp=t.value,v=$("adV").value.trim(),n=$("adN").value.trim(),m=$("adM"),gr=grupos();
+    if(!gr.length){m.textContent="Elegí al menos un día de hoy en adelante.";return}
     if(tp!=="bloqueo"&&tp!=="desbloqueo"&&!(+v>0)){m.textContent="Poné el valor (un número mayor a 0).";return}
     g.disabled=true;m.textContent="Guardando…";
-    try{const cur=await get("'Ajustes calendario'!A1:F500");let i=1;while(i<cur.length&&cur[i]&&cur[i][0])i++;const row=i+1;
-      await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+row+":F"+row,values:[[tp,"'"+a,"'"+nextD(b2),(tp==="bloqueo"||tp==="desbloqueo")?"":String(Math.round(+v)),n,"'"+ymd(new Date())]]});
-      await loadAdj();selD=a;drawCal();m.textContent="Guardado. La web lo muestra al instante."}
+    try{const cur=await get("'Ajustes calendario'!A1:F500");const libres=[];for(let i=1;i<cur.length;i++)if(!cur[i]||!cur[i][0])libres.push(i+1);let nx=Math.max(cur.length,1)+1;
+      for(const r of gr){const row=libres.length?libres.shift():nx++;
+        await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+row+":F"+row,values:[[tp,"'"+r[0],"'"+nextD(r[1]),(tp==="bloqueo"||tp==="desbloqueo")?"":String(Math.round(+v)),n,"'"+ymd(new Date())]]})}
+      await loadAdj();selD=gr[0][0];SEL=new Set();ANC=null;SELW=false;drawCal();m.textContent="Guardado ("+gr.length+(gr.length===1?" rango":" rangos")+"). La web lo muestra al instante."}
     catch(e){g.disabled=false;m.textContent="No se pudo guardar: "+((e&&e.message)||e)}}}
 // impresión y PDF
 const PVIEWS={resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",calendario:"Calendario",temporada:"Reporte de temporadas"};
