@@ -62,6 +62,7 @@ Hecho y probado:
 - **Segunda prueba completa real** el 3/12/2026 con `CBC-2027-XWTP`, empezando desde una solicitud nueva del formulario de la web: todo OK (contrato, firma, reserva confirmada, pago completo, instrucciones y completos, calendarios de web, panel y Airbnb). Datos de prueba borrados; MODO_PRUEBA en 1. Mis reservas ahora muestra un paso "Reservación CONFIRMADA" (se tilda con la seña); el icono de administrador del pie de la web abre `/panel/` en pestaña nueva.
 - **Mis reservas** (script público "WebSite/App CBC", `tools/apps_script_solicitudes.gs`, `leerReserva`): las líneas "instrucciones de check-in / check-out" se tildan cuando se enviaron (`instrucciones.ingreso|egreso` del `.json`).
 - **Panel**: logo vertical (`logo-bela-cembalo-group-vertical-blanco.svg`) en la barra lateral; en Reservas la columna Estado va antes de Pago Airbnb / banco.
+- **Ver contrato firmado** (3/12/2026): en la vista Contratos, cada contrato firmado tiene el botón "Ver firmado", que abre en pestaña nueva el PDF `Contrato firmado <código>.pdf` de la carpeta del huésped en Drive (`BCG/verContrato`, solo lectura). Sin firmar: "Aún sin firmar".
 - **Canal**: Fuente "Contrato directo" se muestra como Directa (azul) en Reservas, ficha del cliente y calendario.
 - **Prueba completa real** el 2/12/2026 con `CBC-2027-MSR6`: vista previa → enviar → firmar → Contrato firmado → Reserva confirmada → Pago completo recibido, todo OK. Datos de prueba (y los de `CBC-2026-533C`) borrados; MODO_PRUEBA vuelto a 1.
 
