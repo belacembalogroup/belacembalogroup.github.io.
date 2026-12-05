@@ -232,6 +232,9 @@ main{position:relative}
 
   <section id="v-temporada" hidden>
     <div class="tabs" id="ttabs"></div>
+    <div class="tabs" id="mtabs" style="margin-top:8px"></div>
+    <div id="mview" hidden style="margin-top:12px"></div>
+    <div id="tseason">
     <div class="kpis" style="margin-top:12px">
       <div class="kpi"><span>Ingreso final esperado</span><b id="t-inc">–</b><small id="t-inc2"></small></div>
       <div class="kpi"><span>Avance meta US$ 15.000</span><b id="t-meta">–</b><small id="t-meta2"></small></div>
@@ -274,6 +277,8 @@ main{position:relative}
       <div id="t-proy-note" class="muted" style="margin-top:8px"></div></div>
     <div class="card" style="margin-top:16px"><h2>Calendario turístico</h2><p class="muted">Fechas que mueven turistas hacia Atlántida y cuántas de sus noches ya tenés reservadas.</p>
       <div class="tbl" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>Evento</th><th>Fechas</th><th>Noches reservadas</th><th>Estado</th></tr></thead><tbody id="t-cal"></tbody></table></div><div id="t-cal-note" class="muted" style="margin-top:8px"></div></div>
+  
+    </div>
   </section>
   <section id="v-docs" hidden>
     <p class="muted">Subí facturas, recibos, planillas o reportes de Airbnb. Se guardan en Drive (carpeta «Por procesar») y quedan registrados abajo. Después se leen y se cargan; si algo no se entiende, queda como «Revisar».</p>
@@ -797,6 +802,7 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
   drawDemanda(all);
   try{drawRent(all)}catch(e){errBanner(e)}
   try{drawProy(all)}catch(e){errBanner(e)}
+  try{drawMes(all)}catch(e){errBanner(e);try{$("tseason").hidden=false;$("mview").hidden=true}catch(_){}}
 }
 function drawProy(all){
   const vs=all.filter(tValid),hoyI=di(today),f=n=>num2(n);
@@ -838,6 +844,52 @@ function drawRent(all){
   const pct=(x,y)=>y>0?(x/y*100).toFixed(0)+"%":"–",dd=tDn+tAn?"Directo: "+pct(tDn,tDn+tAn)+" de las noches y "+pct(tD,tT)+" del ingreso neto. ":"";
   $("t-rent-note").textContent=dd+"El neto por mes reparte cada reserva por noche; la comisión de cancelación va al mes del check-in. Resultado = neto del mes menos gastos operativos (convertidos con el tipo de cambio del mes); el total de resultado solo suma los meses con gastos cargados. La temporada 2025 tiene datos parciales (va de enero a octubre).";
 }
+let TMES=null;
+function mesData(all,y,i,G){
+  const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm)),lab=MESN[mm]+" "+String(yy).slice(2);
+  const o={y,yy,mm,lab,n:0,br:0,aj:0,co:0,net:0,res:[],pre:yy*12+mm<2025*12,fut:b>=di(today),dias:dim(yy,mm)};
+  all.forEach(s=>{
+    if(tValid(s)){const k=nIn(s,a,b);if(!k||!(s.n>0))return;const f=k/s.n;o.n+=k;o.net+=f*(s.net||0);o.br+=f*(s.br||0);o.aj+=f*(s.aj||0);o.co-=f*(s.cm||0);o.res.push({s,k,v:f*(s.net||0)})}
+    else if(s.ci&&s.net&&di(s.ci)>=a&&di(s.ci)<=b){o.net+=s.net;o.br+=(s.br||0);o.aj+=(s.aj||0);o.co-=(s.cm||0);o.res.push({s,k:0,v:s.net})}
+  });
+  const g=G.mon.find(x=>x.l===lab)||null;o.g=g;o.cats=[];
+  if(g)Object.keys(GM[2025]).forEach(k=>{const v=(GM[yy]&&GM[yy][k]&&GM[yy][k][mm])||0;o.cats.push([k,v,v/g.rt])});
+  return o}
+function drawMes(all){
+  const box=$("mview"),ts=$("tseason"),mt=$("mtabs");if(!box||!ts||!mt)return;
+  mt.innerHTML=`<button type="button" data-m="" aria-pressed="${TMES===null}">Toda la temporada</button>`+Array.from({length:12},(_,i)=>`<button type="button" data-m="${i}" aria-pressed="${TMES===i}">${MESN[(10+i)%12]}</button>`).join("");
+  mt.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{TMES=b.dataset.m===""?null:+b.dataset.m;drawTemp()}));
+  if(TMES===null){box.hidden=true;ts.hidden=false;return}
+  const ys=[TSEL,TSEL-1,TSEL-2].filter(y=>y>=2025),D=ys.map(y=>mesData(all,y,TMES,gSeason(y))),c=D[0],f=n=>num2(n),sd='<span class="muted">sin datos de ese mes</span>',pen='<span class="muted">Pendiente</span>',dash="—";
+  const hd=d=>d.y+(d.y===SEASON?"*":"")+(d.fut?'<div class="muted">reservado</div>':""),vacio=d=>d.pre&&!d.n&&!d.g;
+  const mes=MFULL[c.mm].charAt(0).toUpperCase()+MFULL[c.mm].slice(1)+" "+c.yy;
+  const kp=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${s||""}</small></div>`;
+  let h=`<h2 style="margin:4px 0 12px">${mes} · ${tLab(TSEL)}</h2><div class="kpis">`
+   +kp("Ingreso neto",c.net?usd(c.net):"–",c.fut?"reservado, no cobrado":"")
+   +kp("Noches / ocupación",c.n+" / "+(c.n/c.dias*100).toFixed(0)+"%","de "+c.dias+" noches")
+   +kp("Neto por noche",c.n&&c.net?usd(c.net/c.n):"–","después de comisión y ajustes")
+   +kp("Gastos del mes",c.g?usd(c.g.d):"Pendiente",c.g?mU(c.g.u)+" · operativos":"planilla aún sin cargar")
+   +kp("Resultado",c.g?usd(c.net-c.g.d):"–","neto menos gastos operativos")+`</div>`;
+  h+=`<div class="card" style="margin-top:16px"><h2>Comparación del mismo mes</h2><p class="muted">${MFULL[c.mm]} en cada temporada. Neto del anfitrión, repartido por noche.</p><div class="tbl" style="margin-top:8px"><table style="min-width:640px"><thead><tr><th>Temporada</th><th>Noches</th><th>Ocupación</th><th>Neto US$</th><th>Neto por noche</th><th>Gastos US$</th><th>Resultado</th><th>Variación</th></tr></thead><tbody>`
+   +D.map((d,i)=>{if(vacio(d))return`<tr><td>${hd(d)}</td><td colspan="7">${sd}</td></tr>`;const p=D[i+1],vr=p&&!vacio(p)&&p.net>0&&d.net?(d.net-p.net)/p.net*100:null;
+     return`<tr><td>${hd(d)}</td><td>${d.n||dash}</td><td>${d.n?(d.n/d.dias*100).toFixed(0)+"%":dash}</td><td><b>${d.net?f(d.net):dash}</b></td><td>${d.n&&d.net?f(d.net/d.n):dash}</td><td>${d.g?f(d.g.d):pen}</td><td>${d.g?f(d.net-d.g.d):dash}</td><td>${vr===null?dash:(vr>=0?"+":"")+vr.toFixed(0)+"%"}</td></tr>`}).join("")+`</tbody></table></div></div>`;
+  const r=(l,fn)=>`<tr><td>${l}</td>`+D.map(d=>vacio(d)?'<td class="muted">sin datos</td>':`<td>${fn(d)}</td>`).join("")+"</tr>";
+  h+=`<div class="card" style="margin-top:16px"><h2>Estado de resultados del mes</h2><p class="muted">US$. El resultado es provisional, no es utilidad neta contable.</p><div class="tbl" style="margin-top:8px"><table style="min-width:520px"><thead><tr><th>Concepto (US$)</th>`+D.map(d=>`<th>${d.y}${d.y===SEASON?"*":""}</th>`).join("")+`</tr></thead><tbody>`
+   +r("Ingresos brutos",d=>f(d.br))+r("Ajustes",d=>f(d.aj))+r("Comisiones Airbnb",d=>f(d.co))+r("<b>Ingreso final del anfitrión</b>",d=>"<b>"+f(d.net)+"</b>")
+   +r("Gastos operativos",d=>d.g?f(d.g.d)+'<div class="muted">'+mU(d.g.u)+"</div>":pen)+r("Resultado operativo",d=>d.g?f(d.net-d.g.d):dash)
+   +r("Obras (aparte)",d=>d.g?(d.g.ou?f(d.g.od)+'<div class="muted">'+mU(d.g.ou)+"</div>":"Sin registro"):pen)
+   +r("<b>Resultado provisional</b>",d=>d.g?"<b"+((d.net-d.g.d-d.g.od)<0?' style="color:#b3261e"':"")+">"+f(d.net-d.g.d-d.g.od)+"</b>":dash)
+   +`</tbody></table></div><div class="muted" style="margin-top:8px">* temporada en curso. Los gastos se cargan unas 2 semanas después de cada mes y cada mes se convierte con su tipo de cambio.</div></div>`;
+  const ks=Object.keys(GM[2025]).filter(k=>k.indexOf("OBRAS")!==0&&D.some(d=>d.cats.some(x=>x[0]===k&&x[1]>0)));
+  const cv=(d,k)=>{if(!d.g)return pen;const x=d.cats.find(z=>z[0]===k);return x&&x[1]>0?mU(x[1])+'<div class="muted">'+mD(x[2])+"</div>":'<span class="muted">—</span>'};
+  h+=`<div class="card" style="margin-top:16px"><h2>Gastos por categoría del mes</h2><p class="muted">Pesos ($U) con su equivalente en US$ al tipo de cambio del mes.</p><div class="tbl" style="margin-top:8px"><table style="min-width:520px"><thead><tr><th>Categoría</th>`+D.map(d=>`<th>${d.y}${d.y===SEASON?"*":""}</th>`).join("")+`</tr></thead><tbody>`
+   +(ks.length?ks.map(k=>`<tr><td>${esc(k)}</td>`+D.map(d=>`<td>${cv(d,k)}</td>`).join("")+"</tr>").join(""):`<tr><td colspan="${D.length+1}" class="muted">Sin gastos cargados en este mes.</td></tr>`)
+   +`<tr><td><b>Total operativo</b></td>`+D.map(d=>`<td>${d.g?"<b>"+mU(d.g.u)+'</b><div class="muted">'+mD(d.g.d)+"</div>":pen}</td>`).join("")+`</tr><tr><td>OBRAS / INVERSIONES</td>`+D.map(d=>`<td>${d.g?(d.g.ou?mU(d.g.ou)+'<div class="muted">'+mD(d.g.od)+"</div>":'<span class="muted">—</span>'):pen}</td>`).join("")+`</tr></tbody></table></div></div>`;
+  const rs=c.res.slice().sort((a,b)=>a.s.ci-b.s.ci),dd=x=>esc(x.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}));
+  h+=`<div class="card" style="margin-top:16px"><h2>Ingresos por reserva del mes</h2><p class="muted">Reservas que tocan ${MFULL[c.mm]}. Neto repartido por noche; la comisión de cancelación va al mes del check-in.</p><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Fechas</th><th>Noches del mes</th><th>Neto del mes US$</th><th>Cobro</th></tr></thead><tbody>`
+   +(rs.length?rs.map(x=>`<tr><td><b>${esc(x.s.name)}</b><div class="muted">${esc(x.s.cod)}</div></td><td><span class="pill ${chan(x.s)==="Airbnb"?"p-air":"p-dir"}">${chan(x.s)}</span></td><td>${dd(x.s.ci)} → ${dd(x.s.co)}</td><td>${x.k||dash}</td><td>${x.v?f(x.v):dash}</td><td>${tCobro(x.s)}</td></tr>`).join("")+`<tr><td><b>Total</b></td><td></td><td></td><td><b>${c.n}</b></td><td><b>${f(c.net)}</b></td><td></td></tr>`:`<tr><td colspan="6" class="muted">Sin reservas en este mes.</td></tr>`)
+   +`</tbody></table></div></div>`;
+  box.innerHTML=h;box.hidden=false;ts.hidden=true}
 /* ===== Demanda, precios y calendario turístico ===== */
 const di=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),dI=(y,m,d)=>Math.round(Date.UTC(y,m,d)/864e5),nIn=(s,a,b)=>{const lo=Math.max(di(s.ci),a),hi=Math.min(di(s.co)-1,b);return hi>=lo?hi-lo+1:0};
 const dim=(y,m)=>new Date(y,m+1,0).getDate(),MFULL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],MLAB=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
