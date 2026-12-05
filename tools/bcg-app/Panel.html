@@ -166,7 +166,7 @@ main{position:relative}
 <main>
   <div id="phead" class="onlyprint"></div>
   <div class="gs"><input type="search" id="gs" placeholder="Buscar huésped, código o fecha (ej. 14/12)" aria-label="Buscar en todo el panel" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div>
-  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
+  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bver" type="button">Abrir en PDF</button><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-resumen" hidden>
@@ -1277,6 +1277,18 @@ async function doPDF(){const v=curV,title=PVIEWS[v];try{const blob=makePDF(title
   if(DL){await DL.save({filename:name,data:blob})}else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}}
   catch(e){$("gmsg").hidden=false;$("gmsg").textContent="No se pudo descargar el PDF. Probá con Imprimir y elegí “Guardar como PDF”."}}
 $("bpdf").addEventListener("click",doPDF);
+function guardarPDF(blob,name){return DL?DL.save({filename:name,data:blob}):new Promise(r=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();r()})}
+function verPDF(){try{const v=curV,title=PVIEWS[v];if(!title)return;const blob=makePDF(title,pdfBlocks(v)),url=URL.createObjectURL(blob),name="BCG-"+v+"-"+ymd(today)+".pdf";
+  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){const w=window.open(url,"_blank");if(w)return}
+  const old=$("pdfov");if(old)old.remove();
+  const o=document.createElement("div");o.id="pdfov";o.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column";
+  o.innerHTML='<div style="display:flex;gap:8px;padding:10px;background:#fff;align-items:center;flex-wrap:wrap"><b style="flex:1;font:600 14px Manrope,sans-serif">'+esc(title)+'</b><button class="btn" id="pdfdl" type="button">Descargar</button><button class="btn" id="pdfnw" type="button">Abrir en pestaña nueva</button><button class="btn" id="pdfx" type="button">Cerrar</button></div><iframe title="PDF" style="flex:1;border:0;background:#fff;width:100%"></iframe>';
+  document.body.appendChild(o);o.querySelector("iframe").src=url;
+  const cerrar=()=>{o.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  $("pdfx").onclick=cerrar;$("pdfnw").onclick=()=>{window.open(url,"_blank")};
+  $("pdfdl").onclick=async()=>{try{await guardarPDF(blob,name)}catch(e){errBanner(e)}}}
+  catch(e){$("gmsg").hidden=false;$("gmsg").textContent="No se pudo abrir el PDF. Probá con Descargar PDF."}}
+$("bver").addEventListener("click",verPDF);
 setActs("calendario");
 $("reload").addEventListener("click",()=>{ZO=null;calInit=false;loadAll(true);if(!$("v-contratos").hidden)loadZoho();if(!$("v-resenas").hidden)loadRev(true);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)syncMail()});
 /* Propiedades extra opcionales: si el proyecto de Apps Script define privModulo, el selector de propiedad suma otra opcion. */
