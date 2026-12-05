@@ -32,6 +32,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'checkoutCompleto') out = checkoutCompleto(a);
   else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
   else if (server === 'BCG' && tool === 'verContrato') out = verContrato(a);
+  else if (server === 'BCG' && tool === 'asegurarHoja') out = asegurarHoja_(a);
   else if (server === 'BCG' && tool === 'estadoSync') out = estadoSync_();
   else if (server === 'BCG' && tool === 'modoEstado') out = { prueba: prop_('MODO_PRUEBA') !== '0' };
   else if (server === 'BCG' && tool === 'subirDocumento') out = subirDocumento(a);
@@ -141,6 +142,18 @@ function sheetGet_(a) {
 }
 
 // Texto con apostrofe inicial = texto literal (igual que al tipearlo en la hoja).
+// Crea (si falta) una de las pestanas que el panel edita. Solo nombres permitidos; nunca toca datos existentes.
+function asegurarHoja_(a) {
+  var ok = { 'Avisos propios': ['Aviso', 'Hecho', 'Fecha'], 'Avisos vistos': ['Aviso', 'Visto', 'Posponer hasta'] };
+  var n = String(a.nombre || ''), enc = ok[n];
+  if (!enc) throw new Error('Pestana no permitida');
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(n), creada = false;
+  if (!sh) { sh = ss.insertSheet(n); creada = true; }
+  if (!String(sh.getRange(1, 1).getValue() || '')) { sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  else if (n === 'Avisos vistos' && !String(sh.getRange(1, 3).getValue() || '')) sh.getRange(1, 3).setValue(enc[2]).setFontWeight('bold');
+  return { ok: true, creada: creada };
+}
+
 function sheetSet_(a) {
   var rg = rango_(a), vals = a.values;
   var txt = vals.map(function (f) { return f.map(function (c) { return String(c).charAt(0) === "'"; }); });
