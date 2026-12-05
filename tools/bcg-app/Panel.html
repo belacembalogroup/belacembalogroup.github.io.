@@ -134,6 +134,9 @@ main{position:relative}
 .dfi button{all:unset;cursor:pointer;color:var(--sun);font-size:20px;line-height:1;padding:4px 6px}
 .dac{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}.dac .muted{flex:1;min-width:180px;margin:0}
 .dac .go{all:unset;cursor:pointer;padding:12px 26px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:14px}.dac .go:disabled{opacity:.45;cursor:default}
+#modo{position:absolute;top:38px;right:14px;z-index:5;align-items:center;gap:6px;background:#fff;color:#1f2a30;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+#modo i{width:9px;height:9px;border-radius:50%;background:#2e9b5b;display:inline-block}#modo.t i{background:#d93025}
+@media(max-width:640px){#modo{top:38px;right:12px}main{padding-top:64px}}
 </style>
 </head>
 <body>
@@ -163,7 +166,7 @@ main{position:relative}
 <main>
   <div id="phead" class="onlyprint"></div>
   <div class="gs"><input type="search" id="gs" placeholder="Buscar huésped, código o fecha (ej. 14/12)" aria-label="Buscar en todo el panel" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div>
-  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
+  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-resumen" hidden>
@@ -1211,7 +1214,8 @@ async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})
   document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",aplicar));
   sel.onchange=()=>{PRIVON=sel.value==="x";document.body.classList.toggle("privon",PRIVON);const b=document.querySelector("nav button[aria-current=page]")||document.querySelector("nav button");b.click()};
   if(r.js)new Function("root",r.js)(cont)}catch(e){errBanner(e)}}
-(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp)cargarPriv();await loadAll(false);initCal()});
+function cartelModo(){try{if(!mcp)return;mcp.callTool("BCG","modoEstado",{}).then(r=>{try{const p=pj(r.payload)||{},m=$("modo");if(!m||typeof p.prueba!=="boolean")return;m.innerHTML='<i></i>'+(p.prueba?"Modo prueba":"En vivo");m.className=p.prueba?"t":"";m.style.display="inline-flex"}catch(e){}}).catch(()=>{})}catch(e){}}
+(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal()});
 }
 </script>
 </body>
