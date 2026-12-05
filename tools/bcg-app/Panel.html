@@ -214,7 +214,7 @@ main{position:relative}
     </div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
-      <div class="card"><h2>Necesita tu atención</h2><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
+      <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Pendientes del proyecto</h2><div id="h-pend"><p class="muted">Cargando…</p></div></div>
     <div class="card" id="h-doc" style="margin-top:16px"></div>
@@ -383,7 +383,8 @@ async function loadAll(fresh){
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
-    try{VISTOS=await get("'Avisos vistos'!A2:B500")}catch(_){VISTOS=null}
+    try{try{await mcp.callTool("BCG","asegurarHoja",{nombre:"Avisos vistos"})}catch(_){}VISTOS=await get("'Avisos vistos'!A2:C500")}catch(_){VISTOS=null}
+    try{await mcp.callTool("BCG","asegurarHoja",{nombre:"Avisos propios"});AVP=await get("'Avisos propios'!A2:C200")}catch(_){AVP=null}
     try{DOCS=await get("Documentos!A1:J300")}catch(_){DOCS=[]}
     try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
     try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
@@ -623,11 +624,58 @@ $("gs").addEventListener("keydown",e=>{if(e.key==="Escape"){gsClose();$("gs").bl
 document.addEventListener("click",e=>{if(!e.target.closest(".gs"))gsClose()});
 function stackTables(){document.querySelectorAll(".tbl.stk table").forEach(t=>{const hd=[...t.querySelectorAll("thead th")].map(x=>x.textContent.trim());t.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>{if(hd[i]&&td.colSpan<=1)td.dataset.l=hd[i]}))})}
 // ---- Pendientes del proyecto (pestaña «Pendientes»: A Tarea, B Hecho, C Fecha) ----
+/* ===== Edición de Pendientes y avisos propios; posponer avisos ===== */
+let AVP=null;const APSES=new Set();let PEDIT=false,AEDIT=false;
+const LROW=r=>[r[0]?"'"+r[0]:"",r[1]||"",r[2]?"'"+String(r[2]).replace(/^'/,""):""];
+const EDS='flex:1;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff';
+const EBS='min-width:44px;min-height:40px;padding:0 8px;flex:none';
+async function listaGuardar(pre,desde,filas){await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:pre+"!A"+desde+":C"+(desde+filas.length-1),values:filas.map(LROW)});try{await mcp.invalidate("Google Sheets")}catch(_){}}
+function listaOps(pre,arr,redraw,msgEl){
+  const run=async f=>{const snap=arr.map(r=>r.slice());msgEl.textContent="Guardando…";
+    try{await f();msgEl.textContent="";PSES.clear();redraw()}catch(err){arr.length=0;snap.forEach(r=>arr.push(r));msgEl.textContent="No se pudo guardar: "+why(err);redraw(msgEl.textContent)}};
+  return{
+    edit:(i,t)=>run(async()=>{arr[i]=[t,arr[i][1]||"",arr[i][2]||""];await listaGuardar(pre,i+2,[arr[i]])}),
+    mover:(i,j)=>run(async()=>{const a=Math.min(i,j),b=Math.max(i,j),x=arr[i];arr[i]=arr[j];arr[j]=x;await listaGuardar(pre,a+2,arr.slice(a,b+1))}),
+    borrar:i=>run(async()=>{arr.splice(i,1);await listaGuardar(pre,i+2,arr.slice(i).concat([["","",""]]))}),
+    agregar:t=>run(async()=>{arr.push([t,"",""]);await listaGuardar(pre,arr.length+1,[arr[arr.length-1]])})}}
+function listaEditor(el,pre,arr,redraw,ph){
+  const R=arr.map((r,i)=>({i,t:r[0]||"",ok:/^s[ií]/i.test(r[1]||"")})).filter(x=>x.t&&!x.ok);
+  el.innerHTML=R.map((x,k)=>`<div style="display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><input type="text" data-e="${x.i}" value="${esc(x.t)}" style="${EDS}"><button class="btn" type="button" data-up="${k}" style="${EBS}"${k?"":" disabled"}>↑</button><button class="btn" type="button" data-dn="${k}" style="${EBS}"${k<R.length-1?"":" disabled"}>↓</button><button class="btn" type="button" data-del="${x.i}" style="${EBS}">🗑</button></div>`).join("")
+    +`<div style="display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding:8px 0"><input type="text" id="le-new" placeholder="${esc(ph)}" style="${EDS}"><button class="btn" type="button" id="le-add" style="${EBS};padding:0 14px">Agregar</button></div><p class="muted" id="le-msg" style="margin:4px 0 0"></p>`;
+  const msg=el.querySelector("#le-msg"),ops=listaOps(pre,arr,redraw,msg);
+  el.querySelectorAll("input[data-e]").forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.e,t=inp.value.trim();if(!t){inp.value=arr[i][0];return}if(t!==arr[i][0])ops.edit(i,t)});
+  el.querySelectorAll("button[data-up]").forEach(b=>b.onclick=()=>{const k=+b.dataset.up;ops.mover(R[k].i,R[k-1].i)});
+  el.querySelectorAll("button[data-dn]").forEach(b=>b.onclick=()=>{const k=+b.dataset.dn;ops.mover(R[k].i,R[k+1].i)});
+  el.querySelectorAll("button[data-del]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="¿Borrar?";b.style.background="#fde8e4";setTimeout(()=>{try{b.dataset.sure="";b.textContent="🗑";b.style.background=""}catch(_){}},4000);return}ops.borrar(+b.dataset.del)});
+  const add=()=>{const n=el.querySelector("#le-new"),t=n.value.trim();if(t)ops.agregar(t)};
+  el.querySelector("#le-add").onclick=add;el.querySelector("#le-new").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
+function drawAP(){const box=$("h-ap");if(!box)return;
+  const hoy=ymd(today);
+  if(AVP===null){box.innerHTML="";}
+  else{
+    const R=AVP.map((r,i)=>({row:i+2,t:r[0]||"",ok:/^s[ií]/i.test(r[1]||"")})).filter(x=>x.t&&(!x.ok||APSES.has(x.row)));
+    const tb=`<div style="display:flex;justify-content:flex-end"><button class="btn" type="button" id="h-aedit" style="min-height:36px;padding:0 14px">${AEDIT?"Listo":"Editar mis avisos"}</button></div>`;
+    if(AEDIT){box.innerHTML=tb+'<div id="h-aed"></div>';listaEditor($("h-aed"),"'Avisos propios'",AVP,m=>{drawAP();if(m){const e=$("le-msg");if(e)e.textContent=m}},"Nuevo aviso propio…")}
+    else{box.innerHTML=tb+R.map(x=>`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ap="${x.row}"${x.ok?" checked":""} style="width:20px;height:20px;margin-top:14px;flex:none"><div style="flex:1;${x.ok?"text-decoration:line-through;opacity:.6":""}"><div class="alert a-info"><b>Nota</b> · ${esc(x.t)}</div></div></div>`).join("");
+      if(R.length){const a=$("h-atn");if(a&&!a.querySelector("input[data-ak]"))a.innerHTML=""}
+      box.querySelectorAll("input[data-ap]").forEach(c=>c.onchange=async()=>{const row=+c.dataset.ap,on=c.checked,i=row-2,old=AVP[i].slice();c.disabled=true;
+        try{AVP[i]=[old[0],on?"Sí":"",on?hoy:""];await listaGuardar("'Avisos propios'",row,[AVP[i]]);if(on)APSES.add(row);else APSES.delete(row);drawHoy()}
+        catch(err){AVP[i]=old;c.checked=!on;c.disabled=false}})}
+    const eb=$("h-aedit");if(eb)eb.onclick=()=>{AEDIT=!AEDIT;drawAP()}}
+  const a=$("h-atn");if(a&&VISTOS)a.querySelectorAll("input[data-ak]:not(:checked)").forEach(c=>{if(c.parentNode.querySelector("select[data-sn]"))return;
+    const s=document.createElement("select");s.setAttribute("data-sn","1");s.innerHTML='<option value="">Posponer…</option><option value="1">1 día</option><option value="3">3 días</option><option value="7">1 semana</option>';
+    s.style.cssText="flex:none;font-size:12px;margin-top:10px;max-width:100px;min-height:32px";
+    s.onchange=async()=>{const d=+s.value;if(!d)return;s.disabled=true;try{await avisoPosponer(c.dataset.ak,d);drawHoy()}catch(err){s.disabled=false;s.value=""}};c.parentNode.appendChild(s)})}
+async function avisoPosponer(k,dias){const h=new Date(today);h.setDate(h.getDate()+dias);const fila=[k,ymd(today),ymd(h)],i=VISTOS.findIndex(r=>String(r[0]||"").replace(/^'/,"")===k),n=i>=0?i:VISTOS.length;
+  await listaGuardar("'Avisos vistos'",n+2,[[k,"'"+fila[1],fila[2]]]);VISTOS[n]=fila}
 let PEND=null;const PSES=new Set();
 function drawPend(){const el=$("h-pend");if(!el)return;
   if(!PEND){el.innerHTML='<p class="muted">No se pudo leer la pestaña “Pendientes”.</p>';return}
   const R=PEND.map((r,i)=>({row:i+2,t:r[0]||"",ok:/^s[ií]/i.test(r[1]||""),f:String(r[2]||"").replace(/^'/,"")})).filter(x=>x.t&&(!x.ok||PSES.has(x.row)));
-  el.innerHTML=(R.length?`<p class="muted" style="margin:0 0 6px">${R.filter(x=>!x.ok).length} pendientes</p>`:'<p class="muted">No hay pendientes.</p>')+R.map(x=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;min-height:44px"><input type="checkbox" data-r="${x.row}"${x.ok?" checked":""} style="width:20px;height:20px;margin-top:1px;flex:none"><span style="${x.ok?"text-decoration:line-through;color:var(--soft)":""}">${esc(x.t)}${x.ok&&x.f?` <span class="muted">· ${esc(x.f)}</span>`:""}</span></label>`).join("")+'<p class="muted" id="h-pmsg" style="margin:8px 0 0"></p>';
+  const tbp=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px"><p class="muted" style="margin:0">${R.filter(x=>!x.ok).length} pendientes</p><button class="btn" type="button" id="h-pedit" style="min-height:36px;padding:0 14px">${PEDIT?"Listo":"Editar"}</button></div>`;
+  if(PEDIT){el.innerHTML=tbp+'<div id="h-ped"></div>';$("h-pedit").onclick=()=>{PEDIT=false;drawPend()};listaEditor($("h-ped"),"Pendientes",PEND,m=>{drawPend();if(m){const e=$("le-msg");if(e)e.textContent=m}},"Nuevo pendiente…");return}
+  el.innerHTML=tbp+(R.length?"":'<p class="muted">No hay pendientes.</p>')+R.map(x=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;min-height:44px"><input type="checkbox" data-r="${x.row}"${x.ok?" checked":""} style="width:20px;height:20px;margin-top:1px;flex:none"><span style="${x.ok?"text-decoration:line-through;color:var(--soft)":""}">${esc(x.t)}${x.ok&&x.f?` <span class="muted">· ${esc(x.f)}</span>`:""}</span></label>`).join("")+'<p class="muted" id="h-pmsg" style="margin:8px 0 0"></p>';
+  $("h-pedit").onclick=()=>{PEDIT=true;drawPend()};
   el.querySelectorAll("input[data-r]").forEach(c=>c.onchange=async()=>{const row=+c.dataset.r,on=c.checked,msg=$("h-pmsg");c.disabled=true;msg.textContent="Guardando…";
     try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"Pendientes!B"+row+":C"+row,values:[[on?"Sí":"",on?"'"+ymd(today):""]]});
       try{await mcp.invalidate("Google Sheets")}catch(_){}
@@ -680,11 +728,11 @@ function copiar(t){try{navigator.clipboard.writeText(t).then(()=>{},()=>window.p
 // ---- Avisos vistos (pestaña «Avisos vistos»: A Clave, B Fecha). Un aviso automático marcado queda oculto mientras no cambie su causa; al desmarcar vuelve. ----
 let VISTOS=null;const ASES=new Set();
 async function avisoMarcar(k,on){
-  if(on){const ini=VISTOS.length+2;await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Avisos vistos'!A"+ini+":B"+ini,values:[["'"+k,"'"+ymd(today)]]});VISTOS.push([k,ymd(today)]);ASES.add(k)}
-  else{const i=VISTOS.findIndex(r=>String(r[0]||"").replace(/^'/,"")===k);if(i>=0){await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Avisos vistos'!A"+(i+2)+":B"+(i+2),values:[["",""]]});VISTOS[i]=["",""]}ASES.delete(k)}
-  try{await mcp.invalidate("Google Sheets")}catch(_){}}
+  const i=VISTOS.findIndex(r=>String(r[0]||"").replace(/^'/,"")===k);
+  if(on){const n=i>=0?i:VISTOS.length,fila=[k,ymd(today),""];await listaGuardar("'Avisos vistos'",n+2,[[k,"'"+ymd(today),""]]);VISTOS[n]=fila;ASES.add(k)}
+  else{if(i>=0){await listaGuardar("'Avisos vistos'",i+2,[["","",""]]);VISTOS[i]=["","",""]}ASES.delete(k)}}
 const atnItem=(k,html)=>{const on=ASES.has(k);if(visto(k)&&!on)return"";return`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ak="${esc(k)}"${on?" checked":""} style="width:20px;height:20px;margin-top:14px;flex:none"><div style="flex:1;${on?"text-decoration:line-through;opacity:.6":""}">${html}</div></div>`};
-const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k);
+const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k&&(!r[2]||String(r[2]).replace(/^'/,"")>ymd(today)));
 // Actualización automática de «Hoy» cada 5 min (solo con la pestaña visible, sin formularios abiertos ni cursor en un campo).
 setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;loadAll(true)}catch(_){}},300000);
 // ---- Hoy ----
@@ -729,6 +777,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
+  try{drawAP()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
