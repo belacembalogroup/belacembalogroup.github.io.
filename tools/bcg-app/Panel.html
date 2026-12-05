@@ -123,6 +123,17 @@ main{position:relative}
 .ajt{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--sand);font-size:12.5px;color:var(--soft)}
 @media(max-width:640px){body.hasprop aside .prop{display:block}body.hasprop aside .prop select{margin-top:4px;padding:8px 10px;font-size:13px}}
 @media(max-width:640px){.app{overflow-x:clip}main{min-width:0;max-width:100vw}.card,.tbl,section{min-width:0;max-width:100%}#d-file{width:100%;max-width:100%;box-sizing:border-box;font-size:14px}}
+.dz{position:relative;overflow:hidden;display:block;margin-top:14px;border:2px dashed #d6c9b3;border-radius:16px;background:#fcfaf6;text-align:center;padding:24px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+.dz.over{background:#fdeee9;border-color:var(--sun)}.dz:focus-within{outline:2px solid var(--sun);outline-offset:2px}
+.dz input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.dz .ic{width:46px;height:46px;border-radius:50%;background:#fbeee9;color:var(--sun);display:grid;place-items:center;margin:0 auto 8px;font-size:22px}
+.dz b{display:block;font-size:15px}.dz .lk{color:var(--sun);font-weight:600}
+.dfl{margin-top:14px;display:grid;gap:8px}.dfi{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.dfi .t{flex:none;width:36px;height:36px;border-radius:9px;background:#f1ece2;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--gold)}
+.dfi div{flex:1;min-width:0}.dfi b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.dfi small{display:block;color:var(--soft);font-size:12px}.dfi small.er{color:#b3261e}
+.dfi button{all:unset;cursor:pointer;color:var(--sun);font-size:20px;line-height:1;padding:4px 6px}
+.dac{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}.dac .muted{flex:1;min-width:180px;margin:0}
+.dac .go{all:unset;cursor:pointer;padding:12px 26px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:14px}.dac .go:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -263,7 +274,11 @@ main{position:relative}
   </section>
   <section id="v-docs" hidden>
     <p class="muted">Subí facturas, recibos, planillas o reportes de Airbnb. Se guardan en Drive (carpeta «Por procesar») y quedan registrados abajo. Después se leen y se cargan; si algo no se entiende, queda como «Revisar».</p>
-    <div class="card"><h2>Subir documentos</h2><input type="file" id="d-file" multiple accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.heic,.txt"><div style="margin-top:10px"><button class="btn" id="d-subir" type="button">Subir</button></div><div id="d-msg" class="muted" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Subir documentos</h2><p class="muted" style="margin:0">PDF, CSV, Excel, imágenes o texto · hasta 8 MB cada uno.</p>
+      <label class="dz" id="d-dz" for="d-file"><input type="file" id="d-file" multiple accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.heic,.txt"><div class="ic">⬆</div><b>Arrastrá los archivos acá</b><span class="muted">o <span class="lk">elegí desde tu dispositivo</span></span></label>
+      <div class="dfl" id="d-list"></div>
+      <div class="dac"><span class="muted" id="d-cnt">Se guardan en Drive, carpeta «Por procesar».</span><button type="button" class="go" id="d-subir" disabled>Subir</button></div>
+      <div id="d-msg" class="muted" style="margin-top:8px"></div></div>
     <div class="card" id="d-run" style="margin-top:16px"></div>
     <div class="card" style="margin-top:16px"><h2>Registro</h2><div class="tbl"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="d-body"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div></div>
   </section>
@@ -937,7 +952,18 @@ function drawRun(id,hoy){try{const el=$(id||"d-run");if(!el)return;const D=DOCS|
     el.innerHTML=`<h2${late?' style="color:var(--text-danger)"':""}>Lectura de documentos cargados</h2><table style="width:100%;min-width:0;table-layout:fixed;overflow-wrap:anywhere"><tr><td class="muted" style="width:130px">Última corrida</td><td${late?' style="color:var(--text-danger)"':""}>${last===null?"todavía sin registro":esc(wd(last)+" "+hm(last)+(late?" · hace más de 13 horas":"")+(res?" · "+res:""))}</td></tr><tr><td class="muted">Próxima corrida</td><td>${nx===null?"–":esc(wd(nx)+" "+hm(nx))}</td></tr>${hoy?`<tr><td class="muted">Para revisar</td><td>${rv} documento${rv===1?"":"s"} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></td></tr>`:""}</table><p class="muted" style="margin:8px 0 0">Hora de Montevideo. Corre a las 8:17, 14:17 y 20:17.</p>${late?'<p style="color:var(--text-danger);margin:6px 0 0">La tarea puede no estar corriendo.</p>':""}`}catch(e){errBanner(e)}}
 function drawDocs(){const b=$("d-body");if(!b)return;drawRun();const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend|^dupl/i.test(s)?"p-info":"p-warn";
   b.innerHTML=r.map(x=>`<tr><td>${esc(x[0]||"")}</td><td>${esc(x[1]||"")}</td><td>${esc(x[2]||"–")}</td><td><span class="pill ${pc(x[3]||"")}">${esc(x[3]||"Pendiente")}</span></td><td>${esc(x[4]||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Todavía no subiste documentos.</td></tr>'}
-try{$("d-subir").onclick=async()=>{const fs=[...$("d-file").files],m=$("d-msg");if(!fs.length){m.textContent="Elegí al menos un archivo.";return}
+let DSEL=[];
+function drawSel(){try{const L=$("d-list"),b=$("d-subir"),c=$("d-cnt");if(!L)return;const fm=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toLocaleString("es-UY",{maximumFractionDigits:1})+" MB";
+  L.innerHTML=DSEL.map((f,i)=>{const ext=((f.name.match(/\.([A-Za-z0-9]+)$/)||[])[1]||"").toUpperCase().slice(0,4),big=f.size>8*1024*1024;return `<div class="dfi"><span class="t">${esc(ext||"ARCH")}</span><div><b>${esc(f.name)}</b><small${big?' class="er"':""}>${fm(f.size)} · ${big?"pesa más de 8 MB, no se va a subir":"listo para subir"}</small></div><button type="button" data-i="${i}" aria-label="Quitar">×</button></div>`}).join("");
+  L.querySelectorAll("button").forEach(x=>x.onclick=()=>{DSEL.splice(+x.dataset.i,1);drawSel()});
+  b.disabled=!DSEL.length;b.textContent=DSEL.length?"Subir "+DSEL.length+(DSEL.length===1?" archivo":" archivos"):"Subir";
+  c.textContent=DSEL.length?DSEL.length+(DSEL.length===1?" archivo":" archivos")+" · se guardan en Drive, carpeta «Por procesar»":"Se guardan en Drive, carpeta «Por procesar»."}catch(e){errBanner(e)}}
+function addSel(files){try{[...files].forEach(f=>{if(!DSEL.some(x=>x.name===f.name&&x.size===f.size))DSEL.push(f)});drawSel()}catch(e){errBanner(e)}}
+try{const dz=$("d-dz"),fi=$("d-file");fi.onchange=()=>{addSel(fi.files);fi.value=""};
+  ["dragenter","dragover"].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add("over")}));
+  ["dragleave","drop"].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove("over")}));
+  dz.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files)addSel(e.dataTransfer.files)})}catch(e){errBanner(e)}
+try{$("d-subir").onclick=async()=>{const fs=DSEL.slice(),m=$("d-msg");if(!fs.length){m.textContent="Elegí al menos un archivo.";return}
   if(!mcp){m.textContent="Abrí el panel desde su dirección de Apps Script.";return}
   $("d-subir").disabled=true;let ok=0,dup=0;const er=[];
   for(let i=0;i<fs.length;i++){const f=fs[i];m.textContent="Subiendo "+(i+1)+" de "+fs.length+": "+f.name+"…";
@@ -945,7 +971,7 @@ try{$("d-subir").onclick=async()=>{const fs=[...$("d-file").files],m=$("d-msg");
       const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]||"");fr.onerror=()=>rej(new Error("no se pudo leer"));fr.readAsDataURL(f)});
       const r=await mcp.callTool("BCG","subirDocumento",{nombre:f.name,mime:f.type||"",b64});const p=pj(r.payload)||{};if(p.ok)ok++;else if(p.dup)dup++;else er.push(f.name+": "+(p.error||"error"))}
     catch(e){er.push(f.name+": "+((e&&e.message)||e))}}
-  m.textContent=ok+" subido"+(ok===1?"":"s")+(dup?" · "+dup+" ya estaba"+(dup===1?"":"n"):"")+(er.length?" · "+er.join("; "):"");$("d-file").value="";$("d-subir").disabled=false;loadDocs()}}catch(e){errBanner(e)}
+  m.textContent=ok+" subido"+(ok===1?"":"s")+(dup?" · "+dup+" ya estaba"+(dup===1?"":"n"):"")+(er.length?" · "+er.join("; "):"");$("d-file").value="";DSEL=[];drawSel();$("d-subir").disabled=!DSEL.length;loadDocs()}}catch(e){errBanner(e)}
 async function loadZoho(){if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" class="muted">Abrí este panel desde claude.ai.</td></tr>';return}
   try{const r=await mcp.callTool("Zoho Sign","ZohoMCP_executeTool",{body:{tool_name:"ZohoSign_getRequestList",service_name:"ZohoSign",arguments:{query_params:{row_count:50,sort_column:"created_time",sort_order:"DESC"}}}},{cache:{staleTime:60000,gcTime:600000}});
     let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){}}const list=(p&&p.data&&p.data.requests)||(p&&p.requests)||[];ZO=list;
