@@ -1279,7 +1279,7 @@ async function doPDF(){const v=curV,title=PVIEWS[v];try{const blob=makePDF(title
 $("bpdf").addEventListener("click",doPDF);
 function guardarPDF(blob,name){return DL?DL.save({filename:name,data:blob}):new Promise(r=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();r()})}
 function verPDF(){try{const v=curV,title=PVIEWS[v];if(!title)return;const blob=makePDF(title,pdfBlocks(v)),url=URL.createObjectURL(blob),name="BCG-"+v+"-"+ymd(today)+".pdf";
-  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){const w=window.open(url,"_blank");if(w)return}
+  const w=window.open(url,"_blank");if(w)return
   const old=$("pdfov");if(old)old.remove();
   const o=document.createElement("div");o.id="pdfov";o.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column";
   o.innerHTML='<div style="display:flex;gap:8px;padding:10px;background:#fff;align-items:center;flex-wrap:wrap"><b style="flex:1;font:600 14px Manrope,sans-serif">'+esc(title)+'</b><button class="btn" id="pdfdl" type="button">Descargar</button><button class="btn" id="pdfnw" type="button">Abrir en pestaña nueva</button><button class="btn" id="pdfx" type="button">Cerrar</button></div><iframe title="PDF" style="flex:1;border:0;background:#fff;width:100%"></iframe>';
