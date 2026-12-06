@@ -41,6 +41,9 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .asc{all:unset;cursor:pointer;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--soft)}.asc:hover{background:var(--sand)}
 @media(max-width:640px){#as-open .t{display:none}#as-open{padding:0 16px}#as-panel{right:8px;left:8px;bottom:8px;width:auto;height:80vh}}
 @media print{#as-panel,#as-open{display:none!important}}
+.asv{all:unset;cursor:pointer;width:48px;height:48px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+.asv:hover{border-color:var(--ink)}.asv svg{width:20px;height:20px}.asv.on{background:#e2694f;border-color:#e2694f;color:#fff;animation:asp 1.2s infinite}
+@keyframes asp{0%,100%{box-shadow:0 0 0 0 rgba(226,105,79,.5)}50%{box-shadow:0 0 0 8px rgba(226,105,79,0)}}
 .asx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:10px 0}
 .asm{padding:11px 16px;border-radius:18px;max-width:88%;white-space:pre-wrap;line-height:1.5;word-wrap:break-word}
 .asm.u{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}.asm.b{align-self:flex-start;background:var(--sand);border:1px solid var(--line);border-bottom-left-radius:6px}
@@ -322,7 +325,7 @@ main{position:relative}
   <div class="ash"><h2>Asistente</h2><button type="button" class="asc" id="as-x" aria-label="Cerrar el asistente">✕</button></div>
   <p class="muted" style="margin:2px 0 0;font-size:13px">Solo lectura: contesta y redacta borradores, no cambia nada. Montos en US$, horas de Nueva York.</p>
   <div class="asx" id="as-log" aria-live="polite"><div class="asm b">Hola. Preguntame, por ejemplo: «¿cuántas noches tengo reservadas en enero?» o «¿cuánto gasté en UTE este año?».</div></div>
-  <div class="asf"><textarea id="as-in" rows="2" placeholder="Escribí tu pregunta…" aria-label="Pregunta al asistente"></textarea><button type="button" id="as-go" class="asb">Enviar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+  <div class="asf"><textarea id="as-in" rows="2" placeholder="Escribí tu pregunta…" aria-label="Pregunta al asistente"></textarea><button type="button" class="asv" id="as-mic" aria-label="Dictar la pregunta" title="Dictar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" id="as-go" class="asb">Enviar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   <p class="muted" id="as-note" style="margin:8px 0 0"></p>
 </div>
 </div>
@@ -1450,6 +1453,16 @@ try{(function(){
   const op=()=>{const p=$("as-panel");p.hidden=false;$("as-in").focus()},cl=()=>{$("as-panel").hidden=true};
   $("as-open").onclick=()=>{$("as-panel").hidden?op():cl()};$("as-x").onclick=cl;
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("as-panel").hidden)cl()});
+  (function(){const mb=$("as-mic"),SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false,base="";
+    const stop=()=>{on=false;mb.classList.remove("on");mb.setAttribute("aria-label","Dictar la pregunta")};
+    if(!SR){mb.onclick=()=>{$("as-note").textContent="Tu navegador no permite dictar acá. Probá el micrófono del teclado."};return}
+    mb.onclick=()=>{if(on){try{rec.stop()}catch(_){}return}
+      try{rec=new SR();rec.lang="es-UY";rec.interimResults=true;rec.continuous=false;base=$("as-in").value?$("as-in").value.replace(/\s*$/," "):"";
+        rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("as-in").value=base+t};
+        rec.onerror=e=>{stop();$("as-note").textContent=(e.error==="not-allowed"||e.error==="service-not-allowed")?"Tu navegador no permite el micrófono en esta página. Probá el micrófono del teclado.":e.error==="no-speech"?"No te escuché. Probá de nuevo.":"No se pudo dictar ("+e.error+")."};
+        rec.onend=()=>{stop();$("as-in").focus()};
+        rec.start();on=true;mb.classList.add("on");mb.setAttribute("aria-label","Detener el dictado");$("as-note").textContent="Escuchando… hablá y tocá el micrófono de nuevo para terminar."}
+      catch(e){stop();$("as-note").textContent="No se pudo iniciar el dictado."}}})();
   $("as-go").onclick=send;$("as-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 })()}catch(e){errBanner(e)}
 (window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal()});
