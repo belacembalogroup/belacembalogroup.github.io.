@@ -32,6 +32,11 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .kpi span{font-size:13px;color:var(--soft)}.kpi b{display:block;font:500 34px/1.1 "Cormorant Garamond",serif}.kpi small{font-size:12px;color:var(--soft)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+
+.asx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:10px 0}
+.asm{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.45;word-wrap:break-word}
+.asm.u{align-self:flex-end;background:#e3eff2}.asm.b{align-self:flex-start;background:#f3f1ec}
+.asf{display:flex;gap:8px;align-items:flex-end}.asf textarea{flex:1;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;resize:vertical}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
 .card h2{font-size:26px;margin-bottom:10px}
 .list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee7da;font-size:14px}.list li:last-child{border:0}
@@ -156,6 +161,7 @@ main{position:relative}
     <button type="button" data-v="resumen">Resumen e ingresos</button>
     <button type="button" data-v="temporada">Reporte de temporadas</button>
     <button type="button" data-v="docs">Carga de documentos</button>
+    <button type="button" data-v="asistente">Asistente</button>
   </nav>
   <div class="soc">
     <a href="https://www.airbnb.com/hosting?tab=upcoming" target="_blank" rel="noopener" title="Airbnb (reservas próximas)" aria-label="Airbnb (reservas próximas)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-1 0-1.7.6-2.2 1.6L5 14.6c-.9 1.9-.3 3.9 1.4 4.5 1.5.5 3-.2 4.3-1.7.5-.6 1-1.3 1.3-2 .3.7.8 1.4 1.3 2 1.3 1.5 2.8 2.2 4.3 1.7 1.7-.6 2.3-2.6 1.4-4.5l-4.8-10C13.7 3.6 13 3 12 3z"/><circle cx="12" cy="13.2" r="2.4"/></svg></a>
@@ -281,6 +287,14 @@ main{position:relative}
   
     </div>
   </section>
+  <section id="v-asistente" hidden>
+    <p class="muted">Preguntale al asistente sobre tus reservas, precios, gastos y pendientes. Es de solo lectura: contesta y redacta borradores, pero no cambia nada. Las horas van en hora de Nueva York.</p>
+    <div class="card"><h2>Asistente</h2>
+      <div class="asx" id="as-log" aria-live="polite"><div class="asm b">Hola. Preguntame, por ejemplo: «¿cuántas noches tengo reservadas en enero?» o «¿cuánto gasté en UTE este año?».</div></div>
+      <div class="asf"><textarea id="as-in" rows="2" placeholder="Escribí tu pregunta…" aria-label="Pregunta al asistente"></textarea><button type="button" id="as-go">Enviar</button></div>
+      <p class="muted" id="as-note" style="margin:8px 0 0"></p>
+    </div>
+  </section>
   <section id="v-docs" hidden>
     <p class="muted">Subí facturas, recibos, planillas o reportes de Airbnb. Se guardan en Drive (carpeta «Por procesar») y quedan registrados abajo. Después se leen y se cargan; si algo no se entiende, queda como «Revisar».</p>
     <div class="card"><h2>Subir documentos</h2><p class="muted" style="margin:0">PDF, CSV, Excel, imágenes o texto · hasta 8 MB cada uno.</p>
@@ -352,7 +366,7 @@ function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 // views
-const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos"};
+const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",asistente:"Asistente"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
   Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes();stackTables()}));
@@ -1398,6 +1412,29 @@ async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})
   sel.onchange=()=>{PRIVON=sel.value==="x";document.body.classList.toggle("privon",PRIVON);const b=document.querySelector("nav button[aria-current=page]")||document.querySelector("nav button");b.click()};
   if(r.js)new Function("root",r.js)(cont)}catch(e){errBanner(e)}}
 function cartelModo(){try{if(!mcp)return;mcp.callTool("BCG","modoEstado",{}).then(r=>{try{const p=pj(r.payload)||{},m=$("modo");if(!m||typeof p.prueba!=="boolean")return;m.innerHTML='<i></i>'+(p.prueba?"Modo prueba":"En vivo");m.className=p.prueba?"t":"";m.style.display="inline-flex"}catch(e){}}).catch(()=>{})}catch(e){}}
+
+// ---- Asistente (solo lectura) ----
+try{(function(){
+  const AH=[];let busy=false;
+  const f2=d=>d instanceof Date&&!isNaN(d)?d.toISOString().slice(0,10):"";
+  function asCtx(){const o=[],hoyS=f2(new Date(Date.now()-5*36e5));o.push("Hoy (Nueva York): "+hoyS);
+    try{const L=(ST||[]).filter(s=>s.ci&&s.co&&!/cancel/i.test(s.st));o.push("RESERVAS (huesped | entrada | salida | noches | canal | estado | neto US$):");
+      L.forEach(s=>o.push([s.name||"",f2(s.ci),f2(s.co),s.n,chan(s),s.st,s.net||0].join(" | ")))}catch(_){}
+    try{o.push("GASTOS por categoria y mes (pesos uruguayos, ene a dic):");[SEASON-1,SEASON].forEach(y=>{const g=GM[y];if(!g)return;Object.keys(g).forEach(k=>o.push(y+" "+k+": "+g[k].join(",")))})}catch(_){}
+    try{const px=(PRX&&PRX.airbnb)||{},ks=Object.keys(px).filter(k=>k>=hoyS).sort().slice(0,150);o.push("PRECIOS AIRBNB por noche (US$, fecha:precio): "+ks.map(k=>k+":"+px[k]).join(" "))}catch(_){}
+    try{o.push("PENDIENTES:");(PEND||[]).forEach(r=>{if(r&&r[1])o.push("- "+r[1]+(r[0]?" (nro "+r[0]+")":""))})}catch(_){}
+    try{o.push("DOCUMENTOS RECIENTES (archivo | estado | detalle):");(DOCS||[]).slice(1).slice(-15).forEach(r=>o.push([r[1],r[3],String(r[4]||"").slice(0,120)].join(" | ")))}catch(_){}
+    return o.join("\n")}
+  function add(t,c){const b=document.createElement("div");b.className="asm "+c;b.textContent=t;$("as-log").appendChild(b);$("as-log").scrollTop=1e9;return b}
+  async function send(){if(busy)return;const q=$("as-in").value.trim();if(!q)return;if(!mcp){$("as-note").textContent="El panel todavia no esta conectado.";return}
+    busy=true;$("as-go").disabled=true;$("as-in").value="";add(q,"u");AH.push({role:"user",content:q});const w=add("Pensando…","b");
+    try{const r=await mcp.callTool("BCG","asistente",{mensajes:AH.slice(-12),contexto:asCtx()}),p=pj(r.payload)||{};
+      if(p.ok){w.textContent=p.texto||"(sin respuesta)";AH.push({role:"assistant",content:p.texto||""});$("as-note").textContent="Quedan "+p.restantes+" preguntas hoy."}
+      else{w.textContent=p.error||"No se pudo contestar.";AH.pop()}}
+    catch(e){w.textContent="No se pudo contestar: "+((e&&e.message)||e);AH.pop()}
+    busy=false;$("as-go").disabled=false}
+  $("as-go").onclick=send;$("as-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+})()}catch(e){errBanner(e)}
 (window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal()});
 }
 </script>
