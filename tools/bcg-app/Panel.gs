@@ -327,3 +327,41 @@ function subirDocumento(a) {
   sh.appendRow([ahora, nombre, '', 'Pendiente', '', f.getId(), hash]);
   return { ok: true, id: f.getId() };
 }
+
+/* ---------- Archivo de comprobantes: carpeta «Gastos CBC» / año / mes ---------- */
+var GASTOS_CARPETA = '1yaeIcDg9jXJII6b0hQG90zItCO1YiBe4';
+var MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function subcarpeta_(padre, nombre) {
+  var it = padre.getFoldersByName(nombre);
+  return it.hasNext() ? it.next() : padre.createFolder(nombre);
+}
+
+/* Mueve a «Gastos CBC/AAAA/AAAA-MM Mes» los comprobantes ya procesados.
+   La tarea de carga escribe en la columna L el mes del gasto (AAAA-MM); aca se mueve el archivo y se anota en M. */
+function ordenarDocumentos() {
+  var sh = docsHoja_(), n = sh.getLastRow();
+  if (n < 2) return { movidos: 0 };
+  sh.getRange('L1').setValue('Mes gasto'); sh.getRange('M1').setValue('Archivado');
+  var v = sh.getRange(2, 1, n - 1, 13).getValues(), movidos = 0, raiz = DriveApp.getFolderById(GASTOS_CARPETA);
+  for (var i = 0; i < v.length; i++) {
+    var estado = String(v[i][3]), mes = String(v[i][11]).trim().replace(/^'/, ''), id = String(v[i][5]), hecho = String(v[i][12]);
+    if ((estado !== 'Procesado' && estado !== 'Duplicado') || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes) || !id || hecho) continue;
+    try {
+      var f = DriveApp.getFileById(id), anio = mes.slice(0, 4), m = parseInt(mes.slice(5), 10);
+      var dest = subcarpeta_(subcarpeta_(raiz, anio), mes + ' ' + MESES_ES[m - 1]);
+      f.moveTo(dest);
+      sh.getRange(i + 2, 13).setNumberFormat('@').setValue(anio + '/' + mes + ' ' + MESES_ES[m - 1]);
+      movidos++;
+    } catch (e) {
+      sh.getRange(i + 2, 13).setNumberFormat('@').setValue('error: ' + String(e.message || e).slice(0, 80));
+    }
+  }
+  return { movidos: movidos };
+}
+
+function instalarOrdenDocumentos() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ordenarDocumentos') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('ordenarDocumentos').timeBased().everyHours(1).create();
+  return ordenarDocumentos();
+}
