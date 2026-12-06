@@ -317,13 +317,65 @@ function subirDocumento(a) {
   if (!bytes.length) return { ok: false, error: 'el archivo está vacío' };
   if (bytes.length > DOCS_MAX_MB * 1024 * 1024) return { ok: false, error: 'pesa más de ' + DOCS_MAX_MB + ' MB' };
   var hash = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, bytes).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
-  var sh = docsHoja_(), n = sh.getLastRow();
+  var sh = docsHoja_(), n = sh.getLastRow(), usados = {}, renombrado = false;
   if (n > 1) {
-    var hs = sh.getRange(2, 7, n - 1, 1).getValues();
-    for (var i = 0; i < hs.length; i++) if (String(hs[i][0]) === hash) return { ok: false, dup: true, error: 'ya se subió antes' };
+    var hs = sh.getRange(2, 7, n - 1, 1).getValues(), ns = sh.getRange(2, 2, n - 1, 1).getValues();
+    for (var i = 0; i < hs.length; i++) {
+      if (String(hs[i][0]) === hash) return { ok: false, dup: true, nombre: String(ns[i][0]), error: 'es el mismo archivo que «' + String(ns[i][0]) + '» (descartado)' };
+      usados[String(ns[i][0]).toLowerCase()] = true;
+    }
+  }
+  // Tambien cuentan los archivos que ya estan en Drive (la carpeta guarda «fecha - nombre»).
+  try {
+    var fi = docsCarpeta_().getFiles();
+    while (fi.hasNext()) { var fn = fi.next().getName(); usados[fn.replace(/^\d{4}-\d{2}-\d{2} \d{4} - /, '').toLowerCase()] = true; }
+  } catch (e) {}
+  // Mismo nombre pero contenido distinto: se renombra (nombre (2).ext, (3)...) para no mezclar archivos en Drive ni en el registro.
+  if (usados[nombre.toLowerCase()]) {
+    var m = /^(.*?)(\.[A-Za-z0-9]{1,5})?$/.exec(nombre), base = m[1], ext = m[2] || '', k = 2;
+    while (usados[(base + ' (' + k + ')' + ext).toLowerCase()]) k++;
+    nombre = base + ' (' + k + ')' + ext; renombrado = true;
   }
   var ahora = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd HH:mm');
   var f = docsCarpeta_().createFile(Utilities.newBlob(bytes, a.mime || 'application/octet-stream', ahora.replace(':', '') + ' - ' + nombre));
   sh.appendRow([ahora, nombre, '', 'Pendiente', '', f.getId(), hash]);
-  return { ok: true, id: f.getId() };
+  return { ok: true, id: f.getId(), nombre: nombre, renombrado: renombrado };
+}
+
+/* ---------- Archivo de comprobantes: carpeta «Gastos CBC» / año / mes ---------- */
+var GASTOS_CARPETA = '1yaeIcDg9jXJII6b0hQG90zItCO1YiBe4';
+var MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function subcarpeta_(padre, nombre) {
+  var it = padre.getFoldersByName(nombre);
+  return it.hasNext() ? it.next() : padre.createFolder(nombre);
+}
+
+/* Mueve a «Gastos CBC/AAAA/AAAA-MM Mes» los comprobantes ya procesados.
+   La tarea de carga escribe en la columna L el mes del gasto (AAAA-MM); aca se mueve el archivo y se anota en M. */
+function ordenarDocumentos() {
+  var sh = docsHoja_(), n = sh.getLastRow();
+  if (n < 2) return { movidos: 0 };
+  sh.getRange('L1').setValue('Mes gasto'); sh.getRange('M1').setValue('Archivado');
+  var v = sh.getRange(2, 1, n - 1, 13).getValues(), movidos = 0, raiz = DriveApp.getFolderById(GASTOS_CARPETA);
+  for (var i = 0; i < v.length; i++) {
+    var estado = String(v[i][3]), mes = String(v[i][11]).trim().replace(/^'/, ''), id = String(v[i][5]), hecho = String(v[i][12]);
+    if ((estado !== 'Procesado' && estado !== 'Duplicado') || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes) || !id || hecho) continue;
+    try {
+      var f = DriveApp.getFileById(id), anio = mes.slice(0, 4), m = parseInt(mes.slice(5), 10);
+      var dest = subcarpeta_(subcarpeta_(raiz, anio), mes + ' ' + MESES_ES[m - 1]);
+      f.moveTo(dest);
+      sh.getRange(i + 2, 13).setNumberFormat('@').setValue(anio + '/' + mes + ' ' + MESES_ES[m - 1]);
+      movidos++;
+    } catch (e) {
+      sh.getRange(i + 2, 13).setNumberFormat('@').setValue('error: ' + String(e.message || e).slice(0, 80));
+    }
+  }
+  return { movidos: movidos };
+}
+
+function instalarOrdenDocumentos() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ordenarDocumentos') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('ordenarDocumentos').timeBased().everyHours(1).create();
+  return ordenarDocumentos();
 }
