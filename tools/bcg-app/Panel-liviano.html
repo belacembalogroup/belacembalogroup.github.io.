@@ -34,9 +34,12 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 
 .asx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:10px 0}
-.asm{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.45;word-wrap:break-word}
-.asm.u{align-self:flex-end;background:#e3eff2}.asm.b{align-self:flex-start;background:#f3f1ec}
-.asf{display:flex;gap:8px;align-items:flex-end}.asf textarea{flex:1;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;resize:vertical}
+.asm{padding:11px 16px;border-radius:18px;max-width:88%;white-space:pre-wrap;line-height:1.5;word-wrap:break-word}
+.asm.u{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}.asm.b{align-self:flex-start;background:var(--sand);border:1px solid var(--line);border-bottom-left-radius:6px}
+.asf{display:flex;gap:10px;align-items:flex-end}.asf textarea{flex:1;min-height:48px;padding:12px 18px;border:1px solid #d6c9b3;border-radius:24px;font:inherit;resize:none;background:#fff;outline:none}
+.asf textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(15,29,36,.08)}
+.asb{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 14px "Manrope",sans-serif;cursor:pointer;transition:background .15s,transform .15s}
+.asb:hover{background:#26414f}.asb:active{transform:scale(.97)}.asb:disabled{opacity:.45;cursor:default}.asb svg{width:16px;height:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
 .card h2{font-size:26px;margin-bottom:10px}
 .list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee7da;font-size:14px}.list li:last-child{border:0}
@@ -291,7 +294,7 @@ main{position:relative}
     <p class="muted">Preguntale al asistente sobre tus reservas, precios, gastos y pendientes. Es de solo lectura: contesta y redacta borradores, pero no cambia nada. Las horas van en hora de Nueva York.</p>
     <div class="card"><h2>Asistente</h2>
       <div class="asx" id="as-log" aria-live="polite"><div class="asm b">Hola. Preguntame, por ejemplo: «¿cuántas noches tengo reservadas en enero?» o «¿cuánto gasté en UTE este año?».</div></div>
-      <div class="asf"><textarea id="as-in" rows="2" placeholder="Escribí tu pregunta…" aria-label="Pregunta al asistente"></textarea><button type="button" id="as-go">Enviar</button></div>
+      <div class="asf"><textarea id="as-in" rows="2" placeholder="Escribí tu pregunta…" aria-label="Pregunta al asistente"></textarea><button type="button" id="as-go" class="asb">Enviar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       <p class="muted" id="as-note" style="margin:8px 0 0"></p>
     </div>
   </section>
