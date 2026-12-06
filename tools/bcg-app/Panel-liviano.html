@@ -788,7 +788,12 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{const dr=(DOCS||[]).slice(1).filter(x=>x[1]);
     dr.filter(x=>/^revis/i.test(x[3]||"")).forEach(x=>at.push(atnFijo(`<div class="alert a-warn"><b>Documento para revisar</b> · ${esc(x[1])}${x[4]?" · "+esc(x[4]):""} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`)));
     const vj=dr.filter(x=>/^pend/i.test(x[3]||"")&&(Date.now()-new Date(String(x[0]).replace(" ","T")).getTime())>864e5);
-    if(vj.length)at.push(atnFijo(`<div class="alert a-bad"><b>Documentos sin procesar</b> · ${vj.length} archivo${vj.length>1?"s":""} con más de 24 horas pendiente${vj.length>1?"s":""} · la tarea automática puede no estar corriendo · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`))}catch(e){errBanner(e)}
+    if(vj.length)at.push(atnFijo(`<div class="alert a-bad"><b>Documentos sin procesar</b> · ${vj.length} archivo${vj.length>1?"s":""} con más de 24 horas pendiente${vj.length>1?"s":""} · la tarea automática puede no estar corriendo · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`));
+    try{const mm=/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String((DOCS||[])[0]&&DOCS[0][9]||""));
+      if(mm){const lt=Date.UTC(+mm[1],+mm[2]-1,+mm[3],+mm[4]+3,+mm[5]),hs=(Date.now()-lt)/36e5,rs=String((DOCS[1]&&DOCS[1][9])||""),
+        fl=new Intl.DateTimeFormat("es",{timeZone:"America/New_York",weekday:"long",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(lt)+" (Nueva York)";
+        if(/^error/i.test(rs))at.push(atnFijo(`<div class="alert a-bad"><b>La carga de documentos falló en la última corrida</b> · ${esc(fl)} · ${esc(rs)} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`));
+        else if(hs>10)at.push(atnFijo(`<div class="alert a-bad"><b>La tarea de carga no corre desde hace ${Math.floor(hs)} horas</b> · última corrida: ${esc(fl)} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`))}}catch(_){}}catch(e){errBanner(e)}
   try{const pp=(PRECN||[]).slice(1).filter(x=>x[0]&&/^por/i.test(x[3]||""));
     if(pp.length){const ds=pp.map(x=>String(x[0])).sort();at.push(atnItem("precios|"+pp.length+"|"+ds[0]+"|"+ds[ds.length-1],`<div class="alert a-info"><b>Precios de Airbnb para aplicar</b> · ${pp.length} día${pp.length>1?"s":""} (${esc(ds[0])} a ${esc(ds[ds.length-1])}) cargados desde capturas, sin publicar en la web · pedile a Claude «aplicar precios»</div>`))}}catch(e){errBanner(e)}
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
