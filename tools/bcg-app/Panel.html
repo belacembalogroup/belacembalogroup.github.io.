@@ -41,6 +41,9 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .asc{all:unset;cursor:pointer;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--soft)}.asc:hover{background:var(--sand)}
 @media(max-width:640px){#as-open .t{display:none}#as-open{padding:0 16px}#as-panel{right:8px;left:8px;bottom:8px;width:auto;height:80vh}}
 @media print{#as-panel,#as-open{display:none!important}}
+.asm.md{white-space:normal}.asm.md b{font-weight:700}.asm.md table{border-collapse:collapse;margin:6px 0;min-width:0;font-size:14px}
+.asm.md th,.asm.md td{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--line)}.asm.md td.n,.asm.md th.n{text-align:right;padding-right:0;padding-left:12px;white-space:nowrap}
+.asm.md th{font-weight:700;color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .asx{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:10px 0}
 .asm{padding:11px 16px;border-radius:18px;max-width:88%;white-space:pre-wrap;line-height:1.5;word-wrap:break-word}
 .asm.u{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}.asm.b{align-self:flex-start;background:var(--sand);border:1px solid var(--line);border-bottom-left-radius:6px}
@@ -1440,11 +1443,19 @@ try{(function(){
     try{o.push("PENDIENTES:");(PEND||[]).forEach(r=>{if(r&&r[1])o.push("- "+r[1]+(r[0]?" (nro "+r[0]+")":""))})}catch(_){}
     try{o.push("DOCUMENTOS RECIENTES (archivo | estado | detalle):");(DOCS||[]).slice(1).slice(-15).forEach(r=>o.push([r[1],r[3],String(r[4]||"").slice(0,120)].join(" | ")))}catch(_){}
     return o.join("\n")}
+  const asMd=t=>{const E=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),I=x=>E(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>"),
+      cells=l=>l.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim()),isT=l=>/^\s*\|.*\|\s*$/.test(l),isS=l=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+    const L=String(t||"").split("\n"),o=[];let i=0;
+    while(i<L.length){const l=L[i];
+      if(isT(l)){const rows=[];while(i<L.length&&isT(L[i])){if(!isS(L[i]))rows.push(cells(L[i]));i++}
+        if(rows.length){const num=c=>/^(\*\*)?[\s$U]*(US\$)?\s*[\d.,]+\s*%?(\*\*)?$/.test(c);o.push("<table>"+rows.map((r,k)=>"<tr>"+r.map((c,j)=>{const g=k===0?"th":"td",n=k>0&&num(c)||k===0&&j>0&&rows.length>1&&num((rows[1]||[])[j]||"")?' class="n"':"";return "<"+g+n+">"+I(c)+"</"+g+">"}).join("")+"</tr>").join("")+"</table>")}continue}
+      const h=/^#{1,6}\s+(.*)$/.exec(l);o.push(h?"<b>"+I(h[1])+"</b><br>":I(l.replace(/^\s*[-*]\s+/,"• "))+"<br>");i++}
+    return o.join("").replace(/(<br>)+$/,"").replace(/<br>(<br>)+/g,"<br><br>")};
   function add(t,c){const b=document.createElement("div");b.className="asm "+c;b.textContent=t;$("as-log").appendChild(b);$("as-log").scrollTop=1e9;return b}
   async function send(){if(busy)return;const q=$("as-in").value.trim();if(!q)return;if(!mcp){$("as-note").textContent="El panel todavia no esta conectado.";return}
     busy=true;$("as-go").disabled=true;$("as-in").value="";add(q,"u");AH.push({role:"user",content:q});const w=add("Pensando…","b");
     try{const r=await mcp.callTool("BCG","asistente",{mensajes:AH.slice(-12),contexto:asCtx()}),p=pj(r.payload)||{};
-      if(p.ok){w.textContent=p.texto||"(sin respuesta)";AH.push({role:"assistant",content:p.texto||""});$("as-note").textContent="Quedan "+p.restantes+" preguntas hoy."}
+      if(p.ok){w.classList.add("md");w.innerHTML=asMd(p.texto||"(sin respuesta)");{const lg=$("as-log");lg.scrollTop+=w.getBoundingClientRect().top-lg.getBoundingClientRect().top-8}AH.push({role:"assistant",content:p.texto||""});$("as-note").textContent="Quedan "+p.restantes+" preguntas hoy."}
       else{w.textContent=p.error||"No se pudo contestar.";AH.pop()}}
     catch(e){w.textContent="No se pudo contestar: "+((e&&e.message)||e);AH.pop()}
     busy=false;$("as-go").disabled=false}
