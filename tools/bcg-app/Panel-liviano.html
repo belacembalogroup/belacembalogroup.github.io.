@@ -323,6 +323,7 @@ main{position:relative}
   <p class="muted" style="margin:2px 0 0;font-size:13px">Solo lectura: contesta y redacta borradores, no cambia nada. Montos en US$, horas de Nueva York.</p>
   <div class="asx" id="as-log" aria-live="polite"><div class="asm b">Hola. Preguntame, por ejemplo: «¿cuántas noches tengo reservadas en enero?» o «¿cuánto gasté en UTE este año?».</div></div>
   <div class="asf"><textarea id="as-in" rows="2" placeholder="Escribí tu pregunta o dictala con el micrófono del teclado…" aria-label="Pregunta al asistente"></textarea><button type="button" id="as-go" class="asb">Enviar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+  <label id="as-auto-l" style="display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;color:var(--soft);cursor:pointer"><input type="checkbox" id="as-auto"> Enviar solo al dejar de dictar (3 s de pausa)</label>
   <p class="muted" id="as-note" style="margin:8px 0 0"></p>
 </div>
 </div>
@@ -1450,6 +1451,12 @@ try{(function(){
   const op=()=>{const p=$("as-panel");p.hidden=false;$("as-in").focus()},cl=()=>{$("as-panel").hidden=true};
   $("as-open").onclick=()=>{$("as-panel").hidden?op():cl()};$("as-x").onclick=cl;
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("as-panel").hidden)cl()});
+  (function(){let tm=null,last=0;const A=$("as-auto");
+    try{A.checked=localStorage.getItem("as-auto")==="1"}catch(_){}
+    A.onchange=()=>{try{localStorage.setItem("as-auto",A.checked?"1":"0")}catch(_){}if(!A.checked){clearTimeout(tm);tm=null}};
+    $("as-in").addEventListener("input",()=>{clearTimeout(tm);tm=null;if(!A.checked||busy||!$("as-in").value.trim())return;
+      tm=setTimeout(()=>{tm=null;if(A.checked&&!busy&&$("as-in").value.trim())send()},3000)});
+    $("as-go").addEventListener("click",()=>{clearTimeout(tm);tm=null})})();
   $("as-go").onclick=send;$("as-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 })()}catch(e){errBanner(e)}
 (window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal()});
