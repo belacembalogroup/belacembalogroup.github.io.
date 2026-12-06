@@ -289,6 +289,7 @@ main{position:relative}
       <div class="dac"><span class="muted" id="d-cnt">Se guardan en Drive, carpeta «Por procesar».</span><button type="button" class="go" id="d-subir" disabled>Subir</button></div>
       <div id="d-msg" class="muted" style="margin-top:8px"></div></div>
     <div class="card" id="d-run" style="margin-top:16px"></div>
+    <div class="card" id="d-revc" style="margin-top:16px" hidden><h2>Para revisar</h2><div id="d-rev"></div></div>
     <div class="card" style="margin-top:16px"><h2>Registro</h2><div class="tbl"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="d-body"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div></div>
   </section>
   <section id="v-resenas" hidden>
@@ -368,7 +369,7 @@ const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete 
   return rows((await mcp.callTool("Google Sheets","get_values",{spreadsheetId:id||SHEET,range})).payload)};
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
 async function prefetch(){try{
-  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q23"],[GID,"'2026'!A1:Q23"],[GID,"'2027'!A1:Q23"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A23:O23"],[GASTOS,"'"+SEASON+"'!A23:O23"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:B500"],[RESENAS,"'Hoja 1'!A1:K400"]];
+  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A23:O23"],[GASTOS,"'"+SEASON+"'!A23:O23"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:B500"],[RESENAS,"'Hoja 1'!A1:K400"]];
   let r=(await mcp.callTool("Google Sheets","batch_get",{requests:q.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
   (r.results||[]).forEach((x,i)=>{PRE[q[i][0]+"|"+q[i][1]]=x})}catch(_){}}
 async function loadAll(fresh){
@@ -379,14 +380,14 @@ async function loadAll(fresh){
   try{
     const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
-    try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q23",GID)));gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
+    try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{try{await mcp.callTool("BCG","asegurarHoja",{nombre:"Avisos vistos"})}catch(_){}VISTOS=await get("'Avisos vistos'!A2:C500")}catch(_){VISTOS=null}
     try{await mcp.callTool("BCG","asegurarHoja",{nombre:"Avisos propios"});AVP=await get("'Avisos propios'!A2:C200")}catch(_){AVP=null}
-    try{DOCS=await get("Documentos!A1:J300")}catch(_){DOCS=[]}
+    try{DOCS=await get("Documentos!A1:K300")}catch(_){DOCS=[]}
     try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
     try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
     try{await autoTareas()}catch(_){}
@@ -398,7 +399,7 @@ async function loadAll(fresh){
     CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
     CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
-  try{const a=await get("'"+(SEASON-1)+"'!A23:O23",GASTOS),b=await get("'"+SEASON+"'!A23:O23",GASTOS);const A=a[0]||[],B=b[0]||[];
+  try{const fx=async y=>{const v=await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
   drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
@@ -805,13 +806,15 @@ function gSeason(y){const ms=[[y-1,10],[y-1,11]];for(let m=0;m<10;m++)ms.push([y
   const ops=Object.keys(cats).filter(k=>k.indexOf("OBRAS")!==0),ob=cats["OBRAS / INVERSIONES"];return{cats,ops,mon,gU:ops.reduce((a,k)=>a+cats[k].u,0),g:ops.reduce((a,k)=>a+cats[k].d,0),oU:ob.u,o:ob.d}}
 function gApply(){[2025,2026,2027].forEach(y=>{const s=gSeason(y);if(s.gU+s.oU>0)TPDF[y]=Object.assign(TPDF[y]||{},{g:s.g,gU:s.gU,o:s.o,oU:s.oU});else if(y===2027)delete TPDF[2027]})}
 let VIS={},SUP={};const vnum=x=>{const t=String(x==null?"":x).trim();if(!t)return 0;if(t.indexOf(",")>=0)return num(t);if(/^\d{1,3}(\.\d{3})+$/.test(t))return parseInt(t.replace(/\./g,""),10);const n=parseFloat(t);return isNaN(n)?0:n};
-let GWARN=[],GFAIL=false;const GID="1-pvM7Exr5XCT5top-MmRXX_qRR2uYXAC3qiSzkCgNvA",GCAT={"CONTRIBUCION":"CONTRIBUCIÓN","SUPERMERCADO":"SUPER","MANTENIMIENTO (ANDRES)":"MANTENIMIENTO (Andrés)","OBRAS Y RENOVACION":"OBRAS / INVERSIONES"},gNorm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase();
+let GWARN=[],GFAIL=false;const GEXTRA=new Set();const GID="1-pvM7Exr5XCT5top-MmRXX_qRR2uYXAC3qiSzkCgNvA",GCAT={"CONTRIBUCION":"CONTRIBUCIÓN","SUPERMERCADO":"SUPER","MANTENIMIENTO (ANDRES)":"MANTENIMIENTO (Andrés)","OBRAS Y RENOVACION":"OBRAS / INVERSIONES"},gNorm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase();
 function gLoad(ys,rs){GWARN=[];ys.forEach((y,i)=>{const t=rs[i]||[];if(t.length<20)return;const g={};Object.keys(GM[2025]).forEach(k=>g[k]=Array(12).fill(0));
-  for(let r=3;r<=19;r++){const row=t[r]||[],nm=gNorm(row[0]),key=GCAT[nm]||Object.keys(g).find(k=>gNorm(k)===nm),col=m=>m<6?1+m:9+(m-6);
-    if(!key){if(nm&&row.slice(1).some(c=>num(c)))GWARN.push("Categoría no reconocida en "+y+": "+row[0]);continue}
+  let ti=t.findIndex(r=>gNorm((r||[])[0])==="TOTALES");if(ti<0)ti=22;
+  for(let r=3;r<ti;r++){const row=t[r]||[],nm=gNorm(row[0]),col=m=>m<6?1+m:9+(m-6);let key=GCAT[nm]||Object.keys(g).find(k=>gNorm(k)===nm);
+    if(!key&&nm&&row.slice(1).some(c=>c!==""&&c!=null)){key=String(row[0]).trim();g[key]=Array(12).fill(0);GEXTRA.add(key)}
+    if(!key)continue
     for(let m=0;m<12;m++)g[key][m]=num(row[col(m)])}
-  const tot=t[22]||[];for(let m=0;m<12;m++){const exp=num(tot[m<6?1+m:9+(m-6)]),sm=Object.keys(g).reduce((a,k)=>a+g[k][m],0);if(Math.abs(sm-exp)>0.5)GWARN.push(MESN[m]+" "+y+": las categorías suman $U "+Math.round(sm).toLocaleString("es-UY")+" y el total de la planilla dice $U "+Math.round(exp).toLocaleString("es-UY"))}
-  GM[y]=g});gApply()}
+  const tot=t[ti]||[];for(let m=0;m<12;m++){const exp=num(tot[m<6?1+m:9+(m-6)]),sm=Object.keys(g).reduce((a,k)=>a+g[k][m],0);if(Math.abs(sm-exp)>0.5)GWARN.push(MESN[m]+" "+y+": las categorías suman $U "+Math.round(sm).toLocaleString("es-UY")+" y el total de la planilla dice $U "+Math.round(exp).toLocaleString("es-UY"))}
+  GM[y]=g});ys.forEach(y=>{const g=GM[y];if(g)GEXTRA.forEach(k=>{if(!g[k])g[k]=Array(12).fill(0)})});gApply()}
 gApply();
 const mU=n=>"$U "+Math.round(n).toLocaleString("es-UY"),mD=n=>"US$ "+num2(n);
 const tSeas=s=>s.ci?seasonOf(s.ci):0;
@@ -1074,8 +1077,46 @@ function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
 function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filter(s=>s.id===c.id).sort((a,b)=>b.ci-a.ci);
   $("cdet").innerHTML=`<h2>${esc(c.name)}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li><li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:14px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}${(()=>{try{return drawRec(c)}catch(e){return""}})()}`;
   try{$("cdet").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const r=recInfo(c.id);copiar(recMsg(c.name,r.n,b.dataset.rm));const t=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.textContent=t},1500)})}catch(e){errBanner(e)}}
+/* ===== Documentos en Revisar: responder desde el panel ===== */
+let DCATS=null;
+const DRIVE=id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";
+async function loadCats(){try{const v=await get("'"+SEASON+"'!A4:A60",GASTOS),out=[];for(const r of v){const t=String(r[0]||"").trim();if(gNorm(t)==="TOTALES")break;if(t)out.push(t)}if(out.length)DCATS=out}catch(_){}}
+function drawRev(){const box=$("d-rev"),card=$("d-revc");if(!box||!card)return;
+  if(DCATS===null&&!window.__dcl){window.__dcl=1;loadCats().then(()=>{try{drawRev()}catch(_){}})}
+  const L=(DOCS||[]).map((x,i)=>({x,row:i+1})).filter(o=>o.row>1&&o.x[1]&&/^revis/i.test(o.x[3]||""));
+  card.hidden=!L.length;if(!L.length){box.innerHTML="";return}
+  box.innerHTML=L.map(o=>{let d=null;try{d=JSON.parse(String(o.x[7]||"").replace(/^'/,""))}catch(_){}
+    const t=d&&d.t,ver=o.x[5]?`<a class="btn" href="${esc(DRIVE(o.x[5]))}" target="_blank" rel="noopener" style="min-height:36px;padding:0 14px">Ver documento ↗</a>`:"";
+    let ctl="";
+    if(t==="fecha")ctl='<input type="date" data-k="v" style="'+EDS+';max-width:200px">';
+    else if(t==="monto")ctl='<input type="number" step="0.01" min="0" inputmode="decimal" data-k="v" placeholder="Monto" style="'+EDS+';max-width:160px"><select data-k="m" style="'+EDS+';max-width:90px"><option value="U"'+(d.mon==="$"?"":" selected")+'>U</option><option value="$"'+(d.mon==="$"?" selected":"")+'>$ (US$)</option></select>';
+    else if(t==="categoria")ctl='<select data-k="c" style="'+EDS+';max-width:260px"><option value="">Elegí una categoría…</option>'+(DCATS||[]).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")+'<option value="__nueva">➕ Nueva categoría…</option></select><input type="text" data-k="n" maxlength="40" placeholder="Nombre de la categoría nueva" style="'+EDS+';max-width:260px" hidden>';
+    return `<div class="rv" data-row="${o.row}" style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><b>${esc(o.x[1])}</b>${ver}</div><p class="muted" style="margin:4px 0 8px">${esc((d&&d.q)||o.x[4]||"Hay que revisarlo.")}</p>${ctl?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ctl}<button class="btn" type="button" data-ap="1" style="min-height:40px;padding:0 18px">Aplicar</button></div>`:'<p class="muted" style="margin:0">Este caso no tiene pregunta guiada. Miralo con «Ver documento» y contame en el chat.</p>'}<p class="muted" data-m="1" style="margin:6px 0 0"></p></div>`}).join("");
+  box.querySelectorAll(".rv").forEach(div=>{const row=+div.dataset.row,o=L.find(z=>z.row===row),sel=div.querySelector('[data-k="c"]'),nn=div.querySelector('[data-k="n"]'),msg=div.querySelector("[data-m]");
+    if(sel)sel.onchange=()=>{nn.hidden=sel.value!=="__nueva"};
+    const b=div.querySelector("[data-ap]");if(!b)return;
+    b.onclick=async()=>{let d=null;try{d=JSON.parse(String(o.x[7]||"").replace(/^'/,""))}catch(_){}
+      const t=d&&d.t;let ans=null;
+      try{
+        if(t==="fecha"){const v=div.querySelector('[data-k="v"]').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new Error("Elegí una fecha.");ans={t,v}}
+        else if(t==="monto"){const v=parseFloat(div.querySelector('[data-k="v"]').value);if(!(v>0))throw new Error("Escribí un monto mayor a cero.");ans={t,v,m:div.querySelector('[data-k="m"]').value}}
+        else if(t==="categoria"){let c=sel.value;if(!c)throw new Error("Elegí una categoría.");
+          if(c==="__nueva"){c=nn.value.replace(/\s+/g," ").trim().toUpperCase();if(!/^[A-Z0-9ÁÉÍÓÚÜÑ ()\/.&-]{2,40}$/.test(c))throw new Error("Nombre no válido: usá letras, números y espacios (2 a 40).");
+            if((DCATS||[]).some(x=>gNorm(x)===gNorm(c)))throw new Error("Esa categoría ya existe: elegila de la lista.");
+            b.disabled=true;msg.textContent="Agregando la categoría en Gastos…";
+            const r=await mcp.callTool("BCG","agregarCategoria",{nombre:c});const pj2=pj(r.payload)||{};if(!pj2.ok)throw new Error("No se pudo agregar la categoría.");
+            DCATS=(DCATS||[]).concat([c]);ans={t,v:c,nueva:true}}
+          else ans={t,v:c}}
+        else return;
+        b.disabled=true;msg.textContent="Guardando…";
+        await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"Documentos!K"+row,values:[["'"+JSON.stringify(ans)]]});
+        await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"Documentos!D"+row,values:[["Respondido"]]});
+        try{await mcp.invalidate("Google Sheets")}catch(_){}
+        const r0=DOCS[row-1];while(r0.length<11)r0.push("");r0[3]="Respondido";r0[10]=JSON.stringify(ans);
+        drawDocs()}
+      catch(err){b.disabled=false;msg.textContent=(err&&err.message)||why(err)}}})}
 let DOCS=null;let PRECN=null;
-async function loadDocs(){try{let v=[];try{v=await get("Documentos!A1:J300")}catch(_){v=[]}DOCS=v;drawDocs()}catch(e){errBanner(e)}}
+async function loadDocs(){try{let v=[];try{v=await get("Documentos!A1:K300")}catch(_){v=[]}DOCS=v;await loadCats();drawDocs()}catch(e){errBanner(e)}}
 function drawRun(id,hoy){try{const el=$(id||"d-run");if(!el)return;const D=DOCS||[],pm=t=>{const m=/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(t||""));return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]+3,+m[5]):null},
     nyp=ms=>{const o={};new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).formatToParts(ms).forEach(p=>{o[p.type]=p.value});return o},
     dk=ms=>{const o=nyp(ms);return o.year+"-"+o.month+"-"+o.day},hm=ms=>{const o=nyp(ms);return o.hour+":"+o.minute},now=Date.now(),
@@ -1086,8 +1127,8 @@ function drawRun(id,hoy){try{const el=$(id||"d-run");if(!el)return;const D=DOCS|
     const rv=D.slice(1).filter(x=>x[1]&&/^revis|^pend/i.test(x[3]||"")).length;
     el.style.borderColor=late?"var(--border-danger)":"";
     el.innerHTML=`<h2${late?' style="color:var(--text-danger)"':""}>Lectura de documentos cargados</h2><table style="width:100%;min-width:0;table-layout:fixed;overflow-wrap:anywhere"><tr><td class="muted" style="width:130px">Última corrida</td><td${late?' style="color:var(--text-danger)"':""}>${last===null?"todavía sin registro":esc(wd(last)+" "+hm(last)+(late?" · hace más de 13 horas":"")+(res?" · "+res:""))}</td></tr><tr><td class="muted">Próxima corrida</td><td>${nx===null?"–":esc(wd(nx)+" "+hm(nx))}</td></tr>${hoy?`<tr><td class="muted">Para revisar</td><td>${rv} documento${rv===1?"":"s"} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></td></tr>`:""}</table><p class="muted" style="margin:8px 0 0">Hora de Nueva York. Corre a las ${[11,17,23].map(h=>hm(Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate(),h,17)).replace(/^0/,"")).join(", ").replace(/, ([^,]*)$/," y $1")}.</p>${late?'<p style="color:var(--text-danger);margin:6px 0 0">La tarea puede no estar corriendo.</p>':""}`}catch(e){errBanner(e)}}
-function drawDocs(){const b=$("d-body");if(!b)return;drawRun();const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend|^dupl/i.test(s)?"p-info":"p-warn";
-  b.innerHTML=r.map(x=>`<tr><td>${esc(x[0]||"")}</td><td>${esc(x[1]||"")}</td><td>${esc(x[2]||"–")}</td><td><span class="pill ${pc(x[3]||"")}">${esc(x[3]||"Pendiente")}</span></td><td>${esc(x[4]||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Todavía no subiste documentos.</td></tr>'}
+function drawDocs(){const b=$("d-body");if(!b)return;drawRun();const r=(DOCS||[]).slice(1).filter(x=>x[1]).reverse(),pc=s=>/^proces/i.test(s)?"p-ok":/^pend|^dupl|^resp/i.test(s)?"p-info":"p-warn";
+  b.innerHTML=r.map(x=>`<tr><td>${esc(x[0]||"")}</td><td>${x[5]?`<a href="${esc(DRIVE(x[5]))}" target="_blank" rel="noopener">${esc(x[1]||"")}</a>`:esc(x[1]||"")}</td><td>${esc(x[2]||"–")}</td><td><span class="pill ${pc(x[3]||"")}">${esc(x[3]||"Pendiente")}</span></td><td>${esc(x[4]||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Todavía no subiste documentos.</td></tr>';try{drawRev()}catch(e){errBanner(e)}}
 let DSEL=[];
 function drawSel(){try{const L=$("d-list"),b=$("d-subir"),c=$("d-cnt");if(!L)return;const fm=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toLocaleString("es-UY",{maximumFractionDigits:1})+" MB";
   L.innerHTML=DSEL.map((f,i)=>{const ext=((f.name.match(/\.([A-Za-z0-9]+)$/)||[])[1]||"").toUpperCase().slice(0,4),big=f.size>8*1024*1024;return `<div class="dfi"><span class="t">${esc(ext||"ARCH")}</span><div><b>${esc(f.name)}</b><small${big?' class="er"':""}>${fm(f.size)} · ${big?"pesa más de 8 MB, no se va a subir":"listo para subir"}</small></div><button type="button" data-i="${i}" aria-label="Quitar">×</button></div>`}).join("");

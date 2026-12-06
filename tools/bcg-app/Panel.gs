@@ -32,6 +32,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'checkoutCompleto') out = checkoutCompleto(a);
   else if (server === 'BCG' && tool === 'vistaPrevia') out = vistaPreviaContrato(a);
   else if (server === 'BCG' && tool === 'verContrato') out = verContrato(a);
+  else if (server === 'BCG' && tool === 'agregarCategoria') out = agregarCategoria_(a);
   else if (server === 'BCG' && tool === 'asegurarHoja') out = asegurarHoja_(a);
   else if (server === 'BCG' && tool === 'estadoSync') out = estadoSync_();
   else if (server === 'BCG' && tool === 'modoEstado') out = { prueba: prop_('MODO_PRUEBA') !== '0' };
@@ -142,6 +143,39 @@ function sheetGet_(a) {
 }
 
 // Texto con apostrofe inicial = texto literal (igual que al tipearlo en la hoja).
+// Agrega una categoria nueva al libro Gastos CBC: inserta una fila debajo de la ultima categoria con datos
+// en las pestanas 2025, 2026 y 2027 (A = semestre 1, I = semestre 2). Los totales (SUM de 4 a 21) se estiran solos.
+// No pisa nada: si la categoria ya existe en una pestana, esa pestana se deja como esta.
+var GASTOS_SHEET = '1-pvM7Exr5XCT5top-MmRXX_qRR2uYXAC3qiSzkCgNvA';
+function agregarCategoria_(a) {
+  var nombre = String(a.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (!/^[A-Z0-9\u00C1\u00C9\u00CD\u00D3\u00DA\u00DC\u00D1 ()\/.&-]{2,40}$/.test(nombre)) throw new Error('Nombre de categoria no valido');
+  var norm = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase(); };
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var ss = SpreadsheetApp.openById(GASTOS_SHEET), res = {};
+    ['2025', '2026', '2027'].forEach(function (n) {
+      var sh = ss.getSheetByName(n); if (!sh) { res[n] = 'sin pestana'; return; }
+      var col = sh.getRange(1, 1, 120, 1).getValues(), tot = -1, i;
+      for (i = 0; i < col.length; i++) if (norm(col[i][0]) === 'TOTALES') { tot = i + 1; break; }
+      if (tot < 5) { res[n] = 'sin fila TOTALES'; return; }
+      var bloque = sh.getRange(4, 1, tot - 4, 9).getValues(), last = 3, dup = false;
+      bloque.forEach(function (f, k) {
+        if (norm(f[0]) === norm(nombre) || norm(f[8]) === norm(nombre)) dup = true;
+        if (String(f[0]).trim() || String(f[8]).trim()) last = 4 + k;
+      });
+      if (dup) { res[n] = 'ya existia'; return; }
+      sh.insertRowAfter(last);
+      var lc = sh.getLastColumn();
+      sh.getRange(last, 1, 1, lc).copyTo(sh.getRange(last + 1, 1, 1, lc), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      sh.getRange(last + 1, 1).setValue(nombre);
+      sh.getRange(last + 1, 9).setValue(nombre);
+      res[n] = 'fila ' + (last + 1);
+    });
+    return { ok: true, nombre: nombre, hojas: res };
+  } finally { lock.releaseLock(); }
+}
+
 // Crea (si falta) una de las pestanas que el panel edita. Solo nombres permitidos; nunca toca datos existentes.
 function asegurarHoja_(a) {
   var ok = { 'Avisos propios': ['Aviso', 'Hecho', 'Fecha'], 'Avisos vistos': ['Aviso', 'Visto', 'Posponer hasta'] };
