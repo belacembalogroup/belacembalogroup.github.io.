@@ -317,13 +317,27 @@ function subirDocumento(a) {
   if (!bytes.length) return { ok: false, error: 'el archivo está vacío' };
   if (bytes.length > DOCS_MAX_MB * 1024 * 1024) return { ok: false, error: 'pesa más de ' + DOCS_MAX_MB + ' MB' };
   var hash = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, bytes).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
-  var sh = docsHoja_(), n = sh.getLastRow();
+  var sh = docsHoja_(), n = sh.getLastRow(), usados = {}, renombrado = false;
   if (n > 1) {
-    var hs = sh.getRange(2, 7, n - 1, 1).getValues();
-    for (var i = 0; i < hs.length; i++) if (String(hs[i][0]) === hash) return { ok: false, dup: true, error: 'ya se subió antes' };
+    var hs = sh.getRange(2, 7, n - 1, 1).getValues(), ns = sh.getRange(2, 2, n - 1, 1).getValues();
+    for (var i = 0; i < hs.length; i++) {
+      if (String(hs[i][0]) === hash) return { ok: false, dup: true, nombre: String(ns[i][0]), error: 'es el mismo archivo que «' + String(ns[i][0]) + '» (descartado)' };
+      usados[String(ns[i][0]).toLowerCase()] = true;
+    }
+  }
+  // Tambien cuentan los archivos que ya estan en Drive (la carpeta guarda «fecha - nombre»).
+  try {
+    var fi = docsCarpeta_().getFiles();
+    while (fi.hasNext()) { var fn = fi.next().getName(); usados[fn.replace(/^\d{4}-\d{2}-\d{2} \d{4} - /, '').toLowerCase()] = true; }
+  } catch (e) {}
+  // Mismo nombre pero contenido distinto: se renombra (nombre (2).ext, (3)...) para no mezclar archivos en Drive ni en el registro.
+  if (usados[nombre.toLowerCase()]) {
+    var m = /^(.*?)(\.[A-Za-z0-9]{1,5})?$/.exec(nombre), base = m[1], ext = m[2] || '', k = 2;
+    while (usados[(base + ' (' + k + ')' + ext).toLowerCase()]) k++;
+    nombre = base + ' (' + k + ')' + ext; renombrado = true;
   }
   var ahora = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd HH:mm');
   var f = docsCarpeta_().createFile(Utilities.newBlob(bytes, a.mime || 'application/octet-stream', ahora.replace(':', '') + ' - ' + nombre));
   sh.appendRow([ahora, nombre, '', 'Pendiente', '', f.getId(), hash]);
-  return { ok: true, id: f.getId() };
+  return { ok: true, id: f.getId(), nombre: nombre, renombrado: renombrado };
 }

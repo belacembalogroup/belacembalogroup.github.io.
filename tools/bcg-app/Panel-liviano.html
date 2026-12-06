@@ -1143,13 +1143,13 @@ try{const dz=$("d-dz"),fi=$("d-file");fi.onchange=()=>{addSel(fi.files);fi.value
   dz.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files)addSel(e.dataTransfer.files)})}catch(e){errBanner(e)}
 try{$("d-subir").onclick=async()=>{const fs=DSEL.slice(),m=$("d-msg");if(!fs.length){m.textContent="Elegí al menos un archivo.";return}
   if(!mcp){m.textContent="Abrí el panel desde su dirección de Apps Script.";return}
-  $("d-subir").disabled=true;let ok=0,dup=0;const er=[];
+  $("d-subir").disabled=true;let ok=0,dup=0,ren=0;const er=[];
   for(let i=0;i<fs.length;i++){const f=fs[i];m.textContent="Subiendo "+(i+1)+" de "+fs.length+": "+f.name+"…";
     try{if(f.size>8*1024*1024)throw new Error("pesa más de 8 MB");
       const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]||"");fr.onerror=()=>rej(new Error("no se pudo leer"));fr.readAsDataURL(f)});
-      const r=await mcp.callTool("BCG","subirDocumento",{nombre:f.name,mime:f.type||"",b64});const p=pj(r.payload)||{};if(p.ok)ok++;else if(p.dup)dup++;else er.push(f.name+": "+(p.error||"error"))}
+      const r=await mcp.callTool("BCG","subirDocumento",{nombre:f.name,mime:f.type||"",b64});const p=pj(r.payload)||{};if(p.ok){ok++;if(p.renombrado)ren++}else if(p.dup)dup++;else er.push(f.name+": "+(p.error||"error"))}
     catch(e){er.push(f.name+": "+((e&&e.message)||e))}}
-  m.textContent=ok+" subido"+(ok===1?"":"s")+(dup?" · "+dup+" ya estaba"+(dup===1?"":"n"):"")+(er.length?" · "+er.join("; "):"");$("d-file").value="";DSEL=[];drawSel();$("d-subir").disabled=!DSEL.length;loadDocs()}}catch(e){errBanner(e)}
+  m.textContent=ok+" subido"+(ok===1?"":"s")+(dup?" · "+dup+" ya estaba"+(dup===1?"":"n"):"")+(ren?" · "+ren+" con el mismo nombre, renombrado"+(ren===1?"":"s"):"")+(er.length?" · "+er.join("; "):"");$("d-file").value="";DSEL=[];drawSel();$("d-subir").disabled=!DSEL.length;loadDocs()}}catch(e){errBanner(e)}
 async function loadZoho(){if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" class="muted">Abrí este panel desde claude.ai.</td></tr>';return}
   try{const r=await mcp.callTool("Zoho Sign","ZohoMCP_executeTool",{body:{tool_name:"ZohoSign_getRequestList",service_name:"ZohoSign",arguments:{query_params:{row_count:50,sort_column:"created_time",sort_order:"DESC"}}}},{cache:{staleTime:60000,gcTime:600000}});
     let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){}}const list=(p&&p.data&&p.data.requests)||(p&&p.requests)||[];ZO=list;
