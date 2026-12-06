@@ -6,6 +6,7 @@ var RESP_CARPETA = 'Respaldos BCG';
 var RESP_HOJA = 'Respaldos';
 var RESP_MAX = 8;
 var RESP_PREFIJO = 'Respaldo Clientes ';
+var RESP_PREFIJO_GASTOS = 'Respaldo Gastos CBC ';
 
 function respaldoCarpeta_() {
   var it = DriveApp.getFoldersByName(RESP_CARPETA);
@@ -31,11 +32,11 @@ function respaldoRegistrar_(estado, archivo, detalle) {
   if (n > 61) sh.deleteRows(2, n - 61);
 }
 
-function respaldoLimpiar_(carpeta) {
+function respaldoLimpiar_(carpeta, prefijo) {
   var lista = [], it = carpeta.getFiles();
   while (it.hasNext()) {
     var f = it.next();
-    if (f.getName().indexOf(RESP_PREFIJO) === 0) lista.push(f);
+    if (f.getName().indexOf(prefijo || RESP_PREFIJO) === 0) lista.push(f);
   }
   lista.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
   var borradas = 0;
@@ -47,19 +48,26 @@ function respaldoSemanal() {
   var nombre = '';
   try {
     var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-    nombre = RESP_PREFIJO + hoy;
     var carpeta = respaldoCarpeta_();
-    var yaEsta = carpeta.getFilesByName(nombre);
-    if (yaEsta.hasNext()) { respaldoRegistrar_('OK', nombre, 'Ya existia la copia de hoy'); vigiaOk_('respaldo'); return; }
-    DriveApp.getFileById(CLIENTES_SHEET).makeCopy(nombre, carpeta);
-    var borradas = respaldoLimpiar_(carpeta);
-    respaldoRegistrar_('OK', nombre, borradas ? 'Se borraron ' + borradas + ' copia(s) vieja(s)' : '');
+    var lista = [{ id: CLIENTES_SHEET, pre: RESP_PREFIJO }, { id: GASTOS_SHEET, pre: RESP_PREFIJO_GASTOS }], fallas = [];
+    lista.forEach(function (it) {
+      nombre = it.pre + hoy;
+      try {
+        if (carpeta.getFilesByName(nombre).hasNext()) { respaldoRegistrar_('OK', nombre, 'Ya existia la copia de hoy'); return; }
+        DriveApp.getFileById(it.id).makeCopy(nombre, carpeta);
+        var borradas = respaldoLimpiar_(carpeta, it.pre);
+        respaldoRegistrar_('OK', nombre, borradas ? 'Se borraron ' + borradas + ' copia(s) vieja(s)' : '');
+      } catch (e1) {
+        fallas.push(nombre + ': ' + String(e1 && e1.message || e1));
+        try { respaldoRegistrar_('Error', nombre, String(e1 && e1.message || e1)); } catch (_) {}
+      }
+    });
+    if (fallas.length) throw new Error(fallas.join(' | '));
     vigiaOk_('respaldo');
   } catch (e) {
     vigiaError_('respaldo', e && e.message || e);
-    try { respaldoRegistrar_('Error', nombre, String(e && e.message || e)); } catch (_) {}
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: fallo el respaldo semanal',
-      'No se pudo copiar la planilla de clientes a Drive.\n\nDetalle: ' + String(e && e.message || e) +
+      'No se pudo copiar una planilla a Drive.\n\nDetalle: ' + String(e && e.message || e) +
       '\n\nPodes volver a probar ejecutando respaldoSemanal desde Apps Script.');
   }
 }
@@ -70,5 +78,5 @@ function instalarRespaldo() {
   });
   ScriptApp.newTrigger('respaldoSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
   respaldoSemanal();
-  return 'Respaldo semanal instalado (domingos 3:00) y primera copia hecha';
+  return 'Respaldo semanal instalado (domingos 1:00 hora de Nueva York) y primera copia hecha de clientes y gastos';
 }
