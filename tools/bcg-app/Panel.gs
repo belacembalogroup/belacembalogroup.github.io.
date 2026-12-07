@@ -4,9 +4,18 @@
  * El panel (Panel.html) habla con este codigo por google.script.run -> bridge().
  */
 
+// El HTML del panel se baja de GitHub en cada apertura. Si GitHub no responde, usa el HTML "Panel" pegado aca como respaldo.
+var PANEL_URL = 'https://raw.githubusercontent.com/belacembalogroup/belacembalogroup.github.io./main/tools/bcg-app/Panel-liviano.html';
+
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Panel')
-    .setTitle('Bela Cembalo Group - Panel')
+  var html = '';
+  try {
+    var r = UrlFetchApp.fetch(PANEL_URL, { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) html = r.getContentText();
+  } catch (e) {}
+  if (html.indexOf('</html>') < 0 && html.indexOf('</script>') < 0) html = '';
+  var out = html ? HtmlService.createHtmlOutput(html) : HtmlService.createHtmlOutputFromFile('Panel');
+  return out.setTitle('Bela Cembalo Group - Panel')
     .setFaviconUrl('https://belacembalogroup.com/panel/favicon.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
