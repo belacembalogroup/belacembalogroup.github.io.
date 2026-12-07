@@ -119,7 +119,7 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 #hola{position:absolute;top:8px;right:14px;z-index:5;align-items:center;gap:6px;background:#000;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
 main{position:relative}
 @media(max-width:640px){main{padding-top:40px}#hola{top:10px;right:12px}}
-#pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:none;align-items:center;justify-content:center;padding:24px;color:#fff}
+#pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff}
 #pin .box{text-align:center;max-width:420px;width:100%}
 #pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
 #pin p{margin:0 0 24px;color:rgba(255,255,255,.7);font-size:15px}
@@ -343,6 +343,7 @@ main{position:relative}
   function guardar(tk,n){try{sessionStorage.setItem(SK,JSON.stringify({t:tk,n:n||""}))}catch(_){}}
   function olvidar(){try{sessionStorage.removeItem(SK)}catch(_){}}
   function leer(){try{var s=JSON.parse(sessionStorage.getItem(SK)||"null");return s&&s.t?s:null}catch(_){return null}}
+  if(leer())pinEl.style.display="none";
   function run(fn,args){return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);r[fn].apply(r,args||[])})}
   function ask(){ /* muestra la pantalla de codigo y resuelve al acertar */
     return new Promise(function(done){
@@ -354,7 +355,7 @@ main{position:relative}
           if(r&&r.ok){TOKEN=r.token||"";hola(r.nombre);if(TOKEN)guardar(TOKEN,r.nombre);pinEl.style.display="none";done()}
           else{pinE.textContent=(r&&r.msg)||"Código incorrecto.";pinI.value="";pinI.focus()}})
         .catch(function(){pinB.disabled=false;pinE.textContent="No se pudo verificar. Probá de nuevo."})}})}
-  function unlock(){if(!ready){var s=leer();if(s){TOKEN=s.t;hola(s.n);ready=Promise.resolve(null);return ready}}if(!ready)ready=run("pinEstado").then(function(s){return s&&s.requerido?ask():null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
+  function unlock(){if(!ready){var s=leer();if(s){TOKEN=s.t;hola(s.n);ready=Promise.resolve(null);return ready}}if(!ready)ready=run("pinEstado").then(function(s){if(s&&s.requerido)return ask();pinEl.style.display="none";return null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
   function call(server,tool,args){return unlock().then(function(){var usado=TOKEN;return new Promise(function(res,rej){
     google.script.run.withSuccessHandler(function(r){res({payload:r})})
       .withFailureHandler(function(e){var m=(e&&e.message)||String(e);
