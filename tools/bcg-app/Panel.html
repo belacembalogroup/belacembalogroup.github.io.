@@ -399,13 +399,14 @@ const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete 
   return rows((await mcp.callTool("Google Sheets","get_values",{spreadsheetId:id||SHEET,range})).payload)};
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
 async function prefetch(){try{
-  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A23:O23"],[GASTOS,"'"+SEASON+"'!A23:O23"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:B500"],[RESENAS,"'Hoja 1'!A1:K400"]];
+  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A1:O60"],[GASTOS,"'"+SEASON+"'!A1:O60"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
   let r=(await mcp.callTool("Google Sheets","batch_get",{requests:q.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
   (r.results||[]).forEach((x,i)=>{PRE[q[i][0]+"|"+q[i][1]]=x})}catch(_){}}
 async function loadAll(fresh){
   if(!mcp){$("gmsg").hidden=false;$("gmsg").textContent="Abrí este panel desde claude.ai para ver tus datos reales.";return}
   $("gmsg").hidden=true;
   if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
+  try{if(!sessionStorage.getItem("bcg_hojas")){await Promise.all(["Avisos vistos","Avisos propios"].map(n=>mcp.callTool("BCG","asegurarHoja",{nombre:n}).catch(()=>{})));sessionStorage.setItem("bcg_hojas","1")}}catch(_){}
   await prefetch();
   try{
     const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
@@ -415,8 +416,8 @@ async function loadAll(fresh){
     try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
-    try{try{await mcp.callTool("BCG","asegurarHoja",{nombre:"Avisos vistos"})}catch(_){}VISTOS=await get("'Avisos vistos'!A2:C500")}catch(_){VISTOS=null}
-    try{await mcp.callTool("BCG","asegurarHoja",{nombre:"Avisos propios"});AVP=await get("'Avisos propios'!A2:C200")}catch(_){AVP=null}
+    try{VISTOS=await get("'Avisos vistos'!A2:C500")}catch(_){VISTOS=null}
+    try{AVP=await get("'Avisos propios'!A2:C200")}catch(_){AVP=null}
     try{DOCS=await get("Documentos!A1:K300")}catch(_){DOCS=[]}
     try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
     try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
