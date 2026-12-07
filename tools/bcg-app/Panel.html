@@ -398,10 +398,13 @@ const PRE={};
 const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete PRE[k];if(p.error)throw new Error(p.error);return rows(p)}
   return rows((await mcp.callTool("Google Sheets","get_values",{spreadsheetId:id||SHEET,range})).payload)};
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
-async function prefetch(){try{
-  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[GASTOS,"'"+(SEASON-1)+"'!A1:O60"],[GASTOS,"'"+SEASON+"'!A1:O60"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
-  let r=(await mcp.callTool("Google Sheets","batch_get",{requests:q.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
-  (r.results||[]).forEach((x,i)=>{PRE[q[i][0]+"|"+q[i][1]]=x})}catch(_){}}
+let GRS={};
+const F2=/^(Respaldos|Accesos|Documentos|'Precios Airbnb'|'Hoja 1')/;
+async function prefetch(fase){try{
+  const q=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
+  const qq=q.filter(x=>fase===2?F2.test(x[1]):!F2.test(x[1]));
+  let r=(await mcp.callTool("Google Sheets","batch_get",{requests:qq.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
+  (r.results||[]).forEach((x,i)=>{PRE[qq[i][0]+"|"+qq[i][1]]=x})}catch(_){}}
 async function loadAll(fresh){
   if(!mcp){$("gmsg").hidden=false;$("gmsg").textContent="Abrí este panel desde claude.ai para ver tus datos reales.";return}
   $("gmsg").hidden=true;
@@ -411,18 +414,13 @@ async function loadAll(fresh){
   try{
     const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
-    try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
+    try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));GRS={};yy.forEach((y,i)=>GRS[y]=rs[i]);gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
-    try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:C500")}catch(_){VISTOS=null}
     try{AVP=await get("'Avisos propios'!A2:C200")}catch(_){AVP=null}
-    try{DOCS=await get("Documentos!A1:K300")}catch(_){DOCS=[]}
-    try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
-    try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
     try{await autoTareas()}catch(_){}
-    try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
     const H=e[0]||[],ix=n=>H.indexOf(n);
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
       net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
@@ -430,11 +428,23 @@ async function loadAll(fresh){
     CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
     CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
-  try{const fx=async y=>{const v=await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
+  try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}stackTables();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}stackTables();loadExtra();if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
+
+let EXTRA=false;
+/* Fase 2: datos pesados o secundarios (avisos de Hoy, documentos, precios, reseñas). Se cargan después de dibujar el panel. */
+async function loadExtra(){if(EXTRA||!mcp)return;EXTRA=true;try{
+  await prefetch(2);
+  try{RESP=await get("Respaldos!A1:D60")}catch(_){RESP=null}
+  try{DOCS=await get("Documentos!A1:K300")}catch(_){DOCS=[]}
+  try{PRECN=await get("'Precios Airbnb'!A1:F2000")}catch(_){PRECN=[]}
+  try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
+  try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
+  [drawHoy,drawPend].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{if(!$("v-docs").hidden)drawDocs()}catch(e){errBanner(e)}
+}catch(e){errBanner(e)}finally{EXTRA=false}}
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20];
