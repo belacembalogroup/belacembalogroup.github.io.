@@ -17,6 +17,8 @@ aside img{display:block;width:200px;max-width:100%;height:auto;margin:0 auto}
 aside .prop{font-size:12px;color:rgba(255,255,255,.6);font-weight:600}
 aside .prop select{display:block;width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font:500 14px "Manrope",sans-serif;cursor:pointer}aside .prop select option{color:#0f1d24}
 aside .prop span{display:block;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:500;font-size:14px}
+aside .firma{text-align:center;font-size:12px;line-height:1.55;color:rgba(255,255,255,.55);margin-top:2px}aside .firma b{display:block;color:rgba(255,255,255,.8);font-weight:600;letter-spacing:.02em}
+@media(max-width:640px){aside .firma{display:none}}
 aside .soc{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:6px}aside .soc a{display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:16px;border:1px solid rgba(255,255,255,.2);color:#fff}aside .soc a:hover,aside .soc a:focus-visible{background:rgba(255,255,255,.12)}aside .soc svg{width:34px;height:34px;display:block}@media(max-width:640px){aside .soc{display:none}}
 @media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:120px}aside .prop{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
 nav{display:flex;flex-direction:column;gap:4px}
@@ -182,6 +184,7 @@ main{position:relative}
     <a href="https://www.instagram.com/casabelacembalo.uy/" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg></a>
     <a href="https://www.facebook.com/profile.php?id=61596632025563" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8.5h2.5V5H14c-2.2 0-3.5 1.5-3.5 3.6V11H8v3.5h2.5V21H14v-6.5h2.4l.6-3.5H14V9.2c0-.5.2-.7 1-.7z"/></svg></a>
   </div>
+  <div class="firma"><b>Bela Cembalo Group</b>Panel v<span id="pver">1.0</span><br>Diseñado por Ezequiel Cembalo</div>
 </aside>
 <main>
   <div id="phead" class="onlyprint"></div>
@@ -1426,6 +1429,7 @@ async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})
   if(r.js)new Function("root",r.js)(cont)}catch(e){errBanner(e)}}
 function cartelModo(){try{if(!mcp)return;mcp.callTool("BCG","modoEstado",{}).then(r=>{try{const p=pj(r.payload)||{},m=$("modo");if(!m||typeof p.prueba!=="boolean")return;m.innerHTML='<i></i>'+(p.prueba?"Modo prueba":"En vivo");m.className=p.prueba?"t":"";m.style.display="inline-flex"}catch(e){}}).catch(()=>{})}catch(e){}}
 
+const PANEL_VERSION="1.0";try{$("pver").textContent=PANEL_VERSION}catch(_){}
 // ---- Asistente (solo lectura) ----
 try{(function(){
   const AH=[];let busy=false;
