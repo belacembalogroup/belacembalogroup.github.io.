@@ -402,10 +402,10 @@ const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete 
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
 let GRS={};
 const F2=/^(Respaldos|Accesos|Documentos|'Precios Airbnb'|'Hoja 1')/;
-const PQ=[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
-window.PREQ=PQ.map(x=>({spreadsheetId:x[0],range:x[1]}));
+const PQ=()=>[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:Y600"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
+Object.defineProperty(window,"PREQ",{get:()=>PQ().map(x=>({spreadsheetId:x[0],range:x[1]}))});
 async function prefetch(fase,fresh){try{
-  const q=PQ;
+  const q=PQ();
   const qq=q.filter(x=>fase===2?F2.test(x[1]):!F2.test(x[1]));
   let r=(await mcp.callTool("Google Sheets","batch_get",{fresh:!!fresh,requests:qq.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
   (r.results||[]).forEach((x,i)=>{PRE[qq[i][0]+"|"+qq[i][1]]=x})}catch(_){}}
