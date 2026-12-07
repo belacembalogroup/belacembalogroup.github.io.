@@ -755,13 +755,12 @@ function drawRut(){const el=$("h-rut");if(!el)return;if(!RUT){el.innerHTML="";re
       try{await mcp.invalidate("Google Sheets")}catch(_){}
       RUT[row-2]=[RUT[row-2][0],RUT[row-2][1],on?"Sí":"",on?ymd(today):""];if(on)RSES.add(row);else RSES.delete(row);drawRut()}
     catch(err){c.checked=!on;c.disabled=false;msg.textContent="No se pudo guardar: "+why(err)}})}
-// Tareas que se marcan solas cuando el dato ya está cargado (queda «Sí» + fecha + «(auto)» en la hoja).
+// Tareas que se marcan solas cuando el dato ya está cargado (Gastos NO: lo marca el dueño al terminar el mes) (queda «Sí» + fecha + «(auto)» en la hoja).
 async function autoTareas(){
   const hs=ymd(today)+" (auto)",put=async(rg,v)=>{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:rg,values:[v]})};let hizo=false;
   if(RUT)for(let i=0;i<RUT.length;i++){const r=RUT[i],t=r[1]||"";if(!t||/^s[ií]/i.test(r[2]||""))continue;
     const m=/^(\d{4})-(\d{2})$/.exec(String(r[0]||"").replace(/^'/,""));if(!m)continue;const y=+m[1],mi=+m[2]-1;let ok=false;
     if(/^Cargar Visitas/i.test(t))ok=!!(VIS&&VIS[y*100+mi]);
-    else if(/^Cargar Gastos/i.test(t))ok=!GFAIL&&!!GM[y]&&Object.keys(GM[y]).reduce((a,c)=>a+(GM[y][c][mi]||0),0)>0;
     if(ok){await put("'Rutina mensual'!C"+(i+2)+":D"+(i+2),["Sí","'"+hs]);RUT[i]=[r[0],r[1],"Sí",hs];RSES.add(i+2);hizo=true}}
   if(PEND)for(let i=0;i<PEND.length;i++){const r=PEND[i],t=r[0]||"";if(!t||/^s[ií]/i.test(r[1]||""))continue;
     let ok=false;if(/^Precios de Airbnb de noviembre y diciembre de 2027/i.test(t)){const ks=Object.keys((PRX&&PRX.airbnb)||{});ok=ks.some(k=>k.startsWith("2027-11"))&&ks.some(k=>k.startsWith("2027-12"))}
