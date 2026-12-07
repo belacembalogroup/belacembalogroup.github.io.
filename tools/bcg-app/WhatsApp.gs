@@ -13,8 +13,8 @@ function waProp_(nombre) {
   return String(PropertiesService.getScriptProperties().getProperty(nombre) || '').trim();
 }
 
-// Manda una plantilla de Meta. Devuelve { ok, estado, id, error } sin exponer el token.
-function waEnviarPlantilla_(para, plantilla, idioma) {
+// Manda una plantilla de Meta. variables = lista de textos para {{1}}, {{2}}... del cuerpo (opcional). Devuelve { ok, estado, id, error } sin exponer el token.
+function waEnviarPlantilla_(para, plantilla, idioma, variables) {
   var token = waProp_('WHATSAPP_TOKEN'), phoneId = waProp_('WHATSAPP_PHONE_ID'), ver = waProp_('WHATSAPP_API_VERSION') || 'v23.0';
   if (!token) return { ok: false, error: 'Falta la propiedad WHATSAPP_TOKEN' };
   if (!phoneId) return { ok: false, error: 'Falta la propiedad WHATSAPP_PHONE_ID' };
@@ -29,7 +29,7 @@ function waEnviarPlantilla_(para, plantilla, idioma) {
       messaging_product: 'whatsapp',
       to: destino,
       type: 'template',
-      template: { name: plantilla, language: { code: idioma } }
+      template: waPlantilla_(plantilla, idioma, variables)
     })
   });
   var codigo = resp.getResponseCode(), cuerpo = {};
@@ -39,6 +39,22 @@ function waEnviarPlantilla_(para, plantilla, idioma) {
   }
   var err = cuerpo.error || {};
   return { ok: false, estado: codigo, error: (err.message || resp.getContentText().slice(0, 300)) + (err.code ? ' (codigo ' + err.code + ')' : '') };
+}
+
+function waPlantilla_(nombre, idioma, variables) {
+  var t = { name: nombre, language: { code: idioma } };
+  if (variables && variables.length) {
+    t.components = [{ type: 'body', parameters: variables.map(function (v) { return { type: 'text', text: String(v) }; }) }];
+  }
+  return t;
+}
+
+// Ejecutar a mano desde el editor: manda la plantilla propia "reserva_confirmada" (ya aprobada por Meta) a WHATSAPP_PRUEBA_A, con datos de ejemplo.
+function probarReservaConfirmada() {
+  var para = waProp_('WHATSAPP_PRUEBA_A');
+  if (!para) { Logger.log('Falta la propiedad WHATSAPP_PRUEBA_A (tu numero con codigo de pais, sin signos).'); return; }
+  var r = waEnviarPlantilla_(para, 'reserva_confirmada', 'es', ['Ana', '15/12/2026', '20/12/2026']);
+  Logger.log(r.ok ? 'Enviado. Id del mensaje: ' + r.id : 'No se pudo enviar: ' + r.error);
 }
 
 // Ejecutar a mano desde el editor: manda el mensaje de ejemplo "hello_world" al numero WHATSAPP_PRUEBA_A.
