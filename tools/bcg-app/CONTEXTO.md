@@ -178,3 +178,9 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 - Acción "desbloqueo" (Tipo=desbloqueo): reabre días cerrados a mano (bloqueos del panel y el cierre fijo CLOSED). No libera reservas reales ni bloqueos de Airbnb. El formulario tiene botón Cancelar que cierra el detalle del día.
 - Selección en el calendario del panel: click = un día; Shift+click = rango; Cmd/Ctrl+click suma días sueltos. Desde/Hasta quedan tras el enlace "Cambiar". Guardar crea una fila por cada grupo de días seguidos.
 - Gancho para un módulo privado opcional: el panel pide mcp.callTool("Privado","modulo") y, si el proyecto de Apps Script tiene una función privModulo(), suma otra opción al selector de Propiedad (el panel completo cambia a esa propiedad). Sin esa función no pasa nada. El contenido del módulo vive solo en el proyecto de Apps Script (nunca en este repositorio).
+
+## WhatsApp (API de Meta) - estado al 6/12/2026
+- Portfolio "Bela Cembalo Group" creado (sin verificar; Meta indica que no lo necesita por ahora). App de desarrollador "BCG Communication" (caso de uso WhatsApp, sin publicar). Número reservado por Meta con "display name only" (+1 555-848-5079, estado Connected, límite 250 clientes/24 h). Usuario del sistema `BCG App` con token permanente.
+- Propiedades del script (valores solo en Apps Script, nunca en el chat): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_PRUEBA_A`, opcional `WHATSAPP_API_VERSION` (v23.0 por defecto).
+- `WhatsApp.gs` (se pega al final de Codigo.gs): `probarWhatsApp` manda la plantilla `hello_world` al número de prueba. Sin conexión todavía a contratos ni instrucciones.
+- Pendiente: forma de pago en Meta, webhook para respuestas (la app debe publicarse), plantillas ES/EN/PT de contrato, check-in y check-out (categoría Utility), canal por columna K de Solicitudes.
