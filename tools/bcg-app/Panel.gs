@@ -98,6 +98,20 @@ function estadoSync_() {
   return { ok: p.getProperty('VIGIA_OK_airbnb') || '', err: p.getProperty('VIGIA_ERR_airbnb') || '' };
 }
 
+// Precalienta el cache de lecturas mientras se tipea el codigo. No devuelve datos y solo acepta las planillas del panel.
+function calentar(requestsJson) {
+  try {
+    var ok = {};
+    [CLIENTES_SHEET, SOLICITUDES_SHEET, RESENAS_SHEET, GASTOS_SHEET].forEach(function (i) { ok[i] = 1; });
+    var c = CacheService.getScriptCache();
+    if (c.get('cal_ult')) return 'ok';
+    c.put('cal_ult', '1', 20);
+    var reqs = JSON.parse(requestsJson || '[]').filter(function (q) { return q && ok[q.spreadsheetId] && typeof q.range === 'string'; }).slice(0, 30);
+    sheetBatch_({ requests: reqs });
+  } catch (_) {}
+  return 'ok';
+}
+
 function pinEstado() { return { requerido: !!pinConfig_() }; }
 
 function pinVerificar_(token) {
