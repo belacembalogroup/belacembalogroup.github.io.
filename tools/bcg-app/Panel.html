@@ -885,14 +885,14 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
   $("t-metas").innerHTML=[15000,20000,25000].map(m=>{const p=Math.min(100,inc/m*100);return`<div class="mrow"><span>Meta ${usd(m)}</span><div class="pbar"><i style="width:${p.toFixed(1)}%"></i></div><b>${p.toFixed(1).replace(".",",")}%</b></div>`}).join("");
   const tot=ys.slice().reverse().map(y=>({y,v:all.filter(s=>tSeas(s)===y).reduce((a,s)=>a+s.net,0),n:all.filter(s=>tSeas(s)===y&&tValid(s)).length}));const mx=Math.max(1,...tot.map(t=>t.v));
   $("t-comp").innerHTML=tot.map(t=>`<div class="crow"><span>${t.y}${t.y===SEASON?"*":""}</span><div class="pbar"><i style="width:${(t.v/mx*100).toFixed(1)}%;background:${t.y===TSEL?"#3b7d8c":"#9fc3cd"}"></i></div><b>${usd(t.v)}</b></div>`).join("")+`<p class="muted">* temporada en curso: reservas comprometidas, no cobradas. Reservas: ${tot.map(t=>t.y+": "+t.n).join(" · ")}.</p>`;
-  $("t-body").innerHTML=ss.map(s=>`<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}</div></td><td><span class="pill ${chan(s)==="Airbnb"?"p-air":"p-dir"}">${chan(s)}</span></td><td>${esc(s.ci.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))} → ${esc(s.co.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))}</td><td>${s.n}</td><td>${s.net?esc(num2(s.net)):"–"}</td><td>${tCobro(s)}</td></tr>`).join("")+(ss.length?`<tr><td><b>Total</b></td><td></td><td></td><td><b>${nn}</b></td><td><b>${esc(num2(inc))}</b></td><td></td></tr>`:'<tr><td colspan="6" class="muted">Sin reservas en esta temporada.</td></tr>');
+  $("t-body").innerHTML=ss.map(s=>`<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}</div></td><td><span class="pill ${chan(s)==="Airbnb"?"p-air":"p-dir"}">${chan(s)}</span></td><td>${esc(s.ci.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))} → ${esc(s.co.toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"}))}</td><td>${s.n}</td><td>${s.net?esc(dd(s.net)):"–"}</td><td>${tCobro(s)}</td></tr>`).join("")+(ss.length?`<tr><td><b>Total</b></td><td></td><td></td><td><b>${nn}</b></td><td><b>${esc(dd(inc))}</b></td><td></td></tr>`:'<tr><td colspan="6" class="muted">Sin reservas en esta temporada.</td></tr>');
   const P=TPDF[TSEL];$("t-gas").textContent=P?"US$ "+Math.round(P.g+P.o).toLocaleString("es-UY"):"Pendiente";$("t-gas2").textContent=P?mU(P.gU+P.oU)+" · operativos y obras":"planillas aún sin cargar";
   const cur=SEASON,r=(l,fn)=>`<tr><td>${l}</td>`+[2025,2026,cur].map(y=>`<td>${fn(y)}</td>`).join("")+"</tr>",pd2=y=>TPDF[y],L=y=>tPL(all,y),dash="—",pen='<span class="muted">Pendiente</span>';
   $("t-pl27").textContent=cur+"*";
-  $("t-pl").innerHTML=r("Ingresos brutos",y=>num2(L(y).br))+r("Ajustes",y=>num2(L(y).aj))+r("Comisiones Airbnb",y=>num2(L(y).co))+r("<b>Ingreso final del anfitrión</b>",y=>"<b>"+num2(L(y).fin)+"</b>")
-   +r("Gastos operativos",y=>pd2(y)?num2(pd2(y).g)+'<div class="muted">'+mU(pd2(y).gU)+"</div>":pen)+r("Resultado operativo",y=>pd2(y)?num2(L(y).fin-pd2(y).g):dash)
-   +r("Obras (aparte)",y=>pd2(y)?(pd2(y).o?num2(pd2(y).o)+'<div class="muted">'+mU(pd2(y).oU)+"</div>":"Sin registro"):pen)
-   +r("<b>Resultado provisional</b>",y=>pd2(y)?'<b'+((L(y).fin-pd2(y).g-pd2(y).o)<0?' style="color:#b3261e"':"")+">"+num2(L(y).fin-pd2(y).g-pd2(y).o)+"</b>":dash);
+  $("t-pl").innerHTML=r("Ingresos brutos",y=>dd(L(y).br))+r("Ajustes",y=>dd(L(y).aj))+r("Comisiones Airbnb",y=>dd(L(y).co))+r("<b>Ingreso final del anfitrión</b>",y=>"<b>"+dd(L(y).fin)+"</b>")
+   +r("Gastos operativos",y=>pd2(y)?dd(pd2(y).g)+'<div class="muted">'+mU(pd2(y).gU)+"</div>":pen)+r("Resultado operativo",y=>pd2(y)?dd(L(y).fin-pd2(y).g):dash)
+   +r("Obras (aparte)",y=>pd2(y)?(pd2(y).o?dd(pd2(y).o)+'<div class="muted">'+mU(pd2(y).oU)+"</div>":"Sin registro"):pen)
+   +r("<b>Resultado provisional</b>",y=>pd2(y)?'<b'+((L(y).fin-pd2(y).g-pd2(y).o)<0?' style="color:#b3261e"':"")+">"+dd(L(y).fin-pd2(y).g-pd2(y).o)+"</b>":dash);
     $("t-plnote").innerHTML="* "+cur+": reservas comprometidas, no cobradas; los gastos se cargan unas 2 semanas después de cada mes. Las obras de 2025 (US$ 15.000 declarados) y el capital aportado (US$ 15.000) quedan fuera de esta tabla.";
   $("t-gtemp").innerHTML=[2025,2026].map(y=>{const q=TPDF[y]||{g:0,gU:0,o:0,oU:0};return`<tr><td>${y}</td><td>${mU(q.gU+q.oU)}<div class="muted">${mD(q.g+q.o)}</div></td><td>${mU(q.gU)}<div class="muted">${mD(q.g)}</div></td><td>${mU(q.oU)}<div class="muted">${mD(q.o)}</div></td></tr>`}).join("")+(TPDF[cur]?(q=>`<tr><td>${cur}*</td><td>${mU(q.gU+q.oU)}<div class="muted">${mD(q.g+q.o)}</div></td><td>${mU(q.gU)}<div class="muted">${mD(q.g)}</div></td><td>${mU(q.oU)}<div class="muted">${mD(q.o)}</div></td></tr>`)(TPDF[cur]):`<tr><td>${cur}</td><td colspan="3" class="muted">Pendiente de carga (las planillas se cargan unas 2 semanas después del cierre de cada mes)</td></tr>`);
   const GS=gSeason(TSEL),G6=gSeason(2026),G7=gSeason(cur);$("t-conc-h").textContent="Gasto operativo mes a mes · temporada "+TSEL;
@@ -909,7 +909,7 @@ function drawTemp(){if(!ST)return;const all=ST.filter(tInc);
   try{drawMes(all)}catch(e){errBanner(e);try{$("tseason").hidden=false;$("mview").hidden=true}catch(_){}}
 }
 function drawProy(all){
-  const vs=all.filter(tValid),hoyI=di(today),f=n=>num2(n);
+  const vs=all.filter(tValid),hoyI=di(today),f=n=>dd(n);
   const mk=y=>{const r=[];for(let i=0;i<12;i++){const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm));let n=0,v=0;vs.forEach(s=>{const k=nIn(s,a,b);if(k&&s.n>0){n+=k;v+=k*(s.net||0)/s.n}});r.push({yy,mm,a,b,d:dim(yy,mm),n,v,fut:b>=hoyI})}return r};
   const bqM=o=>{let q=0;try{const R=BLK.busy.concat(CLOSED,MANBLK);for(let d=Math.max(o.a,hoyI);d<=o.b;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))q++}}catch(_){}return q};
   const cur=mk(TSEL),prv=mk(TSEL-1),pn=prv.reduce((x,o)=>x+o.n,0),pv=prv.reduce((x,o)=>x+o.v,0),adnP=pn?pv/pn:0;
@@ -937,7 +937,7 @@ function drawProy(all){
 function drawRent(all){
   const vs=all.filter(tValid),can=all.filter(s=>!tValid(s)&&s.ci&&s.net),hoyI=di(today);
   const mk=y=>{const r=[];for(let i=0;i<12;i++){const yy=y-1+Math.floor((10+i)/12),mm=(10+i)%12,a=dI(yy,mm,1),b=dI(yy,mm,dim(yy,mm));let an=0,aN=0,dn=0,dN=0;vs.forEach(s=>{const k=nIn(s,a,b);if(!k||!(s.n>0))return;const v=k*(s.net||0)/s.n;if(chan(s)==="Airbnb"){an+=k;aN+=v}else{dn+=k;dN+=v}});can.forEach(s=>{if(di(s.ci)>=a&&di(s.ci)<=b)aN+=s.net});r.push({yy,mm,an,aN,dn,dN,t:aN+dN,fut:b>=hoyI})}return r};
-  const cur=mk(TSEL),prv=mk(TSEL-1),G=gSeason(TSEL),f=n=>num2(n);
+  const cur=mk(TSEL),prv=mk(TSEL-1),G=gSeason(TSEL),f=n=>dd(n);
   let tA=0,tAn=0,tD=0,tDn=0,tT=0,tG=0,tP=0,tGok=0,tTok=0;
   const rows=cur.map((o,i)=>{const p=prv[i],lab=MESN[o.mm]+" "+String(o.yy).slice(2),g=G.mon.find(x=>x.l===lab);
     tAn+=o.an;tA+=o.aN;tDn+=o.dn;tD+=o.dN;tT+=o.t;tP+=p.t;if(g){tG+=g.d;tGok+=o.t}
@@ -964,7 +964,7 @@ function drawMes(all){
   mt.innerHTML=`<button type="button" data-m="" aria-pressed="${TMES===null}">Toda la temporada</button>`+Array.from({length:12},(_,i)=>`<button type="button" data-m="${i}" aria-pressed="${TMES===i}">${MESN[(10+i)%12]}</button>`).join("");
   mt.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{TMES=b.dataset.m===""?null:+b.dataset.m;drawTemp()}));
   if(TMES===null){box.hidden=true;ts.hidden=false;return}
-  const ys=[];for(let y=2025;y<=SEASON;y++)ys.push(y);const D=ys.map(y=>mesData(all,y,TMES,gSeason(y))),c=D[ys.indexOf(TSEL)]||D[D.length-1],f=n=>num2(n),sd='<span class="muted">sin datos de ese mes</span>',pen='<span class="muted">Pendiente</span>',dash="—";
+  const ys=[];for(let y=2025;y<=SEASON;y++)ys.push(y);const D=ys.map(y=>mesData(all,y,TMES,gSeason(y))),c=D[ys.indexOf(TSEL)]||D[D.length-1],f=n=>dd(n),sd='<span class="muted">sin datos de ese mes</span>',pen='<span class="muted">Pendiente</span>',dash="—";
   const hd=d=>(d.y===TSEL?"<b>"+d.y+"</b>":d.y)+(d.y===SEASON?"*":"")+(d.y===TSEL?'<div class="muted">elegida</div>':"")+(d.fut?'<div class="muted">reservado</div>':""),vacio=d=>d.pre&&!d.n&&!d.g;
   const mes=MFULL[c.mm].charAt(0).toUpperCase()+MFULL[c.mm].slice(1)+" "+c.yy;
   const kp=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${s||""}</small></div>`;
@@ -1016,7 +1016,7 @@ function mesExtra(all,D,c){
       if(ps>=70){adj=0.1;mo="Subir: ya está reservado el "+ps.toFixed(0)+"% y quedan pocas noches."}else if(evs.length&&ps>=40){adj=0.05;mo="Subir un poco: hay fechas de mucha demanda y va "+ps.toFixed(0)+"% reservado."}else if(ps<15&&ds<=60){adj=-0.1;mo="Bajar: "+(ds>0?"faltan "+ds+" días":"el mes ya empezó")+" y solo "+ps.toFixed(0)+"% reservado."}else if(ps<30&&ds<=45){adj=-0.05;mo="Bajar un poco: "+(ds>0?"faltan "+ds+" días":"el mes ya empezó")+" y va "+ps.toFixed(0)+"% reservado."}else if(ps<30&&ds>45){mo="Mantener: todavía falta tiempo ("+ds+" días)."}
       const sg=Math.round(pa*(1+adj));sug=`<div class="kpis" style="margin:8px 0 0"><div class="kpi"><span>Precio Airbnb hoy</span><b>${usd0(pa)}</b></div><div class="kpi"><span>Precio sugerido</span><b>${usd0(sg)}</b><small>${adj?(adj>0?"+":"")+Math.round(adj*100)+"%":"sin cambio"}</small></div><div class="kpi"><span>Directo (${Math.round((PRX.discount||0.1)*100)}% menos)</span><b>${usd0(sg*(1-(PRX.discount||0.1)))}</b></div></div><p class="muted" style="margin-top:8px">${esc(mo)} Es solo una sugerencia: los precios de Airbnb los cambiás vos.</p>`}}}catch(_){}
   h+=`<div class="card" style="margin-top:16px"><h2>Precios del mes</h2><p class="muted">Tarifa por noche calculada con el ingreso bruto de las reservas de ${MFULL[c.mm]} (incluye limpieza) y el neto después de comisión.</p><div class="tbl" style="margin-top:8px"><table style="min-width:420px"><thead><tr><th>Temporada</th><th>Tarifa bruta por noche</th><th>Neto por noche</th></tr></thead><tbody>`
-   +pr.map(x=>`<tr><td>${x.d.y===TSEL?"<b>"+x.d.y+"</b>":x.d.y}${x.d.y===SEASON?"*":""}</td>`+(x.n?`<td>${num2(x.adr)}</td><td>${num2(x.adn)}</td>`:`<td colspan="2">${sd}</td>`)+"</tr>").join("")+`</tbody></table></div>${sug}</div>`;
+   +pr.map(x=>`<tr><td>${x.d.y===TSEL?"<b>"+x.d.y+"</b>":x.d.y}${x.d.y===SEASON?"*":""}</td>`+(x.n?`<td>${dd(x.adr)}</td><td>${dd(x.adn)}</td>`:`<td colspan="2">${sd}</td>`)+"</tr>").join("")+`</tbody></table></div>${sug}</div>`;
   const a=dI(c.yy,c.mm,1),b=dI(c.yy,c.mm,c.dias),ev=EVT.filter(e=>dI(...e.a)<=b&&dI(...e.b)>=a).sort((x,y)=>dI(...x.a)-dI(...y.a)),fm=d=>d.toLocaleDateString("es-UY",{day:"numeric",month:"short"});
   h+=`<div class="card" style="margin-top:16px"><h2>Calendario turístico del mes</h2><p class="muted">Fechas que mueven turistas hacia Atlántida en ${MFULL[c.mm]} y cuántas de sus noches ya tenés reservadas.</p><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Evento</th><th>Fechas</th><th>Noches reservadas</th><th>Estado</th></tr></thead><tbody>`
    +(ev.length?ev.map(e=>{const ea=dI(...e.a),eb=dI(...e.b),tot=eb-ea+1,n=vs.reduce((x,s)=>x+nIn(s,ea,eb),0),p=n/tot*100,past=eb<hoyI;let bq=0;try{const R=BLK.busy.concat(CLOSED,MANBLK);for(let d=ea;d<=eb;d++){const k=new Date(d*864e5).toISOString().slice(0,10);if(!vs.some(s=>di(s.ci)<=d&&d<di(s.co))&&R.some(r=>k>=r[0]&&k<r[1]))bq++}}catch(_){}
@@ -1053,7 +1053,7 @@ function drawDemanda(all){
   const pv=sea.filter(s=>s.br>0&&s.n>0),adr=pv.reduce((a,s)=>a+s.br,0)/Math.max(1,pv.reduce((a,s)=>a+s.n,0)),adn=pv.reduce((a,s)=>a+s.net,0)/Math.max(1,pv.reduce((a,s)=>a+s.n,0));
   const adrS=y=>{const q=vs.filter(s=>tSeas(s)===y&&s.br>0&&s.n>0),n=q.reduce((a,s)=>a+s.n,0);return n?q.reduce((a,s)=>a+s.br,0)/n:0},ysp=[...new Set(vs.map(tSeas).concat([SEASON]))].sort(),mxa=Math.max(1,...ysp.map(adrS));
   $("t-adr").innerHTML=`<div class="kpis" style="margin:0"><div class="kpi"><div class="muted">Tarifa por noche (bruta)</div><b>${usd(adr)}</b></div><div class="kpi"><div class="muted">Neto por noche</div><b>${usd(adn)}</b><div class="muted">después de comisión y ajustes</div></div></div>`+ysp.map(y=>`<div class="crow"><span>${y}</span><div class="pbar"><i style="width:${(adrS(y)/mxa*100).toFixed(1)}%;background:${y===TSEL?"#3b7d8c":"#9fc3cd"}"></i></div><b>${usd(adrS(y))}</b></div>`).join("");
-  $("t-adr-m").innerHTML=occ.map(o=>`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}</td><td>${o.n?o.p.toFixed(0)+"%":"–"}</td><td>${o.n?esc(num2(o.adr)):"–"}</td><td>${o.n?esc(num2(o.adn)):"–"}</td></tr>`).join("");
+  $("t-adr-m").innerHTML=occ.map(o=>`<tr><td>${MLAB[o.mm]} ${String(o.yy).slice(2)}</td><td>${o.n?o.p.toFixed(0)+"%":"–"}</td><td>${o.n?esc(dd(o.adr)):"–"}</td><td>${o.n?esc(dd(o.adn)):"–"}</td></tr>`).join("");
   const sug=[],fm=m=>MFULL[m.mm]+" "+m.yy;
   occ.forEach(o=>{if(o.n&&o.p>=70&&adr&&o.adr<adr*0.95)sug.push(`${fm(o)}: ocupación ${o.p.toFixed(0)}% con tarifa ${usd(o.adr)} por noche, por debajo del promedio de la temporada (${usd(adr)}). Hay margen para subir el precio.`)});
   occ.forEach(o=>{const ds=o.start-hoyI;if(o.fut&&ds>0&&ds<=120&&o.p<30)sug.push(`${fm(o)}: ${o.n?"solo "+o.p.toFixed(0)+"% reservado":"sin reservas"} y faltan ${ds} días. Conviene una promoción o bajar la estadía mínima.`)});
@@ -1065,10 +1065,11 @@ function drawDemanda(all){
   $("t-cal-note").textContent=(TSEL>=2027?"Vacaciones de invierno 2027 de Uruguay y Argentina: fechas a confirmar (se publican a mitad de año). ":"")+"Fechas según los calendarios oficiales de Uruguay y Argentina (Carnaval, Semana de Turismo, vacaciones). Confirmá las que cambien. Los fines de semana largos y los puentes turísticos de Argentina se definen cada año.";
 }
 const num2=n=>n.toLocaleString("es-UY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dd=n=>"US$ "+num2(n);
 function drawRes(){if(!ST)return;let r=ST.slice();
   if(filt==="prox")r=r.filter(s=>s.co>=today).sort((a,b)=>a.ci-b.ci);else if(filt==="temp")r=r.filter(s=>s.ci>=sStart&&s.ci<sEnd).sort((a,b)=>a.ci-b.ci);else r.sort((a,b)=>b.ci-a.ci);
   $("rbody").innerHTML=r.map(s=>{const c=chan(s),okb=/^s[ií]/i.test(s.bank),st=/hist/i.test(s.st)?"p-off":/cancel/i.test(s.st)?"p-warn":"p-ok";
-   return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc(Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td></tr>`}).join("")||'<tr><td colspan="8" class="muted">Sin reservas en este filtro.</td></tr>'}
+   return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc("US$ "+Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td></tr>`}).join("")||'<tr><td colspan="8" class="muted">Sin reservas en este filtro.</td></tr>'}
 
 /* ---- Teléfono faltante de reservas próximas (se carga a mano y actualiza Clientes y Estadias) ---- */
 let CLH=[],CLN=0,CLROW={},ESTROW={},EIDC=-1,PPEND=[];
