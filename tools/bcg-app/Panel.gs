@@ -16,6 +16,8 @@ function bridge(server, tool, argsJson, token) {
   pinVerificar_(token);
   var a = JSON.parse(argsJson || '{}');
   var out;
+  var escribe = esEscritura_(server, tool);
+  if (escribe) cacheInvalidar_();
   if (server === 'Google Sheets' && tool === 'get_values') out = sheetGet_(a);
   else if (server === 'Google Sheets' && tool === 'batch_get') out = sheetBatch_(a);
   else if (server === 'Google Sheets' && tool === 'update_values') out = sheetSet_(a);
@@ -41,8 +43,25 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
+  if (escribe) cacheInvalidar_();
   return JSON.stringify(out);
 }
+
+// ---- Cache de lecturas de hojas (acelera el arranque del panel) ----
+// Guarda 90 s el resultado de cada rango leido en la consulta inicial. Toda accion del panel que escribe
+// (hojas, contratos, documentos, categorias) invalida el cache; "Actualizar datos" lo saltea (fresh).
+var CACHE_HOJAS_SEG = 90;
+function esEscritura_(server, tool) {
+  if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia'].indexOf(tool) < 0;
+  return false;
+}
+function cacheGen_() {
+  var c = CacheService.getScriptCache(), g = c.get('sh_gen');
+  if (!g) { g = String(Date.now()); c.put('sh_gen', g, 21600); }
+  return g;
+}
+function cacheInvalidar_() { CacheService.getScriptCache().put('sh_gen', String(Date.now()), 21600); }
 
 // ---- Codigo de acceso (PIN de 8 digitos, varios codigos con nombre) ----
 // Propiedades del script > PANEL_PIN. Uno o varios, separados por coma; cada uno de 8 digitos,
@@ -122,18 +141,24 @@ function rango_(a) {
 
 // Lee muchos rangos de una sola vez (abre cada planilla una sola vez). Un rango con error no frena a los demas.
 function sheetBatch_(a) {
-  var abiertas = {};
-  var results = (a.requests || []).map(function (q) {
+  var abiertas = {}, cache = CacheService.getScriptCache(), gen = cacheGen_(), nuevos = {};
+  var claves = (a.requests || []).map(function (q) { return 'sh|' + gen + '|' + q.spreadsheetId + '|' + q.range; });
+  var hits = a.fresh ? {} : cache.getAll(claves);
+  var results = (a.requests || []).map(function (q, n) {
     try {
+      if (hits[claves[n]]) return JSON.parse(hits[claves[n]]);
       var ss = abiertas[q.spreadsheetId] || (abiertas[q.spreadsheetId] = SpreadsheetApp.openById(q.spreadsheetId));
       var r = String(q.range), sh, ref = r, i = r.lastIndexOf('!');
       if (i >= 0) { sh = ss.getSheetByName(r.slice(0, i).replace(/^'|'$/g, '').replace(/''/g, "'")); ref = r.slice(i + 1); }
       if (!sh) sh = ss.getSheets()[0];
       var v = sh.getRange(ref).getDisplayValues();
       while (v.length && v[v.length - 1].every(function (c) { return c === ''; })) v.pop();
-      return { values: v };
+      var res = { values: v };
+      try { var js = JSON.stringify(res); if (js.length < 90000) nuevos[claves[n]] = js; } catch (_) {}
+      return res;
     } catch (e) { return { error: String(e && e.message || e) }; }
   });
+  try { if (Object.keys(nuevos).length) cache.putAll(nuevos, CACHE_HOJAS_SEG); } catch (_) {}
   return { results: results };
 }
 
