@@ -198,7 +198,7 @@ main{position:relative}
       <div class="kpi"><span>Check-ins próximos 7 días</span><b id="k-ci">–</b><small id="k-ci2"></small></div>
       <div class="kpi"><span>Noches reservadas · temporada <span class="sl"></span></span><b id="k-n">–</b><small id="k-occ"></small></div>
       <div class="kpi"><span>Ingresos netos · temporada <span class="sl"></span></span><b id="k-inc">–</b><small>US$, neto anfitrión</small></div>
-      <div class="kpi"><span>Gastos · temporada <span class="sl"></span></span><b id="k-gas">–</b><small>$U, planilla de gastos</small></div>
+      <div class="kpi"><span>Gastos · temporada <span class="sl"></span></span><b id="k-gas">–</b><small>US$, planilla de gastos al tipo de cambio de cada mes</small></div>
     </div>
     <div class="grid2" style="margin-top:16px">
       <div class="card"><h2>Próximos movimientos</h2><ul class="list" id="mov"><li class="muted">Cargando…</li></ul></div>
@@ -625,10 +625,11 @@ function drawSum(){
   const up=ST.filter(s=>s.ci>=today&&s.ci<wk);$("k-ci").textContent=up.length;$("k-ci2").textContent=up.length?up.map(s=>s.name.split(" ")[0]+" ("+s.ci.getDate()+"/"+(s.ci.getMonth()+1)+")").join(", "):"Sin llegadas esta semana";
   const ss=ST.filter(s=>s.ci>=sStart&&s.ci<sEnd&&!/cancel/i.test(s.st));const nn=ss.reduce((a,s)=>a+s.n,0),inc=ss.reduce((a,s)=>a+s.net,0);
   $("k-n").textContent=nn;$("k-occ").textContent=Math.round(nn/365*100)+"% del año de temporada";$("k-inc").textContent=usd(inc);
-  $("k-gas").textContent=GA?uyu(GA.reduce((a,b)=>a+b,0)):"–";
+  let GAD=null;try{const ms=[[SEASON-1,10],[SEASON-1,11]];for(let q=0;q<10;q++)ms.push([SEASON,q]);GAD=GA?GA.map((v,i)=>{const yr=ms[i][0],mq=ms[i][1];let rt=TCM[yr]&&TCM[yr][mq];if(!rt&&v>0)rt=tcLast(yr,mq);return rt&&v?v/rt:0}):null}catch(_){GAD=null}
+  $("k-gas").textContent=GAD?usd(GAD.reduce((a,b)=>a+b,0)):(GA?uyu(GA.reduce((a,b)=>a+b,0)):"–");
   const m=new Array(12).fill(0);ss.forEach(s=>{const i=(s.ci.getMonth()+2)%12;m[i]+=s.net});const mx=Math.max(1,...m);
   $("bars").innerHTML=m.map(v=>`<div class="bar"><em>${v?esc(Math.round(v).toLocaleString("es-UY")):""}</em><i style="height:${(v/mx*85).toFixed(1)}%"></i></div>`).join("");
-  $("gasline").textContent=GA?"Gastos por mes ($U): "+GA.map((v,i)=>["nov","dic","ene","feb","mar","abr","may","jun","jul","ago","sep","oct"][i]+" "+Math.round(v).toLocaleString("es-UY")).join(" · "):"No se pudo leer la planilla de gastos.";
+  $("gasline").textContent=GA?"Gastos por mes ("+(GAD?"US$":"$U")+"): "+(GAD||GA).map((v,i)=>["nov","dic","ene","feb","mar","abr","may","jun","jul","ago","sep","oct"][i]+" "+Math.round(v).toLocaleString("es-UY")).join(" · "):"No se pudo leer la planilla de gastos.";
   // movements
   const ev=[];ST.forEach(s=>{if(s.ci>=today)ev.push([s.ci,"Check-in",s]);if(s.co>=today)ev.push([s.co,"Check-out",s])});ev.sort((a,b)=>a[0]-b[0]);
   $("mov").innerHTML=ev.slice(0,6).map(([d,t,s])=>`<li><span><b>${t}</b> · ${esc(s.name)} · ${chan(s)}</span><span class="muted">${esc(fd(d))}</span></li>`).join("")||'<li class="muted">Sin movimientos próximos.</li>';
