@@ -72,15 +72,19 @@ function probarWhatsApp() {
 
 var WA_IDIOMAS_ = { es: 'es_AR', en: 'en_US', pt: 'pt_BR' };   // idioma del huesped -> codigo de idioma de la plantilla en Meta
 var WA_MESES_ = {
+  es: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  pt: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 };
 
-// ES: dd/mm/aaaa. EN y PT: "5 Dec 2026" / "5 dez 2026" (sin ambiguedad entre dia y mes).
+// Fechas del mensaje: ES "5 Dic 2026", EN "Dec 5, 2026", PT "5 Dez 2026". Si no se puede leer la fecha, se deja como vino.
 function waFecha_(f, idioma) {
   var s = f instanceof Date ? Utilities.formatDate(f, 'America/Montevideo', 'dd/MM/yyyy') : String(f || '').trim();
-  var m = WA_MESES_[idioma] && /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-  return m && WA_MESES_[idioma][Number(m[2]) - 1] ? Number(m[1]) + ' ' + WA_MESES_[idioma][Number(m[2]) - 1] + ' ' + m[3] : s;
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  var mes = m && WA_MESES_[idioma] && WA_MESES_[idioma][Number(m[2]) - 1];
+  if (!mes) return s;
+  var d = Number(m[1]);
+  return idioma === 'en' ? mes + ' ' + d + ', ' + m[3] : d + ' ' + mes + ' ' + m[3];
 }
 
 // datos = { nombre, telefono, entrada, salida, idioma }  (entrada/salida: Date o texto dd/mm/aaaa; idioma: es | en | pt, por defecto es)
