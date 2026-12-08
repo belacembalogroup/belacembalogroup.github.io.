@@ -665,14 +665,10 @@ function reservaConfirmada(a) {
   if (!yaSena) previstos.push('Enviar el email de reserva confirmada a ' + j.email);
   var viaWa = false;
   if (!yaSena && waCanalEsWhatsApp_(cod)) {
-    if ((j.idioma || 'es') !== 'es') {
-      previstos.push('WhatsApp: el huésped está en ' + String(j.idioma).toUpperCase() + ' y todavía no hay plantilla en ese idioma; no se envía por WhatsApp.');
-    } else {
-      viaWa = true;
-      previstos.push(waProp_('WHATSAPP_REAL') === '1'
-        ? 'Enviar el WhatsApp de reserva confirmada a ' + j.telefono
-        : 'WhatsApp: la solicitud llegó por WhatsApp, pero WHATSAPP_REAL está apagado; solo se anota, no se envía.');
-    }
+    viaWa = true;
+    previstos.push(waProp_('WHATSAPP_REAL') === '1'
+      ? 'Enviar el WhatsApp de reserva confirmada (' + String(j.idioma || 'es').toUpperCase() + ') a ' + j.telefono
+      : 'WhatsApp: la solicitud llegó por WhatsApp, pero WHATSAPP_REAL está apagado; solo se anota, no se envía.');
   }
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
@@ -703,7 +699,7 @@ function reservaConfirmada(a) {
       out.email = 'enviado a ' + j.email;
     } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de reserva confirmada (' + e.message + '). Avisale al huésped a mano.'); }
     if (viaWa) {
-      var rw = waReservaConfirmada_({ nombre: j.nombre, telefono: j.telefono, entrada: fecha_(j.llegada), salida: fecha_(j.salida) });
+      var rw = waReservaConfirmada_({ nombre: j.nombre, telefono: j.telefono, entrada: fecha_(j.llegada), salida: fecha_(j.salida), idioma: j.idioma });
       out.whatsapp = rw.ok ? (rw.simulado ? 'simulado (WHATSAPP_REAL apagado)' : 'enviado') : 'No se pudo enviar: ' + rw.error;
       if (!rw.ok) out.previstos.push('ATENCIÓN: no se pudo enviar el WhatsApp (' + rw.error + '). Avisale al huésped a mano.');
     }

@@ -70,29 +70,42 @@ function probarWhatsApp() {
 // Sin la propiedad WHATSAPP_REAL = 1 queda APAGADO: solo simula y anota en el registro.
 // Nunca lanza error: siempre devuelve un objeto { ok, simulado, ... } para que el panel lo muestre.
 
-function waFecha_(f) {
-  if (f instanceof Date) return Utilities.formatDate(f, 'America/Montevideo', 'dd/MM/yyyy');
-  return String(f || '').trim();
+var WA_IDIOMAS_ = { es: 'es_AR', en: 'en_US', pt: 'pt_BR' };   // idioma del huesped -> codigo de idioma de la plantilla en Meta
+var WA_MESES_ = {
+  es: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  pt: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+};
+
+// Fechas del mensaje: ES "5 Dic 2026", EN "Dec 5, 2026", PT "5 Dez 2026". Si no se puede leer la fecha, se deja como vino.
+function waFecha_(f, idioma) {
+  var s = f instanceof Date ? Utilities.formatDate(f, 'America/Montevideo', 'dd/MM/yyyy') : String(f || '').trim();
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  var mes = m && WA_MESES_[idioma] && WA_MESES_[idioma][Number(m[2]) - 1];
+  if (!mes) return s;
+  var d = Number(m[1]);
+  return idioma === 'en' ? mes + ' ' + d + ', ' + m[3] : d + ' ' + mes + ' ' + m[3];
 }
 
-// datos = { nombre, telefono, entrada, salida }  (entrada/salida: Date o texto dd/mm/aaaa)
+// datos = { nombre, telefono, entrada, salida, idioma }  (entrada/salida: Date o texto dd/mm/aaaa; idioma: es | en | pt, por defecto es)
 function waReservaConfirmada_(datos) {
   var real = false;
   try {
     real = waProp_('WHATSAPP_REAL') === '1';
     datos = datos || {};
+    var idioma = WA_IDIOMAS_[String(datos.idioma || '').toLowerCase()] ? String(datos.idioma).toLowerCase() : 'es';
     var nombre = String(datos.nombre || '').trim().split(/\s+/)[0] || 'huesped';
     var para = String(datos.telefono || '').replace(/[^0-9]/g, '');
-    var entrada = waFecha_(datos.entrada), salida = waFecha_(datos.salida);
+    var entrada = waFecha_(datos.entrada, idioma), salida = waFecha_(datos.salida, idioma);
     if (!para) return { ok: false, simulado: !real, error: 'Falta el telefono del huesped' };
     if (!entrada || !salida) return { ok: false, simulado: !real, error: 'Faltan las fechas de la reserva' };
 
     var variables = [nombre, entrada, salida];
     if (!real) {
-      Logger.log('WHATSAPP_REAL apagado. Se enviaria reserva_confirmada a ...' + para.slice(-4) + ' con ' + variables.join(' | '));
-      return { ok: true, simulado: true, variables: variables };
+      Logger.log('WHATSAPP_REAL apagado. Se enviaria reserva_confirmada (' + WA_IDIOMAS_[idioma] + ') a ...' + para.slice(-4) + ' con ' + variables.join(' | '));
+      return { ok: true, simulado: true, idioma: WA_IDIOMAS_[idioma], variables: variables };
     }
-    var r = waEnviarPlantilla_(para, 'reserva_confirmada', 'es_AR', variables);
+    var r = waEnviarPlantilla_(para, 'reserva_confirmada', WA_IDIOMAS_[idioma], variables);
     r.simulado = false;
     return r;
   } catch (e) {
@@ -139,4 +152,13 @@ function probarCanalSolicitud() {
     cuenta[k] = (cuenta[k] || 0) + 1;
   });
   Logger.log('Columna K (ultimas ' + v.length + ' filas): ' + JSON.stringify(cuenta));
+}
+
+// Ejecutar a mano: simula ES, EN y PT. NO envia nada; si WHATSAPP_REAL esta encendido, se niega a correr.
+function probarSimulacionIdiomas() {
+  if (waProp_('WHATSAPP_REAL') === '1') { Logger.log('WHATSAPP_REAL esta encendido: esta prueba no corre para no enviar mensajes.'); return; }
+  ['es', 'en', 'pt'].forEach(function (id) {
+    var r = waReservaConfirmada_({ nombre: 'Ana Prueba', telefono: waProp_('WHATSAPP_PRUEBA_A'), entrada: '05/12/2026', salida: '20/12/2026', idioma: id });
+    Logger.log(id + ': ' + JSON.stringify(r));
+  });
 }
