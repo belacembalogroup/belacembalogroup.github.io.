@@ -738,7 +738,7 @@ async function rutAuto(){if(!RUT||today.getDate()<5)return;
   const p=new Date(today.getFullYear(),today.getMonth()-1,1),key=p.getFullYear()+"-"+String(p.getMonth()+1).padStart(2,"0"),mn=MESES[p.getMonth()];
   if(RUT.some(r=>String(r[0]||"").replace(/^'/,"")===key))return;
   const nuevas=["Cargar Visitas Airbnb de "+mn,"Cargar Superanfitrión de "+mn,"Cargar Gastos de "+mn,"Revisar precios de Airbnb (mandar capturas si cambiaron)"].map(t=>[key,t,"",""]);
-  if(key==="2027-02")nuevas.push([key,"Chequear y habilitar en la web las reservas después del 31/10/2027 (LAST en atlantida/index.html; precios hasta 31/12/2027)","",""]);
+  if(key==="2027-02")nuevas.push([key,"Chequear y habilitar en la web las reservas después del 31/10/2027 (LAST en atlantida/index.html; precios hasta 31/12/2027)","",""],[key,"Revisar los precios provisorios de nov y dic 2027 (mandar capturas nuevas de Airbnb)","",""]);
   if(p.getMonth()===10)nuevas.push([key,"Cargar vacaciones escolares de "+(p.getFullYear()+1)+" (ANEP y Buenos Aires) en el calendario turístico","",""]);
   if(RUT.length+nuevas.length>98){ // hoja llena: se descartan los registros ya marcados
     const keep=RUT.filter(r=>r[1]&&!/^s[ií]/i.test(r[2]||"")).map(r=>[String(r[0]||"").replace(/^'/,""),r[1],"",""]),all=keep.concat(nuevas),vals=all.map(r=>["'"+r[0],r[1],"",""]);
