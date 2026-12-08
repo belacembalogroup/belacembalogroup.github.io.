@@ -1,11 +1,12 @@
 /**
- * Bela Cembalo Group - WhatsApp (API de Meta). Paso 8: SOLO prueba manual.
+ * Bela Cembalo Group - WhatsApp (API de Meta).
  * Propiedades del script (Configuracion del proyecto > Propiedades de la secuencia de comandos):
  *   WHATSAPP_TOKEN      token permanente del usuario del sistema (nunca en el chat ni en el codigo)
  *   WHATSAPP_PHONE_ID   Phone number ID del numero del negocio
  *   WHATSAPP_WABA_ID    ID de la cuenta de WhatsApp Business
  *   WHATSAPP_PRUEBA_A   numero del dueño para la prueba, con codigo de pais y sin signos (ej. 15551234567)
  *   WHATSAPP_API_VERSION (opcional) version de la API; por defecto v23.0
+ *   WHATSAPP_REAL       (opcional) 1 = envia de verdad; sin esta propiedad queda APAGADO (solo simula)
  * Esta prueba no esta conectada a contratos ni instrucciones.
  */
 
@@ -63,4 +64,79 @@ function probarWhatsApp() {
   if (!para) { Logger.log('Falta la propiedad WHATSAPP_PRUEBA_A (tu numero con codigo de pais, sin signos).'); return; }
   var r = waEnviarPlantilla_(para, 'hello_world', 'en_US');
   Logger.log(r.ok ? 'Enviado. Id del mensaje: ' + r.id : 'No se pudo enviar: ' + r.error);
+}
+
+// ===== Paso 9: interruptor WHATSAPP_REAL =====
+// Sin la propiedad WHATSAPP_REAL = 1 queda APAGADO: solo simula y anota en el registro.
+// Nunca lanza error: siempre devuelve un objeto { ok, simulado, ... } para que el panel lo muestre.
+
+function waFecha_(f) {
+  if (f instanceof Date) return Utilities.formatDate(f, 'America/Montevideo', 'dd/MM/yyyy');
+  return String(f || '').trim();
+}
+
+// datos = { nombre, telefono, entrada, salida }  (entrada/salida: Date o texto dd/mm/aaaa)
+function waReservaConfirmada_(datos) {
+  var real = false;
+  try {
+    real = waProp_('WHATSAPP_REAL') === '1';
+    datos = datos || {};
+    var nombre = String(datos.nombre || '').trim().split(/\s+/)[0] || 'huesped';
+    var para = String(datos.telefono || '').replace(/[^0-9]/g, '');
+    var entrada = waFecha_(datos.entrada), salida = waFecha_(datos.salida);
+    if (!para) return { ok: false, simulado: !real, error: 'Falta el telefono del huesped' };
+    if (!entrada || !salida) return { ok: false, simulado: !real, error: 'Faltan las fechas de la reserva' };
+
+    var variables = [nombre, entrada, salida];
+    if (!real) {
+      Logger.log('WHATSAPP_REAL apagado. Se enviaria reserva_confirmada a ...' + para.slice(-4) + ' con ' + variables.join(' | '));
+      return { ok: true, simulado: true, variables: variables };
+    }
+    var r = waEnviarPlantilla_(para, 'reserva_confirmada', 'es_AR', variables);
+    r.simulado = false;
+    return r;
+  } catch (e) {
+    return { ok: false, simulado: !real, error: 'WhatsApp: ' + e.message };
+  }
+}
+
+// Ejecutar a mano: con WHATSAPP_REAL apagado NO envia nada, solo simula.
+function probarSimulacionReserva() {
+  var r = waReservaConfirmada_({
+    nombre: 'Ana Prueba',
+    telefono: waProp_('WHATSAPP_PRUEBA_A'),
+    entrada: '15/12/2026',
+    salida: '20/12/2026'
+  });
+  Logger.log(JSON.stringify(r));
+}
+
+// ===== Paso 10: canal de la solicitud (columna K de Solicitudes) =====
+// Devuelve true si la solicitud de ese codigo llego por WhatsApp. Nunca lanza error: ante cualquier duda devuelve false.
+// Usa SOLICITUDES_SHEET y filaEnColumna_ de Codigo.gs (columna Y = codigo, columna K = canal).
+function waCanalEsWhatsApp_(cod) {
+  try {
+    var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0];
+    var fila = filaEnColumna_(sh, 25, cod);
+    if (!fila) return false;
+    return /whats/i.test(String(sh.getRange(fila, 11).getDisplayValue() || ''));
+  } catch (e) {
+    Logger.log('waCanalEsWhatsApp_: ' + e.message);
+    return false;
+  }
+}
+
+// Ejecutar a mano: SOLO LECTURA. Cuenta que valores hay en la columna K de las ultimas 50 solicitudes (sin nombres ni telefonos).
+function probarCanalSolicitud() {
+  var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0];
+  var n = sh.getLastRow();
+  if (n < 2) { Logger.log('Solicitudes sin filas'); return; }
+  var desde = Math.max(2, n - 49);
+  var v = sh.getRange(desde, 11, n - desde + 1, 1).getDisplayValues();
+  var cuenta = {};
+  v.forEach(function (f) {
+    var k = String(f[0] || '').trim() || '(vacio)';
+    cuenta[k] = (cuenta[k] || 0) + 1;
+  });
+  Logger.log('Columna K (ultimas ' + v.length + ' filas): ' + JSON.stringify(cuenta));
 }
