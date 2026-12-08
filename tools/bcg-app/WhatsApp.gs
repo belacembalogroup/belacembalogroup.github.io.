@@ -53,7 +53,7 @@ function waPlantilla_(nombre, idioma, variables) {
 function probarReservaConfirmada() {
   var para = waProp_('WHATSAPP_PRUEBA_A');
   if (!para) { Logger.log('Falta la propiedad WHATSAPP_PRUEBA_A (tu numero con codigo de pais, sin signos).'); return; }
-  var r = waEnviarPlantilla_(para, 'reserva_confirmada', 'es', ['Ana', '15/12/2026', '20/12/2026']);
+  var r = waEnviarPlantilla_(para, 'reserva_confirmada', 'es_AR', ['Ana', '15/12/2026', '20/12/2026']);
   Logger.log(r.ok ? 'Enviado. Id del mensaje: ' + r.id : 'No se pudo enviar: ' + r.error);
 }
 
