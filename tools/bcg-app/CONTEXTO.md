@@ -186,3 +186,4 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 - Pendiente: forma de pago en Meta, webhook para respuestas (la app debe publicarse), plantillas ES/EN/PT de contrato, check-in y check-out (categoría Utility), canal por columna K de Solicitudes.
 
 - **Reservas de la web más allá del 31/10/2027** (8/12/2026): decisión del propietario: NO se extienden por ahora (`LAST` = 2027-10-31). Recordatorio: con las tareas de la Rutina mensual que se crean desde el 5 de marzo de 2027 (clave 2027-02) el panel agrega «Chequear y habilitar en la web las reservas después del 31/10/2027» en Hoy → «Necesita tu atención».
+- **Precios de nov y dic 2027** (8/12/2026): quedan provisorios; el mismo 5/3/2027 (clave 2027-02) el panel agrega «Revisar los precios provisorios de nov y dic 2027 (mandar capturas nuevas de Airbnb)» en Hoy → «Necesita tu atención».
