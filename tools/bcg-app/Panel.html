@@ -430,7 +430,7 @@ async function loadAll(fresh){
       net:num(r[ix("Neto con ajustes USD")])||num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
     const HC=c[0]||[],jx=n=>HC.indexOf(n);
     CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
-    CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||""}));
+    CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||"",estp:r[jx("Estado país")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
@@ -1085,6 +1085,8 @@ function drawPhone(){const el=$("cphone");if(!el)return;if(!ST||!CL){el.innerHTM
     const ya=s.id&&byId[s.id]?`<span class="muted">Cliente ${esc(s.id)}</span>`:(()=>{const m=CL.filter(c=>normN(c.name)===normN(s.name));return m.length?`<label class="muted">¿Ya es cliente? <select aria-label="Cliente existente">${'<option value="nuevo">No, es nuevo</option>'+m.map(c=>`<option value="${esc(c.id)}">Sí, es ${esc(c.id)} (${esc(c.name)})</option>`).join("")}</select></label>`:'<span class="muted">Cliente nuevo</span>'})();
     return `<div class="phrow" data-i="${i}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1 1 260px"><b>${esc(s.name)}</b> <span class="muted">· ${esc(s.cod)} · ${esc(fd(s.ci))} a ${esc(fd(s.co))}</span><div>${ya}</div></div><input type="tel" placeholder="+54 9 11 5555 1234" aria-label="Teléfono de ${esc(s.name)}" style="min-height:44px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px;font:500 14px Manrope,sans-serif;min-width:200px"><button type="button" class="btn" data-ap="${i}">Aplicar</button><span class="muted pmsg" role="status"></span></div>`}).join("")+"</div>";
   el.querySelectorAll("[data-ap]").forEach(b=>b.addEventListener("click",()=>applyPhone(+b.dataset.ap,b)))}
+const PREFP={"1":"Estados Unidos","7":"Rusia","20":"Egipto","27":"Sudáfrica","30":"Grecia","31":"Países Bajos","32":"Bélgica","33":"Francia","34":"España","36":"Hungría","39":"Italia","40":"Rumania","41":"Suiza","43":"Austria","44":"Reino Unido","45":"Dinamarca","46":"Suecia","47":"Noruega","48":"Polonia","49":"Alemania","51":"Perú","52":"México","53":"Cuba","54":"Argentina","55":"Brasil","56":"Chile","57":"Colombia","58":"Venezuela","60":"Malasia","61":"Australia","62":"Indonesia","63":"Filipinas","64":"Nueva Zelanda","65":"Singapur","66":"Tailandia","81":"Japón","82":"Corea del Sur","84":"Vietnam","86":"China","90":"Turquía","91":"India","92":"Pakistán","212":"Marruecos","351":"Portugal","352":"Luxemburgo","353":"Irlanda","354":"Islandia","357":"Chipre","358":"Finlandia","359":"Bulgaria","370":"Lituania","371":"Letonia","372":"Estonia","380":"Ucrania","385":"Croacia","386":"Eslovenia","420":"Chequia","421":"Eslovaquia","502":"Guatemala","503":"El Salvador","504":"Honduras","505":"Nicaragua","506":"Costa Rica","507":"Panamá","591":"Bolivia","593":"Ecuador","595":"Paraguay","598":"Uruguay","966":"Arabia Saudita","971":"Emiratos Árabes Unidos","972":"Israel"};
+function paisTel(t){try{const d=String(t||"").replace(/\D/g,"");for(let n=3;n>=1;n--){const p=PREFP[d.slice(0,n)];if(p)return{pais:p,pref:"+"+d.slice(0,n)}}}catch(_){}return null}
 async function applyPhone(i,btn){
   const s=PPEND[i],row=btn.closest(".phrow"),inp=row.querySelector("input"),sel=row.querySelector("select"),msg=row.querySelector(".pmsg");
   const byId={};CL.forEach(c=>byId[c.id]=c);
@@ -1094,21 +1096,30 @@ async function applyPhone(i,btn){
   if(!ESTROW[s.cod]){msg.textContent="No encontré la fila de la reserva "+s.cod+" en Estadias. Recargá el panel.";return}
   btn.disabled=true;msg.textContent="Guardando…";
   try{
-    const hoyS=ymd(today),last4=tel.replace(/\D/g,"").slice(-4);
+    let paisMsg="";const hoyS=ymd(today),last4=tel.replace(/\D/g,"").slice(-4);
     const wr=(range,vals)=>mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range,values:vals});
     const C=n=>colL(CLH.indexOf(n));
     if(id&&soloVincular){/* nada que escribir en Clientes */}
     else if(id){const c=byId[id],r=CLROW[id];
       await wr("Clientes!"+C("Teléfono completo")+r,[["'"+tel]]);
       await wr("Clientes!"+C("Últimos 4 teléfono")+r,[["'"+last4]]);
-      await wr("Clientes!"+C("Origen del dato")+r,[[(c.org?c.org+" + ":"")+"teléfono cargado desde el panel "+hoyS]])
+      await wr("Clientes!"+C("Origen del dato")+r,[[(c.org?c.org+" + ":"")+"teléfono cargado desde el panel "+hoyS]]);
+      try{const pt=paisTel(tel);
+        if(!pt)paisMsg=" No reconocí el prefijo para deducir el país.";
+        else if(!c.pais||/inferido/i.test(c.estp||"")){
+          await wr("Clientes!"+C("País de origen")+r,[[pt.pais]]);
+          await wr("Clientes!"+C("Fuente país")+r,[["Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS]]);
+          await wr("Clientes!"+C("Estado país")+r,[["Inferido por teléfono; origen/nacionalidad NO confirmados"]]);
+          paisMsg=" País: "+pt.pais+"."}
+        else paisMsg=" Ya tenía país ("+c.pais+"), no lo cambié."}catch(e2){paisMsg=" No pude anotar el país: "+((e2&&e2.message)||e2)}
     }else{
       const nums=CL.map(c=>/^CBC-(\d+)$/.exec(c.id)).filter(Boolean).map(m=>+m[1]);id="CBC-"+String(Math.max(0,...nums)+1).padStart(3,"0");
       const r=CLN+1,v={"ID cliente":id,"Nombre y apellido":s.name,"Teléfono completo":"'"+tel,"Últimos 4 teléfono":"'"+last4,"Origen del dato":"Airbnb + teléfono cargado desde el panel "+hoyS,"Observaciones":"Reserva "+s.cod,"Tipo de cliente":"Futuro"};
+      try{const pt=paisTel(tel);if(pt){v["País de origen"]=pt.pais;v["Fuente país"]="Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS;v["Estado país"]="Inferido por teléfono; origen/nacionalidad NO confirmados";paisMsg=" País: "+pt.pais+"."}else paisMsg=" No reconocí el prefijo para deducir el país."}catch(_){}
       await wr("Clientes!A"+r+":"+colL(CLH.length-1)+r,[CLH.map(h=>v[h]||"")])
     }
     if(s.id!==id)await wr("Estadias!"+colL(EIDC)+ESTROW[s.cod],[[id]]);
-    msg.textContent=soloVincular?"Vinculada a "+id+" (ya tenía teléfono, no lo cambié).":"Guardado.";await loadAll(true)
+    msg.textContent=soloVincular?"Vinculada a "+id+" (ya tenía teléfono, no lo cambié).":"Guardado."+paisMsg;await loadAll(true)
   }catch(err){btn.disabled=false;msg.textContent="No se pudo guardar: "+((err&&err.message)||err)}
 }
 /* ===== Huespedes recurrentes ===== */
