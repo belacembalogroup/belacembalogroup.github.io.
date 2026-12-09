@@ -70,7 +70,7 @@ function probarWhatsApp() {
 // Sin la propiedad WHATSAPP_REAL = 1 queda APAGADO: solo simula y anota en el registro.
 // Nunca lanza error: siempre devuelve un objeto { ok, simulado, ... } para que el panel lo muestre.
 
-var WA_IDIOMAS_ = { es: 'es_AR', en: 'en_US', pt: 'pt_BR' };   // idioma del huesped -> codigo de idioma de la plantilla en Meta
+var WA_IDIOMAS_ = { es: 'es_AR', en: 'en', pt: 'pt_BR' };   // idioma del huesped -> codigo de idioma de la plantilla en Meta
 var WA_MESES_ = {
   es: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
