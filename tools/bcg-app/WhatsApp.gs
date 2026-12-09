@@ -162,3 +162,15 @@ function probarSimulacionIdiomas() {
     Logger.log(id + ': ' + JSON.stringify(r));
   });
 }
+
+// Ejecutar a mano: ENVIA DE VERDAD las 3 plantillas (ES, EN, PT) al numero WHATSAPP_PRUEBA_A, con las fechas formateadas por idioma.
+// No depende de WHATSAPP_REAL (solo manda a tu numero de prueba). Mira el registro y tu celular.
+function probarRealIdiomas() {
+  var para = waProp_('WHATSAPP_PRUEBA_A');
+  if (!para) { Logger.log('Falta la propiedad WHATSAPP_PRUEBA_A (tu numero con codigo de pais, sin signos).'); return; }
+  ['es', 'en', 'pt'].forEach(function (id) {
+    var vars = ['Ana', waFecha_('05/12/2026', id), waFecha_('20/12/2026', id)];
+    var r = waEnviarPlantilla_(para, 'reserva_confirmada', WA_IDIOMAS_[id], vars);
+    Logger.log(id + ' (' + WA_IDIOMAS_[id] + '): ' + (r.ok ? 'Enviado. Id: ' + r.id : 'No se pudo enviar: ' + r.error) + '  vars=' + JSON.stringify(vars));
+  });
+}
