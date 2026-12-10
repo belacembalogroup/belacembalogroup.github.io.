@@ -142,23 +142,25 @@ function enviarContrato(s) {
   var cod = generarCodigo_(s.ci.slice(0, 4));
   var campos = camposContrato_(s, cod);
 
+  var embebida = prop_('FIRMA_EMBEBIDA') === '1';   // 1 = el huesped firma desde Mis reservas (Zoho no le manda su email)
+  var accHuesped = { action_id: pl.huesped, recipient_name: s.nombre, recipient_email: s.email, language: s.idioma, verify_recipient: false };
+  if (embebida) { accHuesped.action_type = 'SIGN'; accHuesped.is_embedded = true; }
   var data = { templates: {
     request_name: 'Contrato ' + cod + ' - ' + s.nombre,
     notes: '', expiration_days: 15, reminder_period: 5, email_reminders: true,
     field_data: { field_text_data: campos },
     actions: [
-      { action_id: pl.huesped, recipient_name: s.nombre, recipient_email: s.email,
-        language: s.idioma, verify_recipient: false },
+      accHuesped,
       { action_id: pl.erika, recipient_name: ERIKA.nombre, recipient_email: ERIKA.email,
         language: 'es', verify_recipient: false }
     ]
   } };
 
-  if (prueba) return { modo: 'PRUEBA (no se envio nada)', codigo: cod, campos: campos, data: data };
+  if (prueba) return { modo: 'PRUEBA (no se envio nada)', codigo: cod, campos: campos, data: data, embebida: embebida };
 
   var r = zoho_('templates/' + pl.id + '/createdocument', 'post',
     { data: JSON.stringify(data), is_quicksend: 'true' });
-  return { modo: 'REAL', codigo: cod, zoho: r };
+  return { modo: 'REAL', codigo: cod, zoho: r, embebida: embebida };
 }
 
 /* ---------- Diseño de los emails al huesped ---------- */
@@ -223,9 +225,15 @@ var EMAIL_CONTRATO = {
   pt: { titulo: 'Olá NOMBRE, seu contrato está pronto', parrafos: ['Enviamos o contrato da sua reserva para você assinar online. Leia com calma e, se tiver dúvidas, escreva para nós.', 'O contrato chega em outro email, enviado pelo Zoho Sign. Se não aparecer em alguns minutos, verifique a pasta de spam.'] }
 };
 
-/** {html} del email del contrato. s = datos del panel (nombre, idioma, ci, co, noches). */
-function htmlContrato_(s, cod) {
-  var idioma = EMAIL_CONTRATO[s.idioma] ? s.idioma : 'es', c = EMAIL_CONTRATO[idioma];
+var EMAIL_CONTRATO_FIRMA = {
+  es: { titulo: 'Hola NOMBRE, ya tenés tu contrato', parrafos: ['El contrato de tu reserva está listo para firmarlo online. Revisalo con calma y, si tenés dudas, escribinos.', 'Para firmarlo, entrá a Mis reservas con el botón de abajo y tocá «Firmar contrato».'] },
+  en: { titulo: 'Hi NOMBRE, your contract is ready', parrafos: ['The contract for your booking is ready to sign online. Take your time to read it and, if you have any questions, write to us.', 'To sign it, open My bookings with the button below and tap "Sign contract".'] },
+  pt: { titulo: 'Olá NOMBRE, seu contrato está pronto', parrafos: ['O contrato da sua reserva está pronto para assinar online. Leia com calma e, se tiver dúvidas, escreva para nós.', 'Para assinar, abra Minhas reservas com o botão abaixo e toque em «Assinar contrato».'] }
+};
+
+/** {html} del email del contrato. s = datos del panel (nombre, idioma, ci, co, noches). firmaEmbebida = true: se firma desde Mis reservas. */
+function htmlContrato_(s, cod, firmaEmbebida) {
+  var idioma = EMAIL_CONTRATO[s.idioma] ? s.idioma : 'es', c = (firmaEmbebida ? EMAIL_CONTRATO_FIRMA : EMAIL_CONTRATO)[idioma];
   var nombre = String(s.nombre || '').split(' ')[0];
   return emailHtml_({ idioma: idioma, titulo: c.titulo.replace('NOMBRE', nombre), parrafos: c.parrafos,
     filas: filasEmail_(idioma, cod, s.ci, s.co, s.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) });
@@ -398,13 +406,17 @@ function revisarResenas_(ahora, hora, prueba) {
 
 /* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
 
-function mensajeHuesped_(s, cod) {
+function mensajeHuesped_(s, cod, firmaEmbebida) {
   var link = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
   var t = {
     es: 'Hola ' + s.nombre + ', te enviamos el contrato de tu reserva ' + cod + '. Podes ver el estado en: ' + link,
     en: 'Hi ' + s.nombre + ', we sent you the contract for your booking ' + cod + '. You can follow its status here: ' + link,
     pt: 'Ola ' + s.nombre + ', enviamos o contrato da sua reserva ' + cod + '. Voce pode acompanhar o estado aqui: ' + link
   };
+  if (firmaEmbebida) t = {
+    es: 'Hola ' + s.nombre + ', tu contrato de la reserva ' + cod + ' esta listo para firmar. Entra a Mis reservas y toca "Firmar contrato": ' + link,
+    en: 'Hi ' + s.nombre + ', the contract for your booking ' + cod + ' is ready to sign. Open My bookings and tap "Sign contract": ' + link,
+    pt: 'Ola ' + s.nombre + ', o contrato da sua reserva ' + cod + ' esta pronto para assinar. Abra Minhas reservas e toque em "Assinar contrato": ' + link };
   return t[s.idioma] || t.es;
 }
 
@@ -421,17 +433,27 @@ function accionEnviarContrato_(s) {
   var real = r.modo === 'REAL';
   var ok = !real || (r.zoho && r.zoho.code === 0);
   var asunto = { es: 'Tu contrato - Casa Bela Cembalo', en: 'Your contract - Casa Bela Cembalo', pt: 'Seu contrato - Casa Bela Cembalo' };
-  if (real && ok) {
-    guardarReserva_(r.codigo, s);
-    GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo),
-      { name: 'Casa Bela Cembalo - Atlantida', htmlBody: htmlContrato_(s, r.codigo) });
+  var firma = null;
+  if (real && ok && r.embebida) {
+    try {
+      var rq = (r.zoho && r.zoho.requests) || {}, acs = rq.actions || [];
+      var mio = acs.filter(function (a) { return String(a.recipient_email || '').toLowerCase() === String(s.email || '').toLowerCase(); })[0];
+      if (rq.request_id && mio && mio.action_id) firma = { request_id: String(rq.request_id), action_id: String(mio.action_id) };
+    } catch (e) { firma = null; }
+    if (!firma) ok = false;   // el contrato quedo creado pero sin firma embebida utilizable: se avisa en el panel
   }
-  return { ok: ok, modo: r.modo, codigo: r.codigo,
-    mensajeHuesped: mensajeHuesped_(s, r.codigo), zoho: real ? r.zoho : undefined };
+  if (real && ok) {
+    guardarReserva_(r.codigo, s, firma);
+    GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo, !!firma),
+      { name: 'Casa Bela Cembalo - Atlantida', htmlBody: htmlContrato_(s, r.codigo, !!firma) });
+  }
+  return { ok: ok, modo: r.modo, codigo: r.codigo, firmaEmbebida: !!firma,
+    error: (real && r.embebida && !firma) ? 'El contrato se creo en Zoho pero no se pudo preparar la firma desde Mis reservas. Anulalo en Zoho y reenvialo, o apagá FIRMA_EMBEBIDA.' : undefined,
+    mensajeHuesped: mensajeHuesped_(s, r.codigo, !!firma), zoho: (real && !(r.embebida && !firma)) ? r.zoho : undefined };
 }
 
 /* ---------- Carpeta del huesped y archivo de la reserva (lo lee Mis reservas) ---------- */
-function guardarReserva_(cod, s) {
+function guardarReserva_(cod, s, firma) {
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   var raiz = DriveApp.getFolderById(CONTRATOS_ROOT);
   var nombreCarpeta = cod + ' - ' + s.nombre;
@@ -446,6 +468,7 @@ function guardarReserva_(cod, s) {
       contrato: pend, sena: pend, pago_final: pend, llegada: pend, salida: pend
     }
   };
+  if (firma) datos.firma = firma;   // ids de Zoho para pedir el link de firma desde Mis reservas
   var existentes = carpeta.getFilesByName(cod + '.json');
   if (existentes.hasNext()) existentes.next().setContent(JSON.stringify(datos, null, 2));
   else carpeta.createFile(cod + '.json', JSON.stringify(datos, null, 2), MimeType.PLAIN_TEXT);
@@ -1445,4 +1468,32 @@ function verContrato(a) {
   var it = carpeta.getFilesByName('Contrato firmado ' + cod + '.pdf');
   if (!it.hasNext()) return { ok: false, error: 'Todavia no hay contrato firmado guardado para ' + cod + '.' };
   return { ok: true, url: it.next().getUrl() };
+}
+
+
+/* ---------- Firma embebida: link de firma para Mis reservas (implementacion publica) ---------- */
+/**
+ * Lo llama doGet con ?tipo=firma&codigo=CBC-AAAA-XXXX. Devuelve { ok, url } o { error }.
+ * Solo da el link si la reserva existe, tiene firma embebida preparada y el contrato todavia no esta firmado.
+ * Limita intentos: 20 codigos inexistentes cada 10 minutos (en total) y 10 pedidos por codigo por hora.
+ * El link de Zoho dura 2 minutos y se usa una sola vez: se pide uno nuevo cada vez que el huesped toca el boton.
+ */
+function firmaLinkPublico_(cod) {
+  var cache = CacheService.getScriptCache();
+  cod = String(cod || '').toUpperCase().trim();
+  var fallos = parseInt(cache.get('firma_fallos') || '0', 10);
+  if (fallos >= 20) return { error: 'espera' };
+  var fallo = function (e) { cache.put('firma_fallos', String(fallos + 1), 600); return { error: e }; };
+  if (!/^CBC-\d{4}-[A-Z0-9]{4}$/.test(cod)) return fallo('nf');
+  var usos = parseInt(cache.get('firma_' + cod) || '0', 10);
+  if (usos >= 10) return { error: 'espera' };
+  var r = leerReserva_(cod);
+  if (r.error) return fallo('nf');
+  var j = r.j, et = j.etapas || {};
+  if (et.contrato && et.contrato.estado === 'hecho') return { error: 'firmado' };
+  if (!j.firma || !j.firma.request_id || !j.firma.action_id) return { error: 'por_email' };
+  cache.put('firma_' + cod, String(usos + 1), 3600);
+  var t = zoho_('requests/' + j.firma.request_id + '/actions/' + j.firma.action_id + '/embedtoken', 'post');
+  if (t && t.sign_url) return { ok: true, url: t.sign_url };
+  return { error: 'zoho' };
 }

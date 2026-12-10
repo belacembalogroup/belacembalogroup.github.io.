@@ -7,7 +7,13 @@
 // El HTML del panel se baja de GitHub en cada apertura. Si GitHub no responde, usa el HTML "Panel" pegado aca como respaldo.
 var PANEL_URL = 'https://raw.githubusercontent.com/belacembalogroup/belacembalogroup.github.io./main/tools/bcg-app/Panel-liviano.html';
 
-function doGet() {
+function doGet(e) {
+  // Pedido publico de Mis reservas: link de firma (solo esto; el resto del panel sigue pidiendo PIN en bridge).
+  if (e && e.parameter && e.parameter.tipo === 'firma') {
+    var res;
+    try { res = firmaLinkPublico_(e.parameter.codigo); } catch (err) { res = { error: 'zoho' }; }
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  }
   var html = '';
   try {
     var r = UrlFetchApp.fetch(PANEL_URL, { muteHttpExceptions: true });
