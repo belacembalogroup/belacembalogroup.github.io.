@@ -495,7 +495,7 @@ function waMensajesHoja_() {
 function waMensajesLista_() {
   var h = waMensajesHoja_();
   var n = h.getLastRow() - 1;
-  if (n < 1) return { mensajes: [] };
+  if (n < 1) return { mensajes: [], avisos: waSolicitudesAvisos_(h) };
   var v = h.getRange(2, 1, n, 7).getDisplayValues();
   var out = [];
   for (var i = 0; i < v.length; i++) {
@@ -504,7 +504,7 @@ function waMensajesLista_() {
     waTraducirEntrante_(m);   // agrega es / idioma / terr (aislado: si falla, el mensaje igual se muestra)
     out.push(m);
   }
-  return { mensajes: out.slice(-20) };
+  return { mensajes: out.slice(-20), avisos: waSolicitudesAvisos_(h) };
 }
 
 // ---- Traduccion de WhatsApp: los mensajes se muestran en espanol y la respuesta se traduce al idioma del huesped ----
@@ -653,4 +653,23 @@ function waResponder_(a) {
   } catch (e) {}
   waBorrarAvisos_(f[1]);
   return { ok: true, simulado: !real };
+}
+
+// Solicitudes por WhatsApp que no se pudieron avisar (pestana "Solicitudes recibidas" de la planilla de mensajes, ultimos 3 dias).
+// Si falla, devuelve vacio: no frena el panel.
+function waSolicitudesAvisos_(h) {
+  try {
+    var s = h.getParent().getSheetByName('Solicitudes recibidas');
+    if (!s || s.getLastRow() < 2) return [];
+    var desde = Math.max(2, s.getLastRow() - 49);
+    var v = s.getRange(desde, 1, s.getLastRow() - desde + 1, 10).getDisplayValues();
+    var res = [];
+    for (var i = v.length - 1; i >= 0 && res.length < 5; i--) {
+      var est = String(v[i][8]);
+      if (est !== 'ERROR' && est !== 'SIN_CODIGO') continue;
+      if (waHorasRestantes_(v[i][0]) <= -48) continue;
+      res.push({ fecha: v[i][0], nombre: v[i][2], tel: v[i][3], estado: est, detalle: v[i][9] });
+    }
+    return res;
+  } catch (e) { return []; }
 }
