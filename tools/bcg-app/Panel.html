@@ -806,7 +806,6 @@ function drawWA(){const b=$("h-wa");if(!b)return;
   b.querySelectorAll("textarea[data-wt]").forEach(t=>{const m=WAM[+t.dataset.wt];t.value=WADR[m.id]||"";t.oninput=()=>{WADR[m.id]=t.value;const sb=b.querySelector('button[data-ws="'+t.dataset.wt+'"]');if(sb&&sb.dataset.c){delete sb.dataset.c;sb.textContent="Enviar respuesta"}}});
   b.querySelectorAll("button[data-ws]").forEach(x=>{x.onclick=async()=>{const i=+x.dataset.ws,m=WAM[i],t=b.querySelector('textarea[data-wt="'+i+'"]'),st=b.querySelector('span[data-wr="'+i+'"]'),src=t?t.value.trim():"",tr=trOk(m);
     if(!src){st.textContent="Escribí un texto primero.";return}
-    if(!tr&&!x.dataset.c){x.dataset.c="1";x.textContent="Confirmar envío";st.textContent="Se enviará a "+(m.nombre||m.tel)+". Tocá de nuevo para confirmar.";return}
     x.disabled=true;let txt=src;
     try{if(tr){st.textContent="Traduciendo y enviando…";const r=await mcp.callTool("BCG","whatsappTraducir",{texto:src,destino:m.idioma});const o=pj(r.payload)||{};if(!o.ok){x.disabled=false;st.textContent="No se envió: "+(o.error||"no se pudo traducir");return}txt=o.texto}else st.textContent="Enviando…";
       const rr=await mcp.callTool("BCG","whatsappResponder",{fila:m.fila,id:m.id,texto:txt,original:tr?src:""});const o=pj(rr.payload)||{};
