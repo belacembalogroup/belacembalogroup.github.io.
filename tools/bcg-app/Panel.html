@@ -237,6 +237,7 @@ main{position:relative}
       <div class="kpi"><span>Cobros por acreditar</span><b id="h-cob">–</b><small id="h-cob2"></small></div>
       <div class="kpi"><span>Para revisar</span><b id="h-rev">–</b><small id="h-rev2"></small></div>
     </div>
+    <div class="card" id="h-solc" style="margin-top:16px" hidden><h2>Solicitudes nuevas</h2><div id="h-sol"></div></div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
       <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
@@ -711,10 +712,10 @@ function drawAP(){const box=$("h-ap");if(!box)return;
         try{AVP[i]=[old[0],on?"Sí":"",on?hoy:""];await listaGuardar("'Avisos propios'",row,[AVP[i]]);if(on)APSES.add(row);else APSES.delete(row);drawHoy()}
         catch(err){AVP[i]=old;c.checked=!on;c.disabled=false}})}
     const eb=$("h-aedit");if(eb)eb.onclick=()=>{AEDIT=!AEDIT;drawAP()}}
-  const a=$("h-atn");if(a&&VISTOS)a.querySelectorAll("input[data-ak]:not(:checked)").forEach(c=>{if(c.parentNode.querySelector("select[data-sn]"))return;
+  [$("h-atn"),$("h-sol")].forEach(a=>{if(a&&VISTOS)a.querySelectorAll("input[data-ak]:not(:checked)").forEach(c=>{if(c.parentNode.querySelector("select[data-sn]"))return;
     const s=document.createElement("select");s.setAttribute("data-sn","1");s.innerHTML='<option value="">Posponer…</option><option value="1">1 día</option><option value="3">3 días</option><option value="7">1 semana</option>';
     s.style.cssText="flex:none;font-size:12px;margin-top:10px;max-width:100px;min-height:32px";
-    s.onchange=async()=>{const d=+s.value;if(!d)return;s.disabled=true;try{await avisoPosponer(c.dataset.ak,d);drawHoy()}catch(err){s.disabled=false;s.value=""}};c.parentNode.appendChild(s)})}
+    s.onchange=async()=>{const d=+s.value;if(!d)return;s.disabled=true;try{await avisoPosponer(c.dataset.ak,d);drawHoy()}catch(err){s.disabled=false;s.value=""}};c.parentNode.appendChild(s)})})}
 async function avisoPosponer(k,dias){const h=new Date(today);h.setDate(h.getDate()+dias);const fila=[k,ymd(today),ymd(h)],i=VISTOS.findIndex(r=>String(r[0]||"").replace(/^'/,"")===k),n=i>=0?i:VISTOS.length;
   await listaGuardar("'Avisos vistos'",n+2,[[k,"'"+fila[1],fila[2]]]);VISTOS[n]=fila}
 let PEND=null;const PSES=new Set();
@@ -850,14 +851,17 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
         else if(hs>10)at.push(atnFijo(`<div class="alert a-bad"><b>La tarea de carga no corre desde hace ${Math.floor(hs)} horas</b> · última corrida: ${esc(fl)} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`))}}catch(_){}}catch(e){errBanner(e)}
   try{const pp=(PRECN||[]).slice(1).filter(x=>x[0]&&/^por/i.test(x[3]||""));
     if(pp.length){const ds=pp.map(x=>String(x[0])).sort();at.push(atnItem("precios|"+pp.length+"|"+ds[0]+"|"+ds[ds.length-1],`<div class="alert a-info"><b>Precios de Airbnb para aplicar</b> · ${pp.length} día${pp.length>1?"s":""} (${esc(ds[0])} a ${esc(ds[ds.length-1])}) cargados desde capturas, sin publicar en la web · pedile a Claude «aplicar precios»</div>`))}}catch(e){errBanner(e)}
-  try{if(SO){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
-    SO.filter(s=>!s.dup&&!s.desc&&s.ci&&s.co&&s.co>=h0&&stageNow(s)<0).forEach(s=>at.push(atnItem("solicitud|"+s.hilo,`<div class="alert a-warn"><b>Solicitud nueva</b> · ${esc(s.nombre)} · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noche${s.noches===1?"":"s"}${s.hu?" · "+esc(s.hu)+" huésped"+(s.hu==1?"":"es"):""} · ${esc(s.canal||"Web")} · <a href="#" class="h-gosol">Ir a Solicitudes</a></div>`)))}}catch(e){errBanner("Aviso de solicitud nueva: "+((e&&e.message)||e))}
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
+  try{const sc=$("h-solc"),sb=$("h-sol");if(sc&&sb){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+    const L=(SO||[]).filter(s=>!s.dup&&!s.desc&&s.ci&&s.co&&s.co>=h0&&!s.st[1]).map(s=>atnItem("solicitud|"+s.hilo,`<div class="alert a-warn"><b>${esc(s.nombre)}</b> · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noche${s.noches===1?"":"s"}${s.hu?" · "+esc(s.hu)+" huésped"+(s.hu==1?"":"es"):""} · ${esc(s.canal||"Web")}</div>`)).filter(Boolean);
+    sc.hidden=!L.length;sc.querySelector("h2").textContent="Solicitudes nuevas ("+L.length+")";
+    sb.innerHTML=L.join("")+(L.length?'<p style="text-align:right;margin:8px 0 0"><a href="#" class="h-gosol">Ir a Solicitudes</a></p>':"");
+    sb.querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
+    sb.querySelectorAll("a.h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}}catch(e){errBanner("Solicitudes nuevas: "+((e&&e.message)||e))}
   try{drawAP()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
-  try{$("h-atn").querySelectorAll("a.h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
