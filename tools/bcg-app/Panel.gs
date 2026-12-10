@@ -59,6 +59,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'whatsappLista') out = waMensajesLista_();
   else if (server === 'BCG' && tool === 'whatsappLeido') out = waMensajeLeido_(a);
   else if (server === 'BCG' && tool === 'whatsappResponder') out = waResponder_(a);
+  else if (server === 'BCG' && tool === 'whatsappTraducir') out = waTraducirPanel_(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
@@ -71,7 +72,7 @@ function bridge(server, tool, argsJson, token) {
 var CACHE_HOJAS_SEG = 90;
 function esEscritura_(server, tool) {
   if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
-  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista'].indexOf(tool) < 0;
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir'].indexOf(tool) < 0;
   return false;
 }
 function cacheGen_() {
@@ -499,9 +500,57 @@ function waMensajesLista_() {
   var out = [];
   for (var i = 0; i < v.length; i++) {
     if (String(v[i][6]) !== 'Nuevo') continue;
-    out.push({ fila: i + 2, fecha: v[i][0], tel: v[i][1], nombre: v[i][2], tipo: v[i][3], texto: v[i][4], id: v[i][5], restan: waHorasRestantes_(v[i][0]) });
+    var m = { fila: i + 2, fecha: v[i][0], tel: v[i][1], nombre: v[i][2], tipo: v[i][3], texto: v[i][4], id: v[i][5], restan: waHorasRestantes_(v[i][0]) };
+    waTraducirEntrante_(m);   // agrega es / idioma / terr (aislado: si falla, el mensaje igual se muestra)
+    out.push(m);
   }
   return { mensajes: out.slice(-20) };
+}
+
+// ---- Traduccion de WhatsApp: los mensajes se muestran en espanol y la respuesta se traduce al idioma del huesped ----
+// Usa el traductor gratuito de Google (sin claves). Si falla, el panel muestra el mensaje original y avisa.
+function waTraducirGtx_(texto, origen, destino) {
+  var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(origen) + '&tl=' + encodeURIComponent(destino) + '&dt=t&q=' + encodeURIComponent(texto);
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('el traductor respondio ' + r.getResponseCode());
+  var j = JSON.parse(r.getContentText());
+  var t = (j[0] || []).map(function (x) { return (x && x[0]) || ''; }).join('');
+  if (!t) throw new Error('el traductor no devolvio texto');
+  return { texto: t, idioma: String(j[2] || '').toLowerCase() };
+}
+
+function waTraducir_(texto, destino, origen) {
+  try { return waTraducirGtx_(texto, origen || 'auto', destino); }
+  catch (e) {
+    var t = LanguageApp.translate(texto, origen || '', destino);   // respaldo (sin deteccion de idioma)
+    return { texto: t, idioma: origen || '' };
+  }
+}
+
+// Agrega al mensaje: idioma detectado (m.idioma), traduccion al espanol (m.es) o el error (m.terr). Guarda 6 h en cache por id de mensaje.
+function waTraducirEntrante_(m) {
+  try {
+    var txt = String(m.texto || '').trim();
+    if (!txt || String(m.tipo || '').toLowerCase().indexOf('text') < 0 && String(m.tipo || '') !== '') { m.idioma = ''; return; }
+    var c = CacheService.getScriptCache(), k = 'wat_' + String(m.id).slice(-60), h = c.get(k);
+    if (h) { var o = JSON.parse(h); m.idioma = o.i; m.es = o.e; return; }
+    var r = waTraducir_(txt.slice(0, 1000), 'es');
+    m.idioma = r.idioma === 'es' ? 'es' : r.idioma;
+    m.es = (r.idioma && r.idioma !== 'es') ? r.texto : '';
+    c.put(k, JSON.stringify({ i: m.idioma, e: m.es }), 21600);
+  } catch (e) { m.idioma = ''; m.terr = e.message; }
+}
+
+// Herramienta del panel: { texto, destino } -> { ok, texto, idioma } (traduce la respuesta del dueño del espanol al idioma del huesped).
+function waTraducirPanel_(a) {
+  try {
+    var texto = String(a.texto || '').trim(), destino = String(a.destino || '').toLowerCase();
+    if (!texto) return { ok: false, error: 'Escribi un texto.' };
+    if (texto.length > 900) return { ok: false, error: 'El texto es muy largo para traducir (maximo 900 caracteres).' };
+    if (!/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(destino) || destino === 'es') return { ok: false, error: 'Idioma de destino no valido.' };
+    var r = waTraducir_(texto, destino, 'es');
+    return { ok: true, texto: r.texto, idioma: destino };
+  } catch (e) { return { ok: false, error: 'No se pudo traducir: ' + e.message }; }
 }
 
 function waMensajeLeido_(a) {
@@ -554,8 +603,8 @@ function waResponder_(a) {
   try {
     var ss = h.getParent();
     var env = ss.getSheetByName('Enviados') || ss.insertSheet('Enviados');
-    if (env.getLastRow() === 0) env.appendRow(['Fecha (NY)', 'Telefono', 'Nombre', 'Texto', 'Estado']);
-    env.appendRow([Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd HH:mm:ss'), String(f[1]), f[2], texto, estado]);
+    if (env.getLastRow() === 0) env.appendRow(['Fecha (NY)', 'Telefono', 'Nombre', 'Texto', 'Estado', 'Original en espanol']);
+    env.appendRow([Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd HH:mm:ss'), String(f[1]), f[2], texto, estado, String(a.original || '').slice(0, 1000)]);
     h.getRange(fila, 7).setValue('Leido');
   } catch (e) {}
   return { ok: true, simulado: !real };
