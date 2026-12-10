@@ -798,7 +798,7 @@ function drawWA(){const b=$("h-wa");if(!b)return;
   b.hidden=false;
   const IN={en:"inglés",pt:"portugués",fr:"francés",de:"alemán",it:"italiano"},iname=c=>IN[c]||c;
   b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2>'+(WANOTE?'<p class="muted">'+esc(WANOTE)+'</p>':'')+'<ul class="list">'+WAM.map((m,i)=>{const ok=m.restan>0,tr=!!m.idioma&&m.idioma!=="es"&&!!m.es;
-    const cuerpo=tr?esc(m.es)+' <span class="muted">('+esc(iname(m.idioma))+')</span>':esc(m.texto)+(m.terr?'<br><span class="muted">No se pudo traducir: '+esc(m.terr)+'</span>':"");
+    const cuerpo=tr?esc(m.es)+' <span class="muted">(Lenguaje original: '+esc(iname(m.idioma).replace(/^./,c=>c.toUpperCase()))+')</span>':esc(m.texto)+(m.terr?'<br><span class="muted">No se pudo traducir: '+esc(m.terr)+'</span>':"");
     return '<li style="flex-direction:column;align-items:stretch"><div><b>'+esc(m.nombre||m.tel)+'</b> · '+esc(m.tel)+' · <span class="muted">'+esc(m.fecha)+'</span><br>'+cuerpo+'</div>'
     +(ok?'<textarea data-wt="'+i+'" rows="2" maxlength="900" placeholder="'+(tr?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px;font:inherit;padding:8px;border:1px solid #d8cfbf;border-radius:8px;box-sizing:border-box"></textarea>':'')
         +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">'+(ok?'<button type="button" class="btn" data-ws="'+i+'">'+(tr?'Traducir y enviar':'Enviar respuesta')+'</button>':'')+'<button type="button" class="btn" data-wa="'+i+'">Marcar leído</button><span class="muted" data-wr="'+i+'">'+(ok?'Quedan '+Math.floor(m.restan)+' h para responder':'Pasaron más de 24 h: respondé desde el celular.')+'</span></div></li>'}).join("")+'</ul>';
