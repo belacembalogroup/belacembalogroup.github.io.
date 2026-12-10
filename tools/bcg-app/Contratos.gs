@@ -404,6 +404,67 @@ function revisarResenas_(ahora, hora, prueba) {
   return hechos;
 }
 
+
+/* ---------- Recordatorios de firma del contrato (solo contratos con firma embebida) ---------- */
+var EMAIL_FIRMA_REC = {
+  es: { asunto: 'Recordatorio: falta firmar tu contrato - Casa Bela Cembalo', titulo: 'Hola NOMBRE, falta firmar tu contrato',
+    parrafos: ['Te recordamos que el contrato de tu reserva todavía está sin firmar. Para avanzar con tu reserva necesitamos tu firma.',
+      'Es rápido: entrá a Mis reservas con el botón de abajo y tocá «Firmar contrato». Si tenés dudas, escribinos.'], boton: 'Firmar contrato' },
+  en: { asunto: 'Reminder: your contract is waiting for your signature - Casa Bela Cembalo', titulo: 'Hi NOMBRE, your contract still needs your signature',
+    parrafos: ['This is a reminder that the contract for your booking is still unsigned. To move forward with your booking we need your signature.',
+      'It only takes a minute: open My bookings with the button below and tap "Sign contract". If you have any questions, write to us.'], boton: 'Sign contract' },
+  pt: { asunto: 'Lembrete: falta assinar seu contrato - Casa Bela Cembalo', titulo: 'Olá NOMBRE, falta assinar seu contrato',
+    parrafos: ['Lembramos que o contrato da sua reserva ainda não foi assinado. Para avançar com a sua reserva precisamos da sua assinatura.',
+      'É rápido: abra Minhas reservas com o botão abaixo e toque em «Assinar contrato». Se tiver dúvidas, escreva para nós.'], boton: 'Assinar contrato' }
+};
+
+/** Email de recordatorio de firma. j = archivo de la reserva. Devuelve { asunto, texto, html }. */
+function emailFirmaRec_(j, cod) {
+  var idioma = EMAIL_FIRMA_REC[j.idioma] ? j.idioma : 'es', c = EMAIL_FIRMA_REC[idioma];
+  var titulo = c.titulo.replace('NOMBRE', String(j.nombre || '').split(' ')[0]);
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  var html = emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: url });
+  html = html.replace('>' + htmlEsc_(EMAIL_L[idioma].boton) + '</a>', '>' + htmlEsc_(c.boton) + '</a>');
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.parrafos.join('\n\n') + '\n\n' + url, html: html };
+}
+
+/**
+ * Lo corre revisarInstrucciones cada hora (desde las 8:00 de Montevideo). Solo contratos con firma embebida (el huesped firma en Mis reservas,
+ * Zoho no le manda recordatorios) enviados y sin firmar: recordatorio 1 a los 2 dias del envio; recordatorio 2 cinco dias despues del primero.
+ * Hasta el dia 14 del envio (el contrato vence a los 15). Un solo canal (WhatsApp o email, con respaldo). Registro: firma_rec { r1, r2 } en <codigo>.json.
+ * En MODO_PRUEBA solo anota lo que haria.
+ */
+function revisarFirmas_(ahora, hora, prueba) {
+  var hechos = [];
+  if (hora < 8) return hechos;
+  var v = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getDataRange().getValues(), DIA = 86400000;
+  for (var i = 1; i < v.length; i++) {
+    var cod = String(v[i][24] || '').trim();
+    if (!cod || v[i][21] || v[i][22]) continue;
+    var r = leerReserva_(cod);
+    if (r.error) continue;
+    var j = r.j, et = j.etapas || {}, rec = j.firma_rec || {};
+    if (!j.firma || !j.firma.request_id || (et.contrato && et.contrato.estado === 'hecho') || rec.r2) continue;
+    var env = et.solicitud && et.solicitud.fecha;
+    if (!env) continue;
+    var dias = (ahora.getTime() - Date.parse(env + 'T03:00:00Z')) / DIA;
+    if (dias < 2 || dias > 14) continue;
+    var k = '';
+    if (!rec.r1) k = 'r1';
+    else if (ahora.getTime() >= Date.parse(rec.r1 + 'T03:00:00Z') + 5 * DIA) k = 'r2';
+    if (!k) continue;
+    if (prueba) { hechos.push(cod + ' recordatorio de firma ' + k + ': PRUEBA, no se envia'); continue; }
+    try {
+      var av = enviarAviso_('firma', j, cod, { email: function () { var em = emailFirmaRec_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+      if (!av.ok) { hechos.push(cod + ' recordatorio de firma ' + k + ': ' + av.detalle); continue; }
+      rec[k] = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd');
+      j.firma_rec = rec; r.f.setContent(JSON.stringify(j, null, 2));
+      hechos.push(cod + ' recordatorio de firma ' + k + ': enviado por ' + av.canal + (av.atencion ? ' · ' + av.atencion : ''));
+    } catch (e) { hechos.push(cod + ' recordatorio de firma ' + k + ': ' + e.message); }
+  }
+  return hechos;
+}
+
 /* ---------- Mensaje al huesped (con enlace a Mis reservas) ---------- */
 
 function mensajeHuesped_(s, cod, firmaEmbebida) {
@@ -955,6 +1016,7 @@ function revisarInstruccionesCore_() {
     });
   }
   try { hechos = hechos.concat(revisarResenas_(ahora, hora, prueba)); vigiaOk_('resenas'); } catch (e) { hechos.push('Resenas: ' + e.message); vigiaError_('resenas', e.message); }
+  try { hechos = hechos.concat(revisarFirmas_(ahora, hora, prueba)); vigiaOk_('firmas'); } catch (e) { hechos.push('Firmas: ' + e.message); vigiaError_('firmas', e.message); }
   Logger.log(prueba ? 'MODO PRUEBA. ' + JSON.stringify(hechos) : JSON.stringify(hechos));
 }
 
