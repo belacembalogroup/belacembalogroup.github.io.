@@ -28,11 +28,13 @@ function doPost(e) {
     'Nombre: ' + nombre,
     'Teléfono: ' + tel,
     'Email: ' + (email || '-'),
+    // Consentimiento de WhatsApp (formulario nuevo). Sin esta linea (formulario viejo) el panel envia igual.
+    ({ si: 'Acepta WhatsApp: Sí', no: 'Acepta WhatsApp: No' }[t(p.acepta)] || null),
     '',
     'Mensaje: ' + (t(p.mensaje) || '-'),
     '',
     'Enviado desde belacembalogroup.com/atlantida'
-  ].join('\n');
+  ].filter(function (l) { return l !== null; }).join('\n');
 
   const opciones = { name: 'Web Casa Bela Cembalo' };
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) opciones.replyTo = email;
