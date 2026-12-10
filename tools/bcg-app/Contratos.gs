@@ -386,11 +386,11 @@ function revisarResenas_(ahora, hora, prueba) {
     if (con[cod]) continue;   // ya dejo la resena: no se manda nada
     if (prueba) { hechos.push(cod + ' resena ' + k + ': PRUEBA, no se envia'); continue; }
     try {
-      var em = emailResena_(j, cod, k);
-      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
+      var av = enviarAviso_(k === 'r1' ? 'resena1' : 'resena2', j, cod, { email: function () { var em = emailResena_(j, cod, k); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+      if (!av.ok) { hechos.push(cod + ' resena ' + k + ': ' + av.detalle); continue; }
       rec[k] = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd');
       j.resena_rec = rec; r.f.setContent(JSON.stringify(j, null, 2));
-      hechos.push(cod + ' resena ' + k + ': enviado');
+      hechos.push(cod + ' resena ' + k + ': enviado por ' + av.canal + (av.atencion ? ' · ' + av.atencion : ''));
     } catch (e) { hechos.push(cod + ' resena ' + k + ': ' + e.message); }
   }
   return hechos;
@@ -640,6 +640,21 @@ function filaEnColumna_(sh, col, valor) {
 }
 
 /** a = { codigo }. Requiere Contrato Firmado hecho. En modo prueba solo informa; no escribe nada. */
+/** Texto de "lo que se va a hacer" para un aviso: por que canal sale. */
+function textoAviso_(nombre, j, cod) {
+  return canalAviso_(j, cod) === 'whatsapp'
+    ? 'Enviar el WhatsApp de ' + nombre + ' (' + String(j.idioma || 'es').toUpperCase() + ') a ' + j.telefono + ' (solo por WhatsApp; si falla, va el email de respaldo)'
+    : 'Enviar el email de ' + nombre + ' a ' + j.email;
+}
+
+/** Anota en la respuesta del panel por que canal salio el aviso y deja la ATENCIÓN si hubo que usar el respaldo o fallo todo. */
+function anotarAviso_(out, av, nombre) {
+  out.canal = av.canal;
+  if (av.canal === 'whatsapp') out.whatsapp = 'enviado';
+  else out.email = av.ok ? 'enviado a ' + (av.detalle || '').replace('email enviado a ', '') : av.detalle;
+  if (av.atencion) out.previstos.push('ATENCIÓN (' + nombre + '): ' + av.atencion);
+}
+
 function reservaConfirmada(a) {
   var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
   var carpeta = carpetaDe_(cod);
@@ -664,14 +679,7 @@ function reservaConfirmada(a) {
     : 'Agregar a Reservas (Estadias): ' + j.nombre + ', ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida) + ', ' + j.noches + ' noches, total ' + usd_(total) + ', Confirmada');
   previstos.push(yaBl ? 'Bloqueos directos: ya estaba ' + cod
     : 'Anotar el bloqueo ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida) + ' en la pestaña "Bloqueos directos"');
-  if (!yaSena) previstos.push('Enviar el email de reserva confirmada a ' + j.email);
-  var viaWa = false;
-  if (!yaSena && waCanalEsWhatsApp_(cod)) {
-    viaWa = true;
-    previstos.push(waProp_('WHATSAPP_REAL') === '1'
-      ? 'Enviar el WhatsApp de reserva confirmada (' + String(j.idioma || 'es').toUpperCase() + ') a ' + j.telefono
-      : 'WhatsApp: la solicitud llegó por WhatsApp, pero WHATSAPP_REAL está apagado; solo se anota, no se envía.');
-  }
+  if (!yaSena) previstos.push(textoAviso_('reserva confirmada', j, cod));
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
 
@@ -695,16 +703,8 @@ function reservaConfirmada(a) {
   if (!yaSena) {
     j.etapas = et; j.etapas.sena = { estado: 'hecho', fecha: hoy };
     f.setContent(JSON.stringify(j, null, 2));
-    try {
-      var em = emailConfirmada_(j, cod);
-      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
-      out.email = 'enviado a ' + j.email;
-    } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de reserva confirmada (' + e.message + '). Avisale al huésped a mano.'); }
-    if (viaWa) {
-      var rw = waReservaConfirmada_({ nombre: j.nombre, telefono: j.telefono, entrada: fecha_(j.llegada), salida: fecha_(j.salida), idioma: j.idioma });
-      out.whatsapp = rw.ok ? (rw.simulado ? 'simulado (WHATSAPP_REAL apagado)' : 'enviado') : 'No se pudo enviar: ' + rw.error;
-      if (!rw.ok) out.previstos.push('ATENCIÓN: no se pudo enviar el WhatsApp (' + rw.error + '). Avisale al huésped a mano.');
-    }
+    var av = enviarAviso_('confirmada', j, cod, { email: function () { var em = emailConfirmada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+    anotarAviso_(out, av, 'reserva confirmada');
   }
   out.guardado = true;
   return out;
@@ -777,7 +777,7 @@ function pagoCompleto(a) {
   previstos.push(yaPago ? 'Pago final: ya estaba marcado en ' + cod + '.json' : 'Marcar el pago final como hecho en ' + cod + '.json (Mis reservas)');
   previstos.push(yaBanco ? 'Estadias: "Banco acreditado" ya dice "' + banco + '"' : 'Estadias: completar "Banco acreditado" con "' + textoBanco + '"');
   previstos.push(yaObs ? 'Estadias: la nota de pago ya estaba en Observaciones' : 'Estadias: agregar en Observaciones "' + textoObs + '"');
-  if (!yaPago) previstos.push('Enviar el email de pago completo recibido a ' + j.email);
+  if (!yaPago) previstos.push(textoAviso_('pago completo recibido', j, cod));
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
 
@@ -786,11 +786,8 @@ function pagoCompleto(a) {
   if (!yaPago) {
     j.etapas = et; j.etapas.pago_final = { estado: 'hecho', fecha: hoy };
     f.setContent(JSON.stringify(j, null, 2));
-    try {
-      var em = emailPagoCompleto_(j, cod);
-      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
-      out.email = 'enviado a ' + j.email;
-    } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de pago completo (' + e.message + '). Avisale al huésped a mano.'); }
+    var av = enviarAviso_('pago', j, cod, { email: function () { var em = emailPagoCompleto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+    anotarAviso_(out, av, 'pago completo');
   }
   out.guardado = true;
   return out;
@@ -860,17 +857,20 @@ function enviarInstrucciones_(cod, tipo, auto) {
   var nombreCorto = String(j.nombre || '').split(' ')[0];
   var cuerpo = cfg.texto[idioma].replace('NOMBRE', nombreCorto).replace('CODIGO', cod);
   var previstos = [
-    'Enviar a ' + j.email + ' (' + idioma.toUpperCase() + ') con el PDF "' + pdf.getName() + '"',
+    (canalAviso_(j, cod) === 'whatsapp' ? 'Enviar por WhatsApp a ' + j.telefono : 'Enviar a ' + j.email) + ' (' + idioma.toUpperCase() + ') con el PDF "' + pdf.getName() + '"',
     'Anotar la fecha de envio en ' + cod + '.json' + (auto ? ' y marcar la etapa en la hoja Solicitudes' : '')
   ];
   if (ya && !auto) previstos.unshift('OJO: ya se habia enviado el ' + ya + '; esto lo manda otra vez');
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
   // Boton "Abrir el PDF": el PDF queda con link de Drive (cualquiera con el enlace puede verlo). Si falla, el email sale igual sin el boton.
-  var pdfUrl = '';
-  try { pdf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); pdfUrl = pdf.getUrl(); } catch (e) { pdfUrl = ''; }
-  GmailApp.sendEmail(j.email, cfg.asunto[idioma], cuerpo,
-    { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) });
+  var pdfUrl = '', pdfId = '';
+  try { pdf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); pdfUrl = pdf.getUrl(); pdfId = pdf.getId(); } catch (e) { pdfUrl = ''; pdfId = ''; }
+  var av = enviarAviso_(tipo === 'ingreso' ? 'checkin' : 'checkout', j, cod, { pdfId: pdfId, email: function () {
+    GmailApp.sendEmail(j.email, cfg.asunto[idioma], cuerpo,
+      { name: 'Casa Bela Cembalo - Atlantida', attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) }); } });
+  if (!av.ok) return { ok: false, error: av.atencion };
+  out.canal = av.canal; if (av.atencion) out.previstos.push('ATENCIÓN: ' + av.atencion);
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   j.instrucciones = j.instrucciones || {};
   j.instrucciones[cfg.clave] = hoy;
@@ -961,7 +961,7 @@ function marcarEtapaFinal_(cod, tipo, auto) {
   if (auto && ya) return { ok: false, error: 'Ya marcado.' };
   var previstos = [ya ? m.nombre + ' ya figuraba como hecho en ' + cod + '.json'
     : 'Marcar ' + m.nombre + ' como hecho en ' + cod + '.json (Mis reservas)' + (auto ? ' y en la hoja Solicitudes' : '')];
-  if (tipo === 'egreso' && !ya) previstos.push('Enviar el email de agradecimiento a ' + j.email);
+  if (tipo === 'egreso' && !ya) previstos.push(textoAviso_('agradecimiento', j, cod));
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
@@ -969,11 +969,8 @@ function marcarEtapaFinal_(cod, tipo, auto) {
   r.f.setContent(JSON.stringify(j, null, 2));
   if (auto) marcarSolicitud_(cod, m.col, hoy);
   if (tipo === 'egreso' && !ya) {   // agradecimiento: solo la primera vez que se marca
-    try {
-      var em = emailGracias_(j, cod);
-      GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html });
-      out.email = 'enviado a ' + j.email;
-    } catch (e) { out.email = 'No se pudo enviar el email: ' + e.message; out.previstos.push('ATENCIÓN: no se pudo enviar el email de agradecimiento (' + e.message + '). Avisale al huésped a mano.'); }
+    var av = enviarAviso_('gracias', j, cod, { email: function () { var em = emailGracias_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+    anotarAviso_(out, av, 'agradecimiento');
   }
   out.guardado = true;
   return out;
