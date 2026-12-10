@@ -15,7 +15,7 @@ function waProp_(nombre) {
 }
 
 // Manda una plantilla de Meta. variables = lista de textos para {{1}}, {{2}}... del cuerpo (opcional). Devuelve { ok, estado, id, error } sin exponer el token.
-function waEnviarPlantilla_(para, plantilla, idioma, variables) {
+function waEnviarPlantilla_(para, plantilla, idioma, variables, botonUrl) {
   var token = waProp_('WHATSAPP_TOKEN'), phoneId = waProp_('WHATSAPP_PHONE_ID'), ver = waProp_('WHATSAPP_API_VERSION') || 'v23.0';
   if (!token) return { ok: false, error: 'Falta la propiedad WHATSAPP_TOKEN' };
   if (!phoneId) return { ok: false, error: 'Falta la propiedad WHATSAPP_PHONE_ID' };
@@ -30,7 +30,7 @@ function waEnviarPlantilla_(para, plantilla, idioma, variables) {
       messaging_product: 'whatsapp',
       to: destino,
       type: 'template',
-      template: waPlantilla_(plantilla, idioma, variables)
+      template: waPlantilla_(plantilla, idioma, variables, botonUrl)
     })
   });
   var codigo = resp.getResponseCode(), cuerpo = {};
@@ -42,11 +42,14 @@ function waEnviarPlantilla_(para, plantilla, idioma, variables) {
   return { ok: false, estado: codigo, error: (err.message || resp.getContentText().slice(0, 300)) + (err.code ? ' (codigo ' + err.code + ')' : '') };
 }
 
-function waPlantilla_(nombre, idioma, variables) {
-  var t = { name: nombre, language: { code: idioma } };
+function waPlantilla_(nombre, idioma, variables, botonUrl) {
+  var t = { name: nombre, language: { code: idioma } }, comp = [];
   if (variables && variables.length) {
-    t.components = [{ type: 'body', parameters: variables.map(function (v) { return { type: 'text', text: String(v) }; }) }];
+    comp.push({ type: 'body', parameters: variables.map(function (v) { return { type: 'text', text: String(v) }; }) });
   }
+  // botonUrl = texto que se agrega al final del link del boton de la plantilla (codigo de reserva o id del PDF)
+  if (botonUrl) comp.push({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: String(botonUrl) }] });
+  if (comp.length) t.components = comp;
   return t;
 }
 
@@ -173,4 +176,70 @@ function probarRealIdiomas() {
     var r = waEnviarPlantilla_(para, 'reserva_confirmada', WA_IDIOMAS_[id], vars);
     Logger.log(id + ' (' + WA_IDIOMAS_[id] + '): ' + (r.ok ? 'Enviado. Id: ' + r.id : 'No se pudo enviar: ' + r.error) + '  vars=' + JSON.stringify(vars));
   });
+}
+
+
+// ===== Avisos al huesped por UN solo canal (WhatsApp o email) =====
+// Si la solicitud llego por WhatsApp y WHATSAPP_REAL = 1, el aviso va SOLO por WhatsApp. Si falla, sale el email de respaldo y se avisa.
+// En cualquier otro caso (solicitud por email/Airbnb, o WhatsApp apagado) va solo por email, como siempre.
+
+var WA_PLANTILLA_AVISO = { confirmada: 'reserva_confirmada_v2', pago: 'pago_completo', checkin: 'instrucciones_checkin', checkout: 'instrucciones_checkout',
+  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2' };
+var WA_AVISO_PAGO = {
+  es: { p2: '24 horas antes de tu llegada te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.', p2hoy: 'Como llegás hoy, en la próxima hora te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.' },
+  en: { p2: 'We will send you the check-in instructions 24 hours before you arrive. If you have any questions, just reply to this message.', p2hoy: 'Since you arrive today, we will send you the check-in instructions within the next hour. If you have any questions, just reply to this message.' },
+  pt: { p2: '24 horas antes da chegada enviamos as instruções de check-in. Se tiver dúvidas, responda esta mensagem.', p2hoy: 'Como você chega hoje, enviaremos as instruções de check-in na próxima hora. Se tiver dúvidas, responda esta mensagem.' } };
+
+/** 'whatsapp' si este aviso iria por WhatsApp (solicitud por WhatsApp + WHATSAPP_REAL=1 + hay telefono); si no, 'email'. Nunca lanza error. */
+function canalAviso_(j, cod) {
+  try {
+    if (waProp_('WHATSAPP_REAL') !== '1') return 'email';
+    if (!String((j && j.telefono) || '').replace(/[^0-9]/g, '')) return 'email';
+    return waCanalEsWhatsApp_(cod) ? 'whatsapp' : 'email';
+  } catch (e) { return 'email'; }
+}
+
+/** Variables de la plantilla {nombre, variables, boton} segun el tipo de aviso. opt.pdfId = id del PDF de Drive (check-in / check-out). */
+function waDatosAviso_(tipo, j, cod, opt) {
+  var idioma = WA_IDIOMAS_[String(j.idioma || '')] ? String(j.idioma) : 'es';
+  var v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma), fechaEmail_(j.salida, idioma), String(j.noches)];
+  var boton = cod;
+  if (tipo === 'confirmada') {
+    var m = montos_(Number(j.estadia)), p = String(j.llegada).split('-'), lim = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 2));
+    var limIso = lim.getUTCFullYear() + '-' + ('0' + (lim.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + lim.getUTCDate()).slice(-2);
+    v.push(usdEmail_(m.sena, idioma), usdEmail_(m.pagoFinal, idioma), fechaEmail_(limIso, idioma));
+  } else if (tipo === 'pago') {
+    var total = Number(j.estadia) + 60, hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+    v.push(usdEmail_(total, idioma), usdEmail_(total * 0.2, idioma), String(j.llegada) <= hoy ? WA_AVISO_PAGO[idioma].p2hoy : WA_AVISO_PAGO[idioma].p2);
+  } else if (tipo === 'checkin' || tipo === 'checkout') {
+    boton = String((opt && opt.pdfId) || '');
+    if (!boton) throw new Error('no hay link del PDF de instrucciones');
+  }
+  return { nombre: WA_PLANTILLA_AVISO[tipo], idioma: WA_IDIOMAS_[idioma], variables: v, boton: boton };
+}
+
+/**
+ * Manda un aviso por un solo canal. tipo: confirmada | pago | checkin | checkout | gracias | resena1 | resena2.
+ * opt.email = function() que envia el email (el de siempre); opt.pdfId = id del PDF (check-in / check-out).
+ * Devuelve { ok, canal: 'whatsapp' | 'email' | 'email (respaldo)', detalle, atencion }.  atencion = texto para avisar al dueño en el panel.
+ */
+function enviarAviso_(tipo, j, cod, opt) {
+  opt = opt || {};
+  var canal = canalAviso_(j, cod), fallo = '';
+  if (canal === 'whatsapp') {
+    try {
+      var d = waDatosAviso_(tipo, j, cod, opt);
+      var r = waEnviarPlantilla_(j.telefono, d.nombre, d.idioma, d.variables, d.boton);
+      if (r.ok) return { ok: true, canal: 'whatsapp', detalle: 'WhatsApp enviado a ' + j.telefono };
+      fallo = r.error || 'error desconocido';
+    } catch (e) { fallo = e.message; }
+  }
+  try {
+    opt.email();
+    var resp = canal === 'whatsapp';
+    return { ok: true, canal: resp ? 'email (respaldo)' : 'email', detalle: 'email enviado a ' + j.email,
+      atencion: resp ? 'No se pudo enviar el WhatsApp (' + fallo + '). Se envió el email de respaldo.' : '' };
+  } catch (e2) {
+    return { ok: false, canal: canal, detalle: 'No se pudo enviar: ' + e2.message, atencion: (fallo ? 'WhatsApp falló (' + fallo + ') y ' : '') + 'no se pudo enviar el email (' + e2.message + '). Avisale al huésped a mano.' };
+  }
 }
