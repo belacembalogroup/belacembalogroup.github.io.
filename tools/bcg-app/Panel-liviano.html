@@ -790,14 +790,14 @@ setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.h
 let RESP=null,ACC=null;
 let SYNC=null;
 // ---- WhatsApp recibidos (webhook) ----
-var WAM=null,WAERR="",WANOTE="",WADR={},WATR={};
-async function loadWA(){try{const r=await mcp.callTool("BCG","whatsappLista",{});const o=pj(r.payload)||{};WAM=o.mensajes||[];WAERR=""}catch(e){WAM=null;WAERR=(e&&e.message)||String(e)}try{drawWA()}catch(e){errBanner(e)}}
+var WAM=null,WAERR="",WANOTE="",WADR={},WATR={},WAAV=[];
+async function loadWA(){try{const r=await mcp.callTool("BCG","whatsappLista",{});const o=pj(r.payload)||{};WAM=o.mensajes||[];WAAV=o.avisos||[];WAERR=""}catch(e){WAM=null;WAERR=(e&&e.message)||String(e)}try{drawWA()}catch(e){errBanner(e)}}
 function drawWA(){const b=$("h-wa");if(!b)return;
   if(WAERR){b.hidden=false;b.innerHTML='<h2>WhatsApp recibidos</h2><p class="muted">No se pudieron leer los mensajes: '+esc(WAERR)+'</p>';return}
-  if(!WAM||(!WAM.length&&!WANOTE)){b.hidden=true;return}
+  if(!WAM||(!WAM.length&&!WANOTE&&!WAAV.length)){b.hidden=true;return}
   b.hidden=false;
   const IN={en:"inglés",pt:"portugués",fr:"francés",de:"alemán",it:"italiano"},iname=c=>IN[c]||c;
-  b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2>'+(WANOTE?'<p class="muted">'+esc(WANOTE)+'</p>':'')+'<ul class="list">'+WAM.map((m,i)=>{const ok=m.restan>0,tr=!!m.idioma&&m.idioma!=="es"&&!!m.es;
+  b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2>'+(WANOTE?'<p class="muted">'+esc(WANOTE)+'</p>':'')+(WAAV.length?'<p style="margin:6px 0"><b>Solicitudes por WhatsApp con problema (avisale al huésped a mano):</b></p><ul class="list">'+WAAV.map(a=>'<li><span>'+esc(a.nombre||"-")+' · '+esc(a.tel||"-")+' · <span class="muted">'+esc(a.fecha)+'</span><br>'+esc(a.estado)+': '+esc(a.detalle)+'</span></li>').join("")+'</ul>':'')+'<ul class="list">'+WAM.map((m,i)=>{const ok=m.restan>0,tr=!!m.idioma&&m.idioma!=="es"&&!!m.es;
     const cuerpo=tr?esc(m.es)+' <span class="muted">(Lenguaje original: '+esc(iname(m.idioma).replace(/^./,c=>c.toUpperCase()))+')</span>':esc(m.texto)+(m.terr?'<br><span class="muted">No se pudo traducir: '+esc(m.terr)+'</span>':"");
     return '<li style="flex-direction:column;align-items:stretch"><div><b>'+esc(m.nombre||m.tel)+'</b> · '+esc(m.tel)+' · <span class="muted">'+esc(m.fecha)+'</span><br>'+cuerpo+'</div>'
     +(ok?'<textarea data-wt="'+i+'" rows="2" maxlength="900" placeholder="'+(tr?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px;font:inherit;padding:8px;border:1px solid #d8cfbf;border-radius:8px;box-sizing:border-box"></textarea>':'')
