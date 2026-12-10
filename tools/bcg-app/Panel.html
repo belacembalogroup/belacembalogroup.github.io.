@@ -789,14 +789,26 @@ setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.h
 let RESP=null,ACC=null;
 let SYNC=null;
 // ---- WhatsApp recibidos (webhook) ----
-var WAM=null,WAERR="";
+var WAM=null,WAERR="",WANOTE="",WADR={};
 async function loadWA(){try{const r=await mcp.callTool("BCG","whatsappLista",{});const o=pj(r.payload)||{};WAM=o.mensajes||[];WAERR=""}catch(e){WAM=null;WAERR=(e&&e.message)||String(e)}try{drawWA()}catch(e){errBanner(e)}}
 function drawWA(){const b=$("h-wa");if(!b)return;
   if(WAERR){b.hidden=false;b.innerHTML='<h2>WhatsApp recibidos</h2><p class="muted">No se pudieron leer los mensajes: '+esc(WAERR)+'</p>';return}
-  if(!WAM||!WAM.length){b.hidden=true;return}
+  if(!WAM||(!WAM.length&&!WANOTE)){b.hidden=true;return}
   b.hidden=false;
-  b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2><ul class="list">'+WAM.map((m,i)=>'<li><span><b>'+esc(m.nombre||m.tel)+'</b> · '+esc(m.tel)+' · <span class="muted">'+esc(m.fecha)+'</span><br>'+esc(m.texto)+'</span><button type="button" class="btn" data-wa="'+i+'">Marcar leído</button></li>').join("")+'</ul>';
-  b.querySelectorAll("button[data-wa]").forEach(x=>{x.onclick=async()=>{const m=WAM[+x.dataset.wa];x.disabled=true;try{await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id});WAM=WAM.filter(y=>y!==m);drawWA()}catch(e){x.disabled=false;errBanner(e)}}})}
+  b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2>'+(WANOTE?'<p class="muted">'+esc(WANOTE)+'</p>':'')+'<ul class="list">'+WAM.map((m,i)=>{const ok=m.restan>0;
+    return '<li style="flex-direction:column;align-items:stretch"><div><b>'+esc(m.nombre||m.tel)+'</b> · '+esc(m.tel)+' · <span class="muted">'+esc(m.fecha)+'</span><br>'+esc(m.texto)+'</div>'
+    +(ok?'<textarea data-wt="'+i+'" rows="2" maxlength="1000" placeholder="Escribí tu respuesta…" style="width:100%;margin-top:8px;font:inherit;padding:8px;border:1px solid #d8cfbf;border-radius:8px;box-sizing:border-box"></textarea>':'')
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">'+(ok?'<button type="button" class="btn" data-ws="'+i+'">Enviar respuesta</button>':'')+'<button type="button" class="btn" data-wa="'+i+'">Marcar leído</button><span class="muted" data-wr="'+i+'">'+(ok?'Quedan '+Math.floor(m.restan)+' h para responder':'Pasaron más de 24 h: respondé desde el celular.')+'</span></div></li>'}).join("")+'</ul>';
+  b.querySelectorAll("textarea[data-wt]").forEach(t=>{const m=WAM[+t.dataset.wt];t.value=WADR[m.id]||"";t.oninput=()=>{WADR[m.id]=t.value;const sb=b.querySelector('button[data-ws="'+t.dataset.wt+'"]');if(sb&&sb.dataset.c){delete sb.dataset.c;sb.textContent="Enviar respuesta"}}});
+  b.querySelectorAll("button[data-ws]").forEach(x=>{x.onclick=async()=>{const i=+x.dataset.ws,m=WAM[i],t=b.querySelector('textarea[data-wt="'+i+'"]'),st=b.querySelector('span[data-wr="'+i+'"]'),txt=t?t.value.trim():"";
+    if(!txt){st.textContent="Escribí un texto primero.";return}
+    if(!x.dataset.c){x.dataset.c="1";x.textContent="Confirmar envío";st.textContent="Se enviará a "+(m.nombre||m.tel)+". Tocá de nuevo para confirmar.";return}
+    x.disabled=true;st.textContent="Enviando…";
+    try{const r=await mcp.callTool("BCG","whatsappResponder",{fila:m.fila,id:m.id,texto:txt});const o=pj(r.payload)||{};
+      if(o.ok){delete WADR[m.id];WANOTE=o.simulado?"SIMULADO (WHATSAPP_REAL apagado): no se envió nada a "+(m.nombre||m.tel)+".":"Respuesta enviada a "+(m.nombre||m.tel)+".";WAM=WAM.filter(y=>y!==m);drawWA()}
+      else{x.disabled=false;delete x.dataset.c;x.textContent="Enviar respuesta";st.textContent="No se envió: "+(o.error||"error desconocido")}}
+    catch(e){x.disabled=false;delete x.dataset.c;x.textContent="Enviar respuesta";st.textContent="No se envió: "+((e&&e.message)||e)}}});
+  b.querySelectorAll("button[data-wa]").forEach(x=>{x.onclick=async()=>{const m=WAM[+x.dataset.wa];x.disabled=true;try{await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id});delete WADR[m.id];WAM=WAM.filter(y=>y!==m);drawWA()}catch(e){x.disabled=false;errBanner(e)}}})}
 async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
 function drawSync(){const el=$("h-sync");if(!el)return;
   if(!SYNC||!SYNC.ok){el.innerHTML='<p class="muted">Todavía no hay datos de la sincronización (se anota desde la próxima corrida).</p>';return}

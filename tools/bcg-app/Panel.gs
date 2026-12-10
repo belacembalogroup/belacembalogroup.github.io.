@@ -52,6 +52,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else if (server === 'BCG' && tool === 'whatsappLista') out = waMensajesLista_();
   else if (server === 'BCG' && tool === 'whatsappLeido') out = waMensajeLeido_(a);
+  else if (server === 'BCG' && tool === 'whatsappResponder') out = waResponder_(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
@@ -492,7 +493,7 @@ function waMensajesLista_() {
   var out = [];
   for (var i = 0; i < v.length; i++) {
     if (String(v[i][6]) !== 'Nuevo') continue;
-    out.push({ fila: i + 2, fecha: v[i][0], tel: v[i][1], nombre: v[i][2], tipo: v[i][3], texto: v[i][4], id: v[i][5] });
+    out.push({ fila: i + 2, fecha: v[i][0], tel: v[i][1], nombre: v[i][2], tipo: v[i][3], texto: v[i][4], id: v[i][5], restan: waHorasRestantes_(v[i][0]) });
   }
   return { mensajes: out.slice(-20) };
 }
@@ -504,4 +505,52 @@ function waMensajeLeido_(a) {
   if (String(h.getRange(fila, 6).getDisplayValue()) !== String(a.id)) throw new Error('El mensaje cambio de lugar. Toca Actualizar datos.');
   h.getRange(fila, 7).setValue('Leido');
   return { ok: true };
+}
+
+// Horas que quedan para responder con texto libre (ventana de 24 h desde el mensaje del huesped). Fecha en hora de Nueva York.
+function waHorasRestantes_(fecha) {
+  try {
+    var t = Utilities.parseDate(String(fecha), 'America/New_York', 'yyyy-MM-dd H:mm:ss').getTime();
+    var r = 24 - (new Date().getTime() - t) / 3600000;
+    return Math.max(0, Math.floor(r * 10) / 10);
+  } catch (e) { return 0; }
+}
+
+// Responde por WhatsApp con texto libre (solo dentro de las 24 h). Respeta WHATSAPP_REAL: si no es "1", solo simula.
+function waResponder_(a) {
+  var h = waMensajesHoja_();
+  var fila = Number(a.fila);
+  if (!fila || fila < 2 || fila > h.getLastRow()) return { ok: false, error: 'Fila no valida.' };
+  var f = h.getRange(fila, 1, 1, 7).getDisplayValues()[0];
+  if (String(f[5]) !== String(a.id)) return { ok: false, error: 'El mensaje cambio de lugar. Toca Actualizar datos.' };
+  var texto = String(a.texto || '').trim();
+  if (!texto) return { ok: false, error: 'Escribi un texto.' };
+  if (texto.length > 1000) return { ok: false, error: 'El texto es muy largo (maximo 1000 caracteres).' };
+  if (waHorasRestantes_(f[0]) <= 0) return { ok: false, error: 'Pasaron mas de 24 horas: Meta ya no permite texto libre. Responde desde el celular.' };
+  var real = prop_('WHATSAPP_REAL') === '1';
+  var estado = 'SIMULADO';
+  if (real) {
+    var token = prop_('WHATSAPP_TOKEN'), phoneId = prop_('WHATSAPP_PHONE_ID'), ver = prop_('WHATSAPP_API_VERSION') || 'v23.0';
+    if (!token || !phoneId) return { ok: false, error: 'Faltan WHATSAPP_TOKEN o WHATSAPP_PHONE_ID.' };
+    var resp = UrlFetchApp.fetch('https://graph.facebook.com/' + ver + '/' + phoneId + '/messages', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({ messaging_product: 'whatsapp', to: String(f[1]), type: 'text', text: { body: texto } })
+    });
+    var code = resp.getResponseCode();
+    if (code < 200 || code >= 300) {
+      var msg = '';
+      try { var j = JSON.parse(resp.getContentText()); msg = (j.error && j.error.message) ? ': ' + String(j.error.message).slice(0, 200) : ''; } catch (e) {}
+      return { ok: false, error: 'Meta respondio ' + code + msg };
+    }
+    estado = 'ENVIADO';
+  }
+  try {
+    var ss = h.getParent();
+    var env = ss.getSheetByName('Enviados') || ss.insertSheet('Enviados');
+    if (env.getLastRow() === 0) env.appendRow(['Fecha (NY)', 'Telefono', 'Nombre', 'Texto', 'Estado']);
+    env.appendRow([Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd HH:mm:ss'), String(f[1]), f[2], texto, estado]);
+    h.getRange(fila, 7).setValue('Leido');
+  } catch (e) {}
+  return { ok: true, simulado: !real };
 }
