@@ -252,15 +252,15 @@ function htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) {
 
 var EMAIL_CONFIRMADA = {
   es: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Hola NOMBRE, ¡tu reserva está confirmada!',
-    parrafos: ['Recibimos tu seña y el contrato firmado. Tu casa en Atlántida ya está reservada para esas fechas.',
+    parrafos: ['Recibimos tu seña (MONTO) y el contrato firmado. Tu casa en Atlántida ya está reservada para esas fechas.',
       'Falta el pago final (saldo más depósito de garantía reembolsable), que se hace hasta 48 horas antes de tu llegada. Los datos de pago están en tu contrato. 24 horas antes de tu llegada te enviamos las instrucciones de check-in.'],
     sena: 'Seña recibida', final: 'Pago final (saldo + depósito)', hasta: 'hasta el' },
   en: { asunto: 'Booking confirmed - Casa Bela Cembalo', titulo: 'Hi NOMBRE, your booking is confirmed!',
-    parrafos: ['We received your deposit and the signed contract. Your house in Atlántida is now reserved for those dates.',
+    parrafos: ['We received your booking deposit (MONTO) and the signed contract. Your house in Atlántida is now reserved for those dates.',
       'The final payment (balance plus refundable security deposit) is due up to 48 hours before your arrival. The payment details are in your contract. We will send you the check-in instructions 24 hours before you arrive.'],
     sena: 'Deposit received', final: 'Final payment (balance + deposit)', hasta: 'by' },
   pt: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Olá NOMBRE, sua reserva está confirmada!',
-    parrafos: ['Recebemos seu sinal e o contrato assinado. Sua casa em Atlántida já está reservada para essas datas.',
+    parrafos: ['Recebemos seu sinal (MONTO) e o contrato assinado. Sua casa em Atlántida já está reservada para essas datas.',
       'Falta o pagamento final (saldo mais depósito de garantia reembolsável), que deve ser feito até 48 horas antes da sua chegada. Os dados de pagamento estão no seu contrato. 24 horas antes da chegada enviamos as instruções de check-in.'],
     sena: 'Sinal recebido', final: 'Pagamento final (saldo + depósito)', hasta: 'até' }
 };
@@ -281,6 +281,8 @@ function emailConfirmada_(j, cod) {
   filas.push([c.final, usdEmail_(m.pagoFinal, idioma) + ', ' + c.hasta + ' ' + fechaEmail_(limiteIso, idioma)]);
   var nombre = String(j.nombre || '').split(' ')[0];
   var titulo = c.titulo.replace('NOMBRE', nombre);
+  var montoSena = usdEmail_(m.sena, idioma);
+  c = { asunto: c.asunto, parrafos: c.parrafos.map(function (t) { return t.replace('MONTO', montoSena); }) };
   return { asunto: c.asunto, texto: titulo + '\n\n' + c.parrafos.join('\n\n') + '\n\nhttps://belacembalogroup.com/app/mis-reservas/#' + cod,
     html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filas, url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) }) };
 }
