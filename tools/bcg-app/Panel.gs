@@ -582,12 +582,27 @@ function waTraducirPanel_(a) {
   } catch (e) { return { ok: false, error: 'No se pudo traducir: ' + e.message }; }
 }
 
+// Manda a la papelera de Gmail los avisos "Un huesped respondio por WhatsApp" de ese telefono (se recuperan 30 dias). Nunca falla: si Gmail no responde, se ignora.
+function waBorrarAvisos_(tel) {
+  try {
+    var t = String(tel || '').replace(/\D/g, '');
+    if (t.length < 8) return 0;
+    var hilos = GmailApp.search('in:inbox subject:"WhatsApp de" "' + t + '" newer_than:7d', 0, 50), n = 0;
+    hilos.forEach(function (h) {
+      var m = h.getMessages()[0];
+      if (m.getSubject().indexOf('WhatsApp de') === 0 && m.getSubject().indexOf(t) >= 0 && m.getPlainBody().indexOf('Un hu') >= 0 && m.getPlainBody().indexOf('WhatsApp') >= 0) { h.moveToTrash(); n++; }
+    });
+    return n;
+  } catch (e) { return 0; }
+}
+
 function waMensajeLeido_(a) {
   var h = waMensajesHoja_();
   var fila = Number(a.fila);
   if (!fila || fila < 2 || fila > h.getLastRow()) throw new Error('Fila no valida.');
   if (String(h.getRange(fila, 6).getDisplayValue()) !== String(a.id)) throw new Error('El mensaje cambio de lugar. Toca Actualizar datos.');
   h.getRange(fila, 7).setValue('Leido');
+  waBorrarAvisos_(h.getRange(fila, 2).getDisplayValue());
   return { ok: true };
 }
 
@@ -636,5 +651,6 @@ function waResponder_(a) {
     env.appendRow([Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd HH:mm:ss'), String(f[1]), f[2], texto, estado, String(a.original || '').slice(0, 1000)]);
     h.getRange(fila, 7).setValue('Leido');
   } catch (e) {}
+  waBorrarAvisos_(f[1]);
   return { ok: true, simulado: !real };
 }
