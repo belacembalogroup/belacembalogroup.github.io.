@@ -523,7 +523,7 @@ function waTraducir_(texto, destino, origen) {
   try { return waTraducirGtx_(texto, origen || 'auto', destino); }
   catch (e) {
     var t = LanguageApp.translate(texto, origen || '', destino);   // respaldo (sin deteccion de idioma)
-    return { texto: t, idioma: origen || '' };
+    return { texto: t, idioma: origen || '', aviso: e.message };
   }
 }
 
@@ -531,14 +531,23 @@ function waTraducir_(texto, destino, origen) {
 function waTraducirEntrante_(m) {
   try {
     var txt = String(m.texto || '').trim();
-    if (!txt || String(m.tipo || '').toLowerCase().indexOf('text') < 0 && String(m.tipo || '') !== '') { m.idioma = ''; return; }
+    if (!txt) { m.idioma = ''; return; }
     var c = CacheService.getScriptCache(), k = 'wat_' + String(m.id).slice(-60), h = c.get(k);
     if (h) { var o = JSON.parse(h); m.idioma = o.i; m.es = o.e; return; }
     var r = waTraducir_(txt.slice(0, 1000), 'es');
+    if (!r.idioma) { m.idioma = ''; m.terr = 'no se pudo detectar el idioma (' + (r.aviso || 'sin detalle') + ')'; return; }
     m.idioma = r.idioma === 'es' ? 'es' : r.idioma;
     m.es = (r.idioma && r.idioma !== 'es') ? r.texto : '';
     c.put(k, JSON.stringify({ i: m.idioma, e: m.es }), 21600);
   } catch (e) { m.idioma = ''; m.terr = e.message; }
+}
+
+// Para probar a mano en Apps Script: ejecutar probarTraductor y mirar el registro.
+function probarTraductor() {
+  try { Logger.log('gtx OK: ' + JSON.stringify(waTraducirGtx_('Hi, do you have room for four people?', 'auto', 'es'))); }
+  catch (e) { Logger.log('gtx FALLO: ' + e.message); }
+  try { Logger.log('LanguageApp OK: ' + LanguageApp.translate('Hi, do you have room for four people?', '', 'es')); }
+  catch (e) { Logger.log('LanguageApp FALLO: ' + e.message); }
 }
 
 // Herramienta del panel: { texto, destino } -> { ok, texto, idioma } (traduce la respuesta del dueño del espanol al idioma del huesped).
