@@ -850,11 +850,14 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
         else if(hs>10)at.push(atnFijo(`<div class="alert a-bad"><b>La tarea de carga no corre desde hace ${Math.floor(hs)} horas</b> · última corrida: ${esc(fl)} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`))}}catch(_){}}catch(e){errBanner(e)}
   try{const pp=(PRECN||[]).slice(1).filter(x=>x[0]&&/^por/i.test(x[3]||""));
     if(pp.length){const ds=pp.map(x=>String(x[0])).sort();at.push(atnItem("precios|"+pp.length+"|"+ds[0]+"|"+ds[ds.length-1],`<div class="alert a-info"><b>Precios de Airbnb para aplicar</b> · ${pp.length} día${pp.length>1?"s":""} (${esc(ds[0])} a ${esc(ds[ds.length-1])}) cargados desde capturas, sin publicar en la web · pedile a Claude «aplicar precios»</div>`))}}catch(e){errBanner(e)}
+  try{if(SO){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+    SO.filter(s=>!s.dup&&!s.desc&&s.ci&&s.co&&s.co>=h0&&stageNow(s)<0).forEach(s=>at.push(atnItem("solicitud|"+s.hilo,`<div class="alert a-warn"><b>Solicitud nueva</b> · ${esc(s.nombre)} · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noche${s.noches===1?"":"s"}${s.hu?" · "+esc(s.hu)+" huésped"+(s.hu==1?"":"es"):""} · ${esc(s.canal||"Web")} · <a href="#" class="h-gosol">Ir a Solicitudes</a></div>`)))}}catch(e){errBanner("Aviso de solicitud nueva: "+((e&&e.message)||e))}
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   try{drawAP()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
+  try{$("h-atn").querySelectorAll("a.h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
   const g=$("h-gocli");if(g)g.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click()};
