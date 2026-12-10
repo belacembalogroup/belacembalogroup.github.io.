@@ -50,6 +50,8 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'subirDocumento') out = subirDocumento(a);
   else if (server === 'BCG' && tool === 'asistente') out = asistente_(a);
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
+  else if (server === 'BCG' && tool === 'whatsappLista') out = waMensajesLista_();
+  else if (server === 'BCG' && tool === 'whatsappLeido') out = waMensajeLeido_(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
@@ -62,7 +64,7 @@ function bridge(server, tool, argsJson, token) {
 var CACHE_HOJAS_SEG = 90;
 function esEscritura_(server, tool) {
   if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
-  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia'].indexOf(tool) < 0;
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista'].indexOf(tool) < 0;
   return false;
 }
 function cacheGen_() {
@@ -467,4 +469,39 @@ function asistente_(a) {
   cont.n++; props.setProperty('ASISTENTE_USO', JSON.stringify(cont));
   var texto = (j.content || []).map(function (c) { return c.text || ''; }).join('');
   return { ok: true, texto: texto, restantes: Math.max(0, tope - cont.n) };
+}
+
+
+// ---- WhatsApp recibidos (webhook) ----
+// Lee la hoja "BCG - Mensajes de WhatsApp" que llena el proyecto "BCG Webhook WhatsApp".
+// Propiedad necesaria: WEBHOOK_HOJA_ID (el ID de esa hoja). Hoja "Mensajes", columnas A-G:
+// Fecha, Telefono, Nombre, Tipo, Texto, ID mensaje, Estado ("Nuevo" / "Leido").
+function waMensajesHoja_() {
+  var id = prop_('WEBHOOK_HOJA_ID');
+  if (!id) throw new Error('Falta la propiedad WEBHOOK_HOJA_ID en el proyecto del panel.');
+  var h = SpreadsheetApp.openById(id).getSheetByName('Mensajes');
+  if (!h) throw new Error('No encuentro la hoja "Mensajes" en la planilla de WhatsApp.');
+  return h;
+}
+
+function waMensajesLista_() {
+  var h = waMensajesHoja_();
+  var n = h.getLastRow() - 1;
+  if (n < 1) return { mensajes: [] };
+  var v = h.getRange(2, 1, n, 7).getDisplayValues();
+  var out = [];
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][6]) !== 'Nuevo') continue;
+    out.push({ fila: i + 2, fecha: v[i][0], tel: v[i][1], nombre: v[i][2], tipo: v[i][3], texto: v[i][4], id: v[i][5] });
+  }
+  return { mensajes: out.slice(-20) };
+}
+
+function waMensajeLeido_(a) {
+  var h = waMensajesHoja_();
+  var fila = Number(a.fila);
+  if (!fila || fila < 2 || fila > h.getLastRow()) throw new Error('Fila no valida.');
+  if (String(h.getRange(fila, 6).getDisplayValue()) !== String(a.id)) throw new Error('El mensaje cambio de lugar. Toca Actualizar datos.');
+  h.getRange(fila, 7).setValue('Leido');
+  return { ok: true };
 }

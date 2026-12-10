@@ -230,6 +230,7 @@ main{position:relative}
   </section>
 
   <section id="v-hoy">
+    <div class="card" id="h-wa" hidden style="margin-bottom:16px"></div>
     <div class="kpis">
       <div class="kpi"><span>Llegadas hoy</span><b id="h-ll">–</b><small id="h-ll2"></small></div>
       <div class="kpi"><span>Salidas hoy</span><b id="h-sa">–</b><small id="h-sa2"></small></div>
@@ -435,7 +436,7 @@ async function loadAll(fresh){
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 let EXTRA=false;
@@ -787,6 +788,15 @@ setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.h
 // ---- Hoy ----
 let RESP=null,ACC=null;
 let SYNC=null;
+// ---- WhatsApp recibidos (webhook) ----
+var WAM=null,WAERR="";
+async function loadWA(){try{const r=await mcp.callTool("BCG","whatsappLista",{});const o=pj(r.payload)||{};WAM=o.mensajes||[];WAERR=""}catch(e){WAM=null;WAERR=(e&&e.message)||String(e)}try{drawWA()}catch(e){errBanner(e)}}
+function drawWA(){const b=$("h-wa");if(!b)return;
+  if(WAERR){b.hidden=false;b.innerHTML='<h2>WhatsApp recibidos</h2><p class="muted">No se pudieron leer los mensajes: '+esc(WAERR)+'</p>';return}
+  if(!WAM||!WAM.length){b.hidden=true;return}
+  b.hidden=false;
+  b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2><ul class="list">'+WAM.map((m,i)=>'<li><span><b>'+esc(m.nombre||m.tel)+'</b> · '+esc(m.tel)+' · <span class="muted">'+esc(m.fecha)+'</span><br>'+esc(m.texto)+'</span><button type="button" class="btn" data-wa="'+i+'">Marcar leído</button></li>').join("")+'</ul>';
+  b.querySelectorAll("button[data-wa]").forEach(x=>{x.onclick=async()=>{const m=WAM[+x.dataset.wa];x.disabled=true;try{await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id});WAM=WAM.filter(y=>y!==m);drawWA()}catch(e){x.disabled=false;errBanner(e)}}})}
 async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
 function drawSync(){const el=$("h-sync");if(!el)return;
   if(!SYNC||!SYNC.ok){el.innerHTML='<p class="muted">Todavía no hay datos de la sincronización (se anota desde la próxima corrida).</p>';return}
