@@ -519,12 +519,41 @@ function waTraducirGtx_(texto, origen, destino) {
   return { texto: t, idioma: String(j[2] || '').toLowerCase() };
 }
 
-function waTraducir_(texto, destino, origen) {
-  try { return waTraducirGtx_(texto, origen || 'auto', destino); }
-  catch (e) {
-    var t = LanguageApp.translate(texto, origen || '', destino);   // respaldo (sin deteccion de idioma)
-    return { texto: t, idioma: origen || '' };
+// Google bloquea (429) el traductor gratuito desde los servidores de Apps Script; se usa LanguageApp, que traduce pero no dice el idioma.
+// Por eso el idioma se detecta aca: por palabras comunes y, si no alcanza, por el prefijo del telefono.
+var WA_PALABRAS_ = {
+  en: 'the and you your have has do does is are we for with hi hello room please thanks thank can could how what when where i my to of in it on at there would like need available night nights',
+  pt: 'o os as de do da que não nao para com uma um você voce vocês obrigado obrigada olá ola tem está esta estou por favor tudo bom dia boa noite quarto quero gostaria vagas disponível',
+  es: 'el la los las que no para con una un usted gracias hola tienen tiene estoy está por favor buen buenas día noches quiero quisiera habitación disponible',
+  fr: 'le la les des une est vous avec pour bonjour merci nous je chambre disponible',
+  it: 'il lo gli una che non per con grazie ciao buongiorno camera disponibile vorrei',
+  de: 'der die das und ist nicht mit für danke hallo guten tag zimmer ich wir sie'
+};
+function waNorm_(s) { return String(s || '').toLowerCase().replace(/[^a-z\u00e0-\u00ff0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function waDetectarIdioma_(texto, tel, traducidoEs) {
+  var ws = waNorm_(texto).split(' '), mejor = '', pts = 0, empate = false;
+  Object.keys(WA_PALABRAS_).forEach(function (l) {
+    var set = {}; WA_PALABRAS_[l].split(' ').forEach(function (w) { set[w] = 1; });
+    var n = 0; ws.forEach(function (w) { if (set[w]) n++; });
+    if (n > pts) { pts = n; mejor = l; empate = false; } else if (n === pts && n > 0) empate = true;
+  });
+  if (mejor && !empate) return mejor;
+  if (traducidoEs !== undefined && waNorm_(traducidoEs) === waNorm_(texto)) return 'es';   // la "traduccion" no cambio nada: ya estaba en espanol
+  var t = String(tel || '').replace(/\D/g, '');
+  if (t.indexOf('55') === 0) return 'pt';
+  if (t.indexOf('1') === 0 || t.indexOf('44') === 0 || t.indexOf('61') === 0) return 'en';
+  if (t.indexOf('598') === 0 || t.indexOf('54') === 0 || t.indexOf('34') === 0) return 'es';
+  return mejor || 'en';
+}
+
+function waTraducir_(texto, destino, origen, tel) {
+  var malo = CacheService.getScriptCache().get('gtx_bloqueado');
+  if (!malo) {
+    try { return waTraducirGtx_(texto, origen || 'auto', destino); }
+    catch (e) { CacheService.getScriptCache().put('gtx_bloqueado', '1', 1800); }   // no insistir 30 minutos
   }
+  var t = LanguageApp.translate(texto, origen || '', destino);
+  return { texto: t, idioma: origen || waDetectarIdioma_(texto, tel, destino === 'es' ? t : undefined) };
 }
 
 // Agrega al mensaje: idioma detectado (m.idioma), traduccion al espanol (m.es) o el error (m.terr). Guarda 6 h en cache por id de mensaje.
@@ -532,9 +561,9 @@ function waTraducirEntrante_(m) {
   try {
     var txt = String(m.texto || '').trim();
     if (!txt || String(m.tipo || '').toLowerCase().indexOf('text') < 0 && String(m.tipo || '') !== '') { m.idioma = ''; return; }
-    var c = CacheService.getScriptCache(), k = 'wat_' + String(m.id).slice(-60), h = c.get(k);
+    var c = CacheService.getScriptCache(), k = 'wat2_' + String(m.id).slice(-60), h = c.get(k);
     if (h) { var o = JSON.parse(h); m.idioma = o.i; m.es = o.e; return; }
-    var r = waTraducir_(txt.slice(0, 1000), 'es');
+    var r = waTraducir_(txt.slice(0, 1000), 'es', undefined, m.tel);
     m.idioma = r.idioma === 'es' ? 'es' : r.idioma;
     m.es = (r.idioma && r.idioma !== 'es') ? r.texto : '';
     c.put(k, JSON.stringify({ i: m.idioma, e: m.es }), 21600);
