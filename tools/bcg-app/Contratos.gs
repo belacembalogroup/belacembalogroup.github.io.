@@ -214,7 +214,7 @@ function emailHtml_(o) {
     '<tr><td style="padding:8px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #B9AD9B;border-radius:8px"><tr><td style="padding:12px 16px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
     (o.pdfUrl ? '<tr><td align="center" style="padding:20px 32px 0"><a href="' + htmlEsc_(o.pdfUrl) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.pdf) + '</a></td></tr>' : '') +
-    '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(t.boton) + '</a></td></tr>' +
+    '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(o.boton || t.boton) + '</a></td></tr>' +
     '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com · WhatsApp +1 667 204 1266</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
@@ -1567,3 +1567,73 @@ function firmaLinkPublico_(cod) {
   if (t && t.sign_url) return { ok: true, url: t.sign_url };
   return { error: 'zoho' };
 }
+
+
+/* ---------- Email "recibimos tu solicitud" (solicitudes que NO llegan por WhatsApp) ---------- */
+// Lo revisa airbnbPasada_ cada minuto: mira las ultimas filas de la hoja Solicitudes y, por cada solicitud nueva con email, manda este aviso.
+// Las de WhatsApp las avisa la plantilla solicitud_recibida (otro proceso). Interruptor: propiedad SOLICITUD_EMAIL_REAL = 1 para enviar al huesped.
+// Sin esa propiedad corre en PRUEBA: el email llega solo a tu casilla, con [PRUEBA] en el asunto.
+var EMAIL_SOLICITUD = {
+  es: { asunto: 'Recibimos tu solicitud - Casa Bela Cembalo', titulo: 'Hola NOMBRE, recibimos tu solicitud', boton: 'Conocer la casa', huespedes: 'Huéspedes',
+    parrafos: ['Gracias por tu interés en Casa Bela Cembalo. Recibimos tu solicitud de reserva y la estamos revisando.', 'Te respondemos a la brevedad por este mismo medio. Si tenés alguna consulta, respondé este email.'] },
+  en: { asunto: 'We received your request - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we received your request', boton: 'See the house', huespedes: 'Guests',
+    parrafos: ['Thank you for your interest in Casa Bela Cembalo. We received your booking request and we are reviewing it.', 'We will get back to you shortly by email. If you have any questions, just reply to this email.'] },
+  pt: { asunto: 'Recebemos sua solicitação - Casa Bela Cembalo', titulo: 'Olá NOMBRE, recebemos sua solicitação', boton: 'Conhecer a casa', huespedes: 'Hóspedes',
+    parrafos: ['Obrigado pelo seu interesse na Casa Bela Cembalo. Recebemos seu pedido de reserva e estamos analisando.', 'Responderemos em breve por este mesmo meio. Se tiver dúvidas, responda este email.'] }
+};
+
+function solFechaIso_(x) {
+  if (x instanceof Date) return Utilities.formatDate(x, 'America/Montevideo', 'yyyy-MM-dd');
+  var m = String(x || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = String(x || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
+}
+
+/** {asunto, texto, html} del email "recibimos tu solicitud". d = {nombre, idioma, llegada, salida, noches, huespedes} (fechas AAAA-MM-DD). */
+function emailSolicitud_(d) {
+  var idioma = EMAIL_SOLICITUD[d.idioma] ? d.idioma : 'es', c = EMAIL_SOLICITUD[idioma], t = EMAIL_L[idioma];
+  var nombre = String(d.nombre || '').split(' ')[0], titulo = c.titulo.replace('NOMBRE', nombre);
+  var filas = [];
+  if (d.llegada) filas.push([t.llegada, fechaEmail_(d.llegada, idioma) + ', ' + t.desde]);
+  if (d.salida) filas.push([t.salida, fechaEmail_(d.salida, idioma) + ', ' + t.hasta]);
+  if (d.noches) filas.push([t.noches, String(d.noches)]);
+  if (d.huespedes) filas.push([c.huespedes, String(d.huespedes)]);
+  var html = emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filas, url: 'https://belacembalogroup.com/atlantida/', boton: c.boton });
+  var texto = titulo + '\n\n' + c.parrafos.join('\n\n') + '\n\n' + filas.map(function (f) { return f[0] + ': ' + f[1]; }).join('\n') + '\n\nCasa Bela Cembalo - Atlantida';
+  return { asunto: c.asunto, texto: texto, html: html };
+}
+
+/** Revisa las ultimas filas de Solicitudes y avisa por email las nuevas que no llegaron por WhatsApp. Nunca lanza error. Devuelve un texto con lo hecho. */
+function solicitudEmailPasada_() {
+  try {
+    var real = prop_('SOLICITUD_EMAIL_REAL') === '1', sp = PropertiesService.getScriptProperties();
+    var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0], n = sh.getLastRow();
+    if (n < 2) return '';
+    var desde = Math.max(2, n - 14), v = sh.getRange(desde, 1, n - desde + 1, 25).getValues();
+    var hechos = []; try { hechos = JSON.parse(sp.getProperty('SOL_EMAIL_HECHOS') || '[]'); } catch (e) { hechos = []; }
+    var ahora = Date.now(), enviados = 0, out = [];
+    for (var i = 0; i < v.length && enviados < 5; i++) {
+      var f = v[i], email = String(f[4] || '').trim(), canal = String(f[10] || '');
+      if (f[21] || f[22] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || /whats|airbnb/i.test(canal)) continue;
+      var rec = f[1] instanceof Date ? f[1].getTime() : Date.parse(String(f[1]));
+      if (!rec || isNaN(rec) || ahora - rec > 2 * 86400000) continue;   // solo solicitudes de los ultimos 2 dias
+      var clave = String(f[0] || '').trim() || (email + '|' + solFechaIso_(f[5]) + '|' + rec);
+      if (hechos.indexOf(clave) >= 0) continue;
+      var idRaw = String(f[11] || ''), idioma = /^en|ingl|engl/i.test(idRaw) ? 'en' : /^pt|port/i.test(idRaw) ? 'pt' : 'es';
+      var em = emailSolicitud_({ nombre: f[2], idioma: idioma, llegada: solFechaIso_(f[5]), salida: solFechaIso_(f[6]), noches: f[7], huespedes: f[8] });
+      var para = real ? email : Session.getEffectiveUser().getEmail();
+      GmailApp.sendEmail(para, (real ? '' : '[PRUEBA] ') + em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html, replyTo: 'casabelacembalo@gmail.com' });
+      hechos.push(clave); enviados++;
+      out.push((real ? 'enviado a ' : 'PRUEBA (a tu casilla) por ') + String(f[2] || email));
+    }
+    if (enviados) sp.setProperty('SOL_EMAIL_HECHOS', JSON.stringify(hechos.slice(-300)));
+    return out.join('; ');
+  } catch (e) {
+    Logger.log('solicitudEmailPasada_: ' + e.message);
+    return '';
+  }
+}
+
+/** Ejecutar a mano: muestra que haria ahora (PRUEBA: manda a tu casilla; no escribe al huesped salvo SOLICITUD_EMAIL_REAL = 1). */
+function probarSolicitudEmail() { Logger.log(solicitudEmailPasada_() || 'Nada nuevo para avisar.'); }

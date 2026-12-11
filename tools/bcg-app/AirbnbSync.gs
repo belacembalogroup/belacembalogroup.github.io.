@@ -384,6 +384,7 @@ function airbnbFirmaMails_() {
 
 /** Corre cada 1 minuto: mira rapido si hay mails nuevos y solo entonces hace la pasada completa. Cada 10 minutos hace la pasada completa igual (por seguridad). */
 function airbnbPasada_() {
+  try { solicitudEmailPasada_(); } catch (e) { Logger.log('solicitudEmailPasada_: ' + e.message); }   // aviso por email de solicitudes nuevas (no WhatsApp)
   return vigiaCorrer_('airbnb', function () {
     var sp = PropertiesService.getScriptProperties(), ahora = Date.now();
     var firma = '';
