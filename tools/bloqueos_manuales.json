@@ -1,9 +1,0 @@
-{
- "_nota": "Noches bloqueadas a mano (inicio incluido, fin excluido). Se suman a las del iCal de Airbnb en cada sincronización.",
- "bloqueos": [
-  [
-   "2027-01-19",
-   "2027-01-21"
-  ]
- ]
-}
