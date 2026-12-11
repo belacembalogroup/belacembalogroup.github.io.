@@ -362,6 +362,7 @@ function airbnbSincronizar(dias) {
   if (!prueba) {
     abAplicar_(ss, nuevas);
     abBloqueoLimpiar_(ss);
+    if (nuevas.some(function (x) { return x.estado === 'Nueva'; })) { try { webCalendarioActualizar_(); } catch (e) {} }   // la web regenera su calendario enseguida
     var rev = nuevas.filter(function (a) { return a.estado === 'Revisar'; });
     if (rev.length) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + rev.length + ' mail(s) de Airbnb/PNC para revisar',
       rev.map(function (a) { return '- ' + a.detalle; }).join('\n') + '\n\nTambién están en la hoja "Revisión Airbnb" de la planilla de clientes.');

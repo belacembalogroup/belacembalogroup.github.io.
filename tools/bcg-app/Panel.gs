@@ -60,6 +60,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'whatsappLeido') out = waMensajeLeido_(a);
   else if (server === 'BCG' && tool === 'whatsappResponder') out = waResponder_(a);
   else if (server === 'BCG' && tool === 'whatsappTraducir') out = waTraducirPanel_(a);
+  else if (server === 'BCG' && tool === 'calendarioActualizar') out = webCalendarioActualizar_();
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
@@ -594,6 +595,24 @@ function waBorrarAvisos_(tel) {
     });
     return n;
   } catch (e) { return 0; }
+}
+
+// Avisa al script publico de la web (CBC Web) que regenere el calendario (calendario.js, se ve en 1 a 2 min).
+// Propiedades del script (las carga el dueño, nunca en el chat): WEB_SCRIPT_URL (URL /exec del script publico) y ACTUALIZAR_CLAVE.
+// Nunca falla hacia afuera: devuelve { ok, estado } o { error }. Si hay un aviso de hace menos de 10 segundos, no repite.
+function webCalendarioActualizar_() {
+  try {
+    var url = prop_('WEB_SCRIPT_URL'), clave = prop_('ACTUALIZAR_CLAVE');
+    if (!url || !clave) return { ok: false, error: 'sin_configurar' };
+    var c = CacheService.getScriptCache();
+    if (c.get('cal_web_aviso')) return { ok: true, estado: 'reciente' };
+    c.put('cal_web_aviso', '1', 10);
+    var r = UrlFetchApp.fetch(url, { method: 'post', payload: { tipo: 'actualizar', clave: clave }, muteHttpExceptions: true, followRedirects: true });
+    var j = {};
+    try { j = JSON.parse(r.getContentText()); } catch (e) { return { ok: false, error: 'respuesta_no_valida_' + r.getResponseCode() }; }
+    if (j.error) return { ok: false, error: String(j.error).slice(0, 60) };
+    return { ok: true, estado: j.estado || 'disparado' };
+  } catch (e) { return { ok: false, error: 'fallo_' + String(e.message || e).replace(/clave=[^&\s]*/g, '').slice(0, 80) }; }
 }
 
 function waMensajeLeido_(a) {
