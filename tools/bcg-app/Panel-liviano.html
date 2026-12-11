@@ -1349,7 +1349,8 @@ function adjLine(x){return esc(AJN[x.t]||x.t)+" · "+esc(fd(pd(x.a)))+" → "+es
 function drawAdjList(){const box=$("cadj");if(!box)return;const hk=ymd(today),L=AJ.filter(x=>x.b>hk);
   box.innerHTML='<h2 style="font-size:20px;margin-bottom:6px">Cambios manuales del calendario</h2>'+(L.length?'<ul class="list">'+L.map(x=>`<li><span>${adjLine(x)}</span><span><button type="button" class="adq" data-row="${x.row}" aria-label="Quitar este cambio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Quitar</button></span></li>`).join("")+"</ul>":'<p class="muted" style="margin:0">Todavía no hay cambios. Tocá un día del calendario para bloquear o desbloquear días, poner un precio de la web o una estadía mínima.</p>')+'<p class="muted" id="adqm" style="margin:8px 0 0"></p>';
   box.querySelectorAll("button.adq").forEach(b=>b.onclick=async()=>{b.disabled=true;$("adqm").textContent="Quitando…";
-    try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+b.dataset.row+":F"+b.dataset.row,values:[["","","","","",""]]});await loadAdj();drawCal()}catch(e){b.disabled=false;$("adqm").textContent="No se pudo quitar: "+((e&&e.message)||e)}})}
+    try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+b.dataset.row+":F"+b.dataset.row,values:[["","","","","",""]]});await loadAdj();drawCal();calWeb()}catch(e){b.disabled=false;$("adqm").textContent="No se pudo quitar: "+((e&&e.message)||e)}})}
+function calWeb(){try{mcp.callTool("BCG","calendarioActualizar",{}).then(r=>{const o=pj(r.payload)||{};if(o.error&&o.error!=="sin_configurar")errBanner("Calendario de la web: "+o.error)}).catch(e=>errBanner(e))}catch(e){errBanner(e)}}
 function adjForm(k){const hk=ymd(today);if(k<hk)return"";
   const cov=AJ.filter(x=>k>=x.a&&k<x.b).map(x=>`<li><span>${adjLine(x)}</span></li>`).join("");
   return `<div class="ajc"><h3 style="margin:0;font:500 22px Georgia,serif">Ajustar días</h3>${cov?`<ul class="list" style="margin-top:8px">${cov}</ul>`:""}
@@ -1376,7 +1377,7 @@ function bindAdj(){const g=$("adG");if(!g)return;const t=$("adT");
     try{const cur=await get("'Ajustes calendario'!A1:F500");const libres=[];for(let i=1;i<cur.length;i++)if(!cur[i]||!cur[i][0])libres.push(i+1);let nx=Math.max(cur.length,1)+1;
       for(const r of gr){const row=libres.length?libres.shift():nx++;
         await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:"'Ajustes calendario'!A"+row+":F"+row,values:[[tp,"'"+r[0],"'"+nextD(r[1]),(tp==="bloqueo"||tp==="desbloqueo")?"":String(Math.round(+v)),n,"'"+ymd(new Date())]]})}
-      await loadAdj();selD=gr[0][0];SEL=new Set();ANC=null;SELW=false;drawCal();m.textContent="Guardado ("+gr.length+(gr.length===1?" rango":" rangos")+"). La web lo muestra al instante."}
+      await loadAdj();calWeb();selD=gr[0][0];SEL=new Set();ANC=null;SELW=false;drawCal();m.textContent="Guardado ("+gr.length+(gr.length===1?" rango":" rangos")+"). La web lo muestra al instante."}
     catch(e){g.disabled=false;m.textContent="No se pudo guardar: "+((e&&e.message)||e)}}}
 // impresión y PDF
 const PVIEWS={resumen:"Resumen e ingresos",reservas:"Reservas",clientes:"Clientes",calendario:"Calendario",temporada:"Reporte de temporadas"};
