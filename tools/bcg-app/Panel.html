@@ -785,7 +785,7 @@ const atnFijo=html=>`<div style="border-top:1px solid var(--line);padding-top:6p
 const atnItem=(k,html)=>{const on=ASES.has(k);if(visto(k)&&!on)return"";return`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ak="${esc(k)}"${on?" checked":""} style="width:20px;height:20px;margin-top:14px;flex:none"><div style="flex:1;${on?"text-decoration:line-through;opacity:.6":""}">${html}</div></div>`};
 const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k&&(!r[2]||String(r[2]).replace(/^'/,"")>ymd(today)));
 // Actualización automática de «Hoy» cada 5 min (solo con la pestaña visible, sin formularios abiertos ni cursor en un campo).
-setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;loadAll(true)}catch(_){}},300000);
+setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||window.__lr||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;window.__lr=1;Promise.resolve(loadAll(true)).catch(()=>{}).then(()=>{window.__lr=0})}catch(_){window.__lr=0}},30000);
 // ---- Hoy ----
 let RESP=null,ACC=null;
 let SYNC=null;

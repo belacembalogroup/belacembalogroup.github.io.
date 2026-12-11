@@ -371,7 +371,30 @@ function airbnbSincronizar(dias) {
   return resumen;
 }
 
-function airbnbPasada_() { return vigiaCorrer_('airbnb', function () { return airbnbSincronizar(AB_DIAS); }); }
+/** Firma barata de los mails de Airbnb y PNC del ultimo dia (ids + fecha del ultimo mensaje). Si no cambia, no hay nada nuevo que procesar. */
+function airbnbFirmaMails_() {
+  var partes = [];
+  ['from:automated@airbnb.com newer_than:1d', 'from:pncalerts@pnc.com newer_than:1d AIRBNB'].forEach(function (q) {
+    GmailApp.search(q, 0, 50).forEach(function (th) { partes.push(th.getId() + ':' + th.getLastMessageDate().getTime()); });
+  });
+  var dig = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, partes.sort().join('|'));
+  return dig.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+/** Corre cada 1 minuto: mira rapido si hay mails nuevos y solo entonces hace la pasada completa. Cada 10 minutos hace la pasada completa igual (por seguridad). */
+function airbnbPasada_() {
+  return vigiaCorrer_('airbnb', function () {
+    var sp = PropertiesService.getScriptProperties(), ahora = Date.now();
+    var firma = '';
+    try { firma = airbnbFirmaMails_(); } catch (e) { firma = ''; }   // si Gmail falla, pasada completa como antes
+    var ult = Number(sp.getProperty('AB_ULTIMA_PASADA') || 0);
+    if (firma && firma === sp.getProperty('AB_FIRMA_MAILS') && ahora - ult < 10 * 60000) return 'sin novedades';
+    var r = airbnbSincronizar(AB_DIAS);
+    sp.setProperty('AB_FIRMA_MAILS', firma);
+    sp.setProperty('AB_ULTIMA_PASADA', String(ahora));
+    return r;
+  });
+}
 /** Para probar a mano: mira los ultimos 60 dias y anota en "Revisión Airbnb". */
 function abPrueba() { return airbnbSincronizar(AB_DIAS_PRUEBA); }
 
@@ -379,6 +402,13 @@ function instalarAirbnbSync() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'airbnbPasada_') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('airbnbPasada_').timeBased().everyMinutes(5).create();
   return abPrueba();
+}
+
+/** Ejecutar UNA vez: pasa la revision de mails de Airbnb y PNC a cada 1 minuto (casi inmediato; la pasada completa solo corre si hay mails nuevos o cada 10 minutos). */
+function airbnbCada1Min() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'airbnbPasada_') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('airbnbPasada_').timeBased().everyMinutes(1).create();
+  return 'Revision de mails de Airbnb y PNC cada 1 minuto.';
 }
 
 /** Ejecutar UNA vez: pasa la sincronizacion con Airbnb a cada 5 minutos (solo cambia el disparador; no corre nada mas). */
