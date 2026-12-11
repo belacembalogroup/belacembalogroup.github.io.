@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /tools/
-Disallow: /panel/
-
-Sitemap: https://belacembalogroup.com/sitemap.xml
