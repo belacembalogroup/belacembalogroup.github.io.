@@ -6,6 +6,7 @@ const HOJA_RESENAS = '1CP8ytn7LVs9Z_UZ6b5k4tW8JiMzGnp-_1rnl4c5WE3s';   // "Rese�
 
 function doPost(e) {
   const p = (e && e.parameter) || {};
+  if (p.tipo === 'actualizar') return actualizarCalendario_(p);   // CAMBIO 1 (ver abajo): lo llama el panel
   if (p.web) return listo();                       // trampa anti-spam
   if (p.tipo === 'resena') return guardarResena(p);
   const t = v => String(v || '').trim().slice(0, 1000);
@@ -37,6 +38,19 @@ function doPost(e) {
   const opciones = { name: 'Web Casa Bela Cembalo' };
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) opciones.replyTo = email;
   MailApp.sendEmail(DESTINO, asunto, cuerpo, opciones);
+  // CAMBIO 2 (ver abajo): ademas del email, la solicitud queda como fila en la hoja Solicitudes.
+  // Va DESPUES del email y aislada: si falla, el email ya salio y el huesped no ve ningun error.
+  try {
+    agregarFilaSolicitud_({
+      ci: ci, co: co, nombre: nombre, tel: tel, email: email, noches: t(p.noches), huespedes: t(p.huespedes),
+      precio: t(p.precio) || 'Precio noches: a confirmar', canal: t(p.canal),
+      idioma: { es: 'Español', en: 'English', pt: 'Português' }[t(p.idioma)] || 'Español', mensaje: t(p.mensaje)
+    });
+  } catch (err) {
+    try { MailApp.sendEmail(DESTINO, 'Aviso: no se pudo agregar la solicitud a la hoja Solicitudes',
+      'La solicitud de ' + nombre + ' (' + ci + ' a ' + co + ') llego por email pero no se agrego a la hoja Solicitudes.\nError: ' + err +
+      '\nEl panel la va a tomar igual con "Actualizar datos".'); } catch (_) {}
+  }
   return listo();
 }
 
@@ -77,6 +91,7 @@ function guardarResena(p) {
 // La web pide las reseñas publicadas: .../exec?tipo=resenas
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.tipo === 'actualizar') return actualizarCalendario_(p);   // CAMBIO 1 (ver abajo)
   if (p.tipo === 'reserva') return verReserva(p);
   if (p.tipo === 'ics') return calendarioDirectas_();
   if (p.tipo === 'directas') return directasJson_();
@@ -277,4 +292,88 @@ function instalarSync() {
   });
   ScriptApp.newTrigger('sincronizarCalendario').timeBased().everyHours(1).create();
   sincronizarCalendario();
+}
+
+
+// ═════════ CAMBIO 1: actualizar el calendario de la web al instante ═════════
+// El panel llama a este acceso cada vez que guarda un cambio de calendario (reserva, bloqueo, cancelacion).
+// Que hace: pide a GitHub que corra YA el trabajo "Actualizar calendario" (el mismo que corre cada hora),
+// que vuelve a leer Airbnb y las hojas (Bloqueos directos, Ajustes) y regenera atlantida/calendario.js.
+// Nota: los bloqueos y precios de las hojas la web ya los lee en vivo; esto sirve sobre todo para
+// las cancelaciones y para lo que viene de Airbnb. Tarda ~1 a 2 minutos en verse en la web.
+//
+// Pedido (mejor por POST, asi la clave no queda en la direccion):
+//   POST <URL del script>   cuerpo: tipo=actualizar&clave=LA_CLAVE
+//   GET  <URL del script>?tipo=actualizar&clave=LA_CLAVE      (tambien funciona)
+// Respuesta (JSON): {"ok":true,"estado":"disparado"}  o  {"error":"clave" | "sin_clave_configurada" | "sin_token" | "github_NNN" | "..."}
+//
+// Propiedades del script (Configuracion del proyecto > Propiedades del script; las carga el dueño, NUNCA en el chat):
+//   ACTUALIZAR_CLAVE = una clave larga inventada; el panel guarda la misma en sus propiedades.
+//   GITHUB_TOKEN     = token fine-grained de GitHub, solo para el repo belacembalogroup.github.io., permiso "Actions: Read and write".
+const REPO_CALENDARIO = 'belacembalogroup/belacembalogroup.github.io.';
+const WORKFLOW_CALENDARIO = 'calendario.yml';
+
+function jsonOut_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function actualizarCalendario_(p) {
+  try {
+    const pr = PropertiesService.getScriptProperties();
+    const clave = pr.getProperty('ACTUALIZAR_CLAVE'), token = pr.getProperty('GITHUB_TOKEN');
+    if (!clave) return jsonOut_({ error: 'sin_clave_configurada' });
+    if (String((p && p.clave) || '') !== clave) return jsonOut_({ error: 'clave' });
+    if (!token) return jsonOut_({ error: 'sin_token' });
+    const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO_CALENDARIO + '/actions/workflows/' + WORKFLOW_CALENDARIO + '/dispatches', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ ref: 'main' })
+    });
+    const code = r.getResponseCode();
+    if (code === 204) return jsonOut_({ ok: true, estado: 'disparado' });
+    return jsonOut_({ error: 'github_' + code, detalle: String(r.getContentText()).slice(0, 160) });
+  } catch (err) {
+    return jsonOut_({ error: 'fallo: ' + String(err).slice(0, 160) });
+  }
+}
+
+// ═════════ CAMBIO 2: la solicitud directa tambien entra en la hoja Solicitudes ═════════
+// Misma fila que arma el panel con "Actualizar datos": A hilo, B recibida, C nombre, D telefono, E email,
+// F llegada, G salida, H noches, I huespedes, J precio, K canal, L idioma, M mensaje (N a X las completa el panel).
+// Fechas y telefono van como texto. No duplica: si ya hay una fila con el mismo nombre y fechas (como hace el panel), no agrega otra.
+// El "hilo" es "web-..." porque el email todavia no existe como hilo de Gmail: despues el panel lee el email
+// y, al ver mismo huesped y fechas, lo marca como duplicado.
+const HOJA_SOLICITUDES = '1r5VL-lvUuQZkbX1HAj3FJl2DDYM2yYOus5ETgYzgYVo';   // pestaña "Untitled"
+
+function agregarFilaSolicitud_(d) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const libro = SpreadsheetApp.openById(HOJA_SOLICITUDES);
+    const sh = libro.getSheetByName('Untitled') || libro.getSheets()[0];
+    const dia = x => x instanceof Date ? Utilities.formatDate(x, 'America/Montevideo', 'yyyy-MM-dd') : String(x).trim().replace(/^'/, '');
+    const clave = (n, a, b) => (String(n).trim() + '|' + dia(a) + '|' + dia(b)).toLowerCase();
+    const n = sh.getLastRow();
+    const filas = n >= 2 ? sh.getRange(2, 1, n - 1, 23).getValues() : [];
+    let ultima = 1;
+    const vistas = {};
+    filas.forEach(function (r, i) {
+      if (!String(r[0]).trim()) return;
+      ultima = i + 2;
+      if (!String(r[22]).trim()) vistas[clave(r[2], r[5], r[6])] = 1;     // W = duplicada
+    });
+    if (vistas[clave(d.nombre, d.ci, d.co)]) return 'duplicada';
+    const fila = ultima + 1;
+    const hilo = 'web-' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '-' + Utilities.getUuid().slice(0, 4);
+    const rec = new Date().toISOString();
+    const rango = sh.getRange(fila, 1, 1, 13);
+    rango.setNumberFormat('@');
+    sh.getRange(fila, 8).setNumberFormat('0');
+    rango.setValues([[hilo, rec, d.nombre, d.tel, d.email === '-' ? '' : d.email, d.ci, d.co,
+      Number(d.noches) || 0, d.huespedes, d.precio, d.canal === '-' ? '' : d.canal, d.idioma,
+      String(d.mensaje || '').replace(/^-$/, '').replace(/\s*\n\s*/g, ' ')]]);
+    return 'agregada';
+  } finally {
+    lock.releaseLock();
+  }
 }
