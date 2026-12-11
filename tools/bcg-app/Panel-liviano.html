@@ -513,12 +513,12 @@ function abrirEnvio(row){const s=SO.find(x=>x.row===row);if(!s)return;
   $("env-no").onclick=()=>d.remove();
   $("env-ok").onclick=async()=>{const e=parseFloat($("env-est").value);if(isNaN(e)||e<=0){$("env-msg").textContent="Poné el precio de la estadía.";return}
     $("env-ok").disabled=true;$("env-no").disabled=true;$("env-msg").textContent="Enviando… puede tardar unos segundos.";
-    try{const r=await mcp.callTool("BCG","enviarContrato",{nombre:s.nombre,email:s.mail,tel:s.tel,idioma:$("env-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:e});
+    try{const r=await mcp.callTool("BCG","enviarContrato",{nombre:s.nombre,email:s.mail,tel:s.tel,idioma:$("env-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:e,canal:s.canal||""});
       const p=pj(r.payload)||{};
       if(!p.ok){$("env-msg").textContent="Zoho no aceptó el envío: "+JSON.stringify(p.zoho||p.error||p).slice(0,300);$("env-ok").disabled=false;$("env-no").disabled=false;return}
       if(p.modo!=="REAL"){$("env-msg").innerHTML="<b>MODO PRUEBA</b>: no se envió nada. Código que se usaría: <b>"+esc(p.codigo)+"</b>.";$("env-no").disabled=false;$("env-no").textContent="Cerrar";return}
       await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:"Y"+s.row,values:[["'"+p.codigo]]});
-      d.remove();await solSet(s.row,SCOL[1],"'"+ymdS(new Date()));$("smsg").textContent="Contrato enviado ("+p.codigo+")."}
+      d.remove();await solSet(s.row,SCOL[1],"'"+ymdS(new Date()));$("smsg").textContent="Contrato enviado ("+p.codigo+")."+(p.aviso?" Aviso al huésped por "+p.aviso.canal+"."+(p.aviso.atencion?" ATENCIÓN: "+p.aviso.atencion:""):"")}
     catch(err){$("env-msg").textContent=why(err);$("env-ok").disabled=false;$("env-no").disabled=false}}}
 
 /* ---- Contrato Firmado ---- */
