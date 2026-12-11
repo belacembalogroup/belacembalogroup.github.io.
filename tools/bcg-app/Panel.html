@@ -411,7 +411,7 @@ async function prefetch(fase,fresh){try{
   const qq=q.filter(x=>fase===2?F2.test(x[1]):!F2.test(x[1]));
   let r=(await mcp.callTool("Google Sheets","batch_get",{fresh:!!fresh,requests:qq.map(([id,range])=>({spreadsheetId:id,range}))})).payload;if(typeof r==="string")r=JSON.parse(r);
   (r.results||[]).forEach((x,i)=>{PRE[qq[i][0]+"|"+qq[i][1]]=x})}catch(_){}}
-async function loadAll(fresh){
+async function loadAll(fresh,auto){
   if(!mcp){$("gmsg").hidden=false;$("gmsg").textContent="Abrí este panel desde claude.ai para ver tus datos reales.";return}
   $("gmsg").hidden=true;
   if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
@@ -420,7 +420,7 @@ async function loadAll(fresh){
   try{
     const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
-    try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));GRS={};yy.forEach((y,i)=>GRS[y]=rs[i]);gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}
+    if(!(auto&&!GFAIL&&Object.keys(GRS).length)){try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));GRS={};yy.forEach((y,i)=>GRS[y]=rs[i]);gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
@@ -785,7 +785,7 @@ const atnFijo=html=>`<div style="border-top:1px solid var(--line);padding-top:6p
 const atnItem=(k,html)=>{const on=ASES.has(k);if(visto(k)&&!on)return"";return`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ak="${esc(k)}"${on?" checked":""} style="width:20px;height:20px;margin-top:14px;flex:none"><div style="flex:1;${on?"text-decoration:line-through;opacity:.6":""}">${html}</div></div>`};
 const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k&&(!r[2]||String(r[2]).replace(/^'/,"")>ymd(today)));
 // Actualización automática de «Hoy» cada 5 min (solo con la pestaña visible, sin formularios abiertos ni cursor en un campo).
-setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||window.__lr||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;window.__lr=1;Promise.resolve(loadAll(true)).catch(()=>{}).then(()=>{window.__lr=0})}catch(_){window.__lr=0}},30000);
+setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||window.__lr||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;window.__lr=1;Promise.resolve(loadAll(true,true)).catch(()=>{}).then(()=>{window.__lr=0})}catch(_){window.__lr=0}},30000);
 // ---- Hoy ----
 let RESP=null,ACC=null;
 let SYNC=null;
