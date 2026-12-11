@@ -494,7 +494,7 @@ function accionEnviarContrato_(s) {
   var real = r.modo === 'REAL';
   var ok = !real || (r.zoho && r.zoho.code === 0);
   var asunto = { es: 'Tu contrato - Casa Bela Cembalo', en: 'Your contract - Casa Bela Cembalo', pt: 'Seu contrato - Casa Bela Cembalo' };
-  var firma = null;
+  var firma = null, aviso = null;
   if (real && ok && r.embebida) {
     try {
       var rq = (r.zoho && r.zoho.requests) || {}, acs = rq.actions || [];
@@ -505,10 +505,18 @@ function accionEnviarContrato_(s) {
   }
   if (real && ok) {
     guardarReserva_(r.codigo, s, firma);
-    GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo, !!firma),
-      { name: 'Casa Bela Cembalo - Atlantida', htmlBody: htmlContrato_(s, r.codigo, !!firma) });
+    var enviarEmail = function () {
+      GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo, !!firma),
+        { name: 'Casa Bela Cembalo - Atlantida', htmlBody: htmlContrato_(s, r.codigo, !!firma) });
+    };
+    if (firma) {
+      // Firma desde Mis reservas: el aviso "tu contrato esta listo" sale por UN solo canal (WhatsApp si la solicitud vino por WhatsApp, si no email; email de respaldo si WhatsApp falla)
+      var j = { nombre: s.nombre, idioma: s.idioma, llegada: s.ci, salida: s.co, noches: s.noches, telefono: telFmt_(s.tel), email: s.email, canal: s.canal };
+      var av = enviarAviso_('contrato', j, r.codigo, { email: enviarEmail });
+      aviso = { canal: av.canal, atencion: av.atencion || '', ok: av.ok };
+    } else enviarEmail();
   }
-  return { ok: ok, modo: r.modo, codigo: r.codigo, firmaEmbebida: !!firma,
+  return { ok: ok, modo: r.modo, codigo: r.codigo, firmaEmbebida: !!firma, aviso: aviso,
     error: (real && r.embebida && !firma) ? 'El contrato se creo en Zoho pero no se pudo preparar la firma desde Mis reservas. Anulalo en Zoho y reenvialo, o apagá FIRMA_EMBEBIDA.' : undefined,
     mensajeHuesped: mensajeHuesped_(s, r.codigo, !!firma), zoho: (real && !(r.embebida && !firma)) ? r.zoho : undefined };
 }

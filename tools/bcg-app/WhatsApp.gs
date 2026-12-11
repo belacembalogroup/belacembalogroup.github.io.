@@ -184,7 +184,7 @@ function probarRealIdiomas() {
 // En cualquier otro caso (solicitud por email/Airbnb, o WhatsApp apagado) va solo por email, como siempre.
 
 var WA_PLANTILLA_AVISO = { confirmada: 'reserva_confirmada_v2', pago: 'pago_completo', checkin: 'instrucciones_checkin', checkout: 'instrucciones_checkout',
-  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2', firma: 'recordatorio_firma' };
+  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2', firma: 'recordatorio_firma', contrato: 'contrato_enviado' };
 var WA_AVISO_PAGO = {
   es: { p2: '24 horas antes de tu llegada te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.', p2hoy: 'Como llegás hoy, en la próxima hora te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.' },
   en: { p2: 'We will send you the check-in instructions 24 hours before you arrive. If you have any questions, just reply to this message.', p2hoy: 'Since you arrive today, we will send you the check-in instructions within the next hour. If you have any questions, just reply to this message.' },
@@ -195,6 +195,7 @@ function canalAviso_(j, cod) {
   try {
     if (waProp_('WHATSAPP_REAL') !== '1') return 'email';
     if (!String((j && j.telefono) || '').replace(/[^0-9]/g, '')) return 'email';
+    if (j && j.canal) return /whats/i.test(String(j.canal)) ? 'whatsapp' : 'email';   // canal de la solicitud, pasado por el panel (el codigo todavia no esta en la hoja)
     return waCanalEsWhatsApp_(cod) ? 'whatsapp' : 'email';
   } catch (e) { return 'email'; }
 }
