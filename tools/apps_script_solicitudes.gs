@@ -42,8 +42,9 @@ function doPost(e) {
   MailApp.sendEmail(DESTINO, asunto, cuerpo, opciones);
   // CAMBIO 2 (ver abajo): ademas del email, la solicitud queda como fila en la hoja Solicitudes.
   // Va DESPUES del email y aislada: si falla, el email ya salio y el huesped no ve ningun error.
+  let fila = '';
   try {
-    agregarFilaSolicitud_({
+    fila = agregarFilaSolicitud_({
       ci: ci, co: co, nombre: nombre, tel: tel, email: email, noches: t(p.noches), huespedes: t(p.huespedes),
       precio: t(p.precio) || 'Precio noches: a confirmar', canal: t(p.canal),
       idioma: { es: 'Español', en: 'English', pt: 'Português' }[t(p.idioma)] || 'Español', mensaje: t(p.mensaje)
@@ -53,6 +54,17 @@ function doPost(e) {
       'La solicitud de ' + nombre + ' (' + ci + ' a ' + co + ') llego por email pero no se agrego a la hoja Solicitudes.\nError: ' + err +
       '\nEl panel la va a tomar igual con "Actualizar datos".'); } catch (_) {}
   }
+  // CAMBIO 3: email de "solicitud recibida" al huesped, SOLO si eligio Email (no WhatsApp) y la fila se agrego.
+  // Lo define el archivo SolicitudEmail (proyecto del panel, pegado aqui). Sigue en PRUEBA hasta SOLICITUD_EMAIL_REAL=1.
+  // Aislado: nunca rompe la respuesta al huesped ni el email al dueño.
+  try {
+    if (fila === 'agregada' && t(p.canal).toLowerCase() === 'email' && typeof enviarEmailSolicitud_ === 'function') {
+      enviarEmailSolicitud_({
+        nombre: nombre, email: email, idioma: ({ es: 1, en: 1, pt: 1 }[t(p.idioma)] ? t(p.idioma) : 'es'),
+        llegada: ci, salida: co, noches: Number(t(p.noches)) || 0, huespedes: Number(t(p.huespedes)) || 0
+      });
+    }
+  } catch (_) {}
   return listo();
 }
 
