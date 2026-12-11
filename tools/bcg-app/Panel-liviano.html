@@ -1476,7 +1476,7 @@ function verPDF(){try{const v=curV,title=PVIEWS[v];if(!title)return;const blob=m
   catch(e){$("gmsg").hidden=false;$("gmsg").textContent="No se pudo abrir el PDF. Permití las ventanas emergentes de este sitio o usá Descargar PDF."}}
 $("bver").addEventListener("click",verPDF);
 setActs("calendario");
-$("reload").addEventListener("click",()=>{ZO=null;calInit=false;loadAll(true);if(!$("v-contratos").hidden)loadZoho();if(!$("v-resenas").hidden)loadRev(true);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)syncMail()});
+$("reload").addEventListener("click",()=>{const b=$("reload");if(b.disabled)return;const t0=b.textContent;b.disabled=true;b.textContent="Actualizando…";const L=[];try{ZO=null;calInit=false;L.push(loadAll(true));if(!$("v-contratos").hidden)L.push(loadZoho());if(!$("v-resenas").hidden)L.push(loadRev(true));if(!$("v-calendario").hidden)L.push(drawCal());if(!$("v-solicitudes").hidden)L.push(syncMail())}catch(_){}Promise.all(L.map(p=>Promise.resolve(p).catch(()=>{}))).then(()=>{b.disabled=false;b.textContent=t0})});
 /* Propiedades extra opcionales: si el proyecto de Apps Script define privModulo, el selector de propiedad suma otra opcion. */
 let PRIVON=false;
 async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})).payload;if(typeof r==="string")r=JSON.parse(r);if(!r||!r.vistas)return;
