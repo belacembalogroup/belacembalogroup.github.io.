@@ -382,18 +382,25 @@ function abResenasPendientes_(ss) {
   if (!sh) { sh = ss.insertSheet(AB_RESENAS); sh.getRange(1, 1, 1, 4).setValues([['Id de reseña', 'Huésped', 'Enlace', 'Fecha del mail']]); sh.setFrozenRows(1); }
   var n = sh.getLastRow(), ya = {};
   if (n > 1) sh.getRange(2, 1, n - 1, 1).getDisplayValues().forEach(function (r) { ya[String(r[0]).trim()] = 1; });
-  var filas = [];
+  var filas = [], papelera = [], reRes = /^Escribe una rese[nñ]a sobre (?:el grupo de )?(.+?)\s*$/i;
   GmailApp.search('from:automated@airbnb.com newer_than:16d subject:"Escribe una reseña sobre"', 0, 50).forEach(function (th) {
-    th.getMessages().forEach(function (msg) {
-      var m = /^Escribe una rese[nñ]a sobre (?:el grupo de )?(.+?)\s*$/i.exec(msg.getSubject());
-      if (!m) return;
+    var msgs = th.getMessages(), solo = true, ids = [];
+    msgs.forEach(function (msg) {
+      var m = reRes.exec(msg.getSubject());
+      if (!m) { solo = false; return; }
       var u = /https?:\/\/[^\s\]]*\/hosting\/reviews\/(\d+)\/edit[^\s\]]*/i.exec(msg.getPlainBody());
-      if (!u || ya[u[1]]) return;
-      ya[u[1]] = 1;
-      filas.push([u[1], m[1], u[0], Utilities.formatDate(msg.getDate(), 'America/Montevideo', 'yyyy-MM-dd HH:mm')]);
+      if (!u) { solo = false; return; }
+      ids.push(u[1]);
+      if (!ya[u[1]]) {
+        ya[u[1]] = 1;
+        filas.push([u[1], m[1], u[0], Utilities.formatDate(msg.getDate(), 'America/Montevideo', 'yyyy-MM-dd HH:mm')]);
+      }
     });
+    if (solo && ids.length) papelera.push(th);   // el hilo es solo de recordatorios de resena: va a la papelera cuando ya esta en el panel
   });
   if (filas.length) sh.getRange(n + 1, 1, filas.length, 4).setNumberFormat('@').setValues(filas);
+  // Recien despues de guardar en la hoja: los emails de Airbnb ya cargados en el panel van a la papelera de Gmail (se recuperan 30 dias)
+  papelera.forEach(function (th) { try { th.moveToTrash(); } catch (e) { Logger.log('abResenasPendientes_ papelera: ' + e.message); } });
   return filas.length;
 }
 
