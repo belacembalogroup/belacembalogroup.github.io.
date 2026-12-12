@@ -455,7 +455,7 @@ async function loadExtra(fresh){if(EXTRA||!mcp)return;EXTRA=true;try{
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20];
-const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Reserva confirmada","Pago completo recibido","Instrucciones de check-in enviado","Check in completo","Instrucciones de check-out enviado","Check out completo"];
+const SSTG=["Vista previa del contrato","Enviar contrato","Contrato Firmado","Seña recibida. Reserva confirmada","Pago completo recibido","Instrucciones de check-in enviado","Check in completo","Instrucciones de check-out enviado","Check out completo"];
 let SO=null,sfilt="act",soBusy=false;
 const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
@@ -560,7 +560,7 @@ function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)re
     if(p.modo!=="REAL"){$("rc-msg").innerHTML="<b>Lo que se haría:</b><br>"+lista+"<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
     $("rc-msg").innerHTML="<b>Hecho:</b><br>"+lista;
     await solSet(s.row,SCOL[col],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
-const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Reserva confirmada",3);
+const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Seña recibida. Reserva confirmada",3);
 const abrirPago=row=>abrirPaso(row,"pagoCompleto","Pago completo recibido",4);
 const abrirCheckin=row=>abrirPaso(row,"instruccionesIngreso","Instrucciones de check-in enviado",5);
 const abrirCheckout=row=>abrirPaso(row,"instruccionesEgreso","Instrucciones de check-out enviado",7);
