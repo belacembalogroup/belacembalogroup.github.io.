@@ -43,6 +43,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'contratoFirmado') out = contratoFirmado(a);
   else if (server === 'BCG' && tool === 'reservaConfirmada') out = reservaConfirmada(a);
   else if (server === 'BCG' && tool === 'pagoCompleto') out = pagoCompleto(a);
+  else if (server === 'BCG' && tool === 'depositoDevuelto') out = depositoDevuelto(a);
   else if (server === 'BCG' && tool === 'instruccionesIngreso') out = instruccionesIngreso(a);
   else if (server === 'BCG' && tool === 'instruccionesEgreso') out = instruccionesEgreso(a);
   else if (server === 'BCG' && tool === 'checkinCompleto') out = checkinCompleto(a);

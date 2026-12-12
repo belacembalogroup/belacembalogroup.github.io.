@@ -495,7 +495,7 @@ ${(!dead&&s.co&&s.co>=today?conflictos(s):[]).map(c=>`<div class="ln" style="col
 <div class="ln">${waLink(s.tel)}${s.mail?" · "+mailLink(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}<button type="button" data-a="disc" data-r="${s.row}">${k>=3?"Cancelar reserva":"Descartar"}</button>`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
-  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
+  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):abrirDevuelto(+b.dataset.r));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
     if(a==="disc"){const k=stageNow(s);
       if(k>=3&&b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="¿Seguro? Tocá de nuevo para cancelar";setTimeout(()=>{if(b.isConnected){b.dataset.ok="";b.textContent="Cancelar reserva"}},5000);return}
@@ -580,6 +580,7 @@ const abrirCheckin=row=>abrirPaso(row,"instruccionesIngreso","Instrucciones de c
 const abrirCheckout=row=>abrirPaso(row,"instruccionesEgreso","Instrucciones de check-out",7);
 const abrirCheckinOk=row=>abrirPaso(row,"checkinCompleto","Check-in hecho",6)
 const abrirCheckoutOk=row=>abrirPaso(row,"checkoutCompleto","Check-out hecho",8);
+const abrirDevuelto=row=>abrirPaso(row,"depositoDevuelto","Depósito devuelto",9);
 /* ---- Vista previa del contrato ---- */
 function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();

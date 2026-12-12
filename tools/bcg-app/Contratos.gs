@@ -913,6 +913,55 @@ function pagoCompleto(a) {
   return out;
 }
 
+var EMAIL_DEVUELTO = {
+  es: { asunto: 'Depósito devuelto - Casa Bela Cembalo', titulo: 'Hola NOMBRE, te devolvimos tu depósito',
+    p1: 'Ya realizamos la devolución del depósito de garantía de tu reserva. ¡Gracias por alojarte en Casa Bela Cembalo!',
+    p2: 'Si tenés alguna duda sobre la devolución, respondé este mail.', fila: 'Depósito devuelto' },
+  en: { asunto: 'Deposit returned - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we returned your deposit',
+    p1: 'We have returned the security deposit for your booking. Thank you for staying at Casa Bela Cembalo!',
+    p2: 'If you have any questions about the refund, just reply to this email.', fila: 'Deposit returned' },
+  pt: { asunto: 'Depósito devolvido - Casa Bela Cembalo', titulo: 'Olá NOMBRE, devolvemos seu depósito',
+    p1: 'Já devolvemos o depósito de garantia da sua reserva. Obrigado por se hospedar na Casa Bela Cembalo!',
+    p2: 'Se tiver dúvidas sobre a devolução, responda este email.', fila: 'Depósito devolvido' }
+};
+function emailDevuelto_(j, cod) {
+  var idioma = EMAIL_DEVUELTO[j.idioma] ? j.idioma : 'es', c = EMAIL_DEVUELTO[idioma];
+  var deposito = (Number(j.estadia) + 60) * 0.2;
+  var filas = filasEmail_(idioma, cod, j.llegada, j.salida, j.noches);
+  filas.push([c.fila, usdEmail_(deposito, idioma)]);
+  var nombre = String(j.nombre || '').split(' ')[0];
+  var titulo = c.titulo.replace('NOMBRE', nombre);
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.p1 + '\n\n' + c.p2 + '\n\n' + url,
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: [c.p1, c.p2], filas: filas, url: url }) };
+}
+
+/** a = { codigo }. Requiere Pago completo hecho. En modo prueba solo informa. Avisa al huesped una sola vez por reserva; la fecha del paso la anota el panel. */
+function depositoDevuelto(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var it = carpeta.getFilesByName(cod + '.json');
+  if (!it.hasNext()) return { ok: false, error: 'No encontre ' + cod + '.json en la carpeta.' };
+  var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString()), et = j.etapas || {};
+  if (!et.pago_final || et.pago_final.estado !== 'hecho')
+    return { ok: false, error: 'El pago completo de ' + cod + ' todavia no figura como recibido: no hay deposito para devolver.' };
+  var deposito = (Number(j.estadia) + 60) * 0.2;
+  var previstos = ['Marcar "Depósito devuelto" (' + usd_(deposito) + ')'];
+  if (!j.aviso_devuelto) previstos.push(textoAviso_('depósito devuelto', j, cod));
+  else previstos.push('El aviso de depósito devuelto ya se había enviado antes (no se repite)');
+  var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  if (prueba) return out;
+  if (!j.aviso_devuelto) {
+    var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+    var av = enviarAviso_('devuelto', j, cod, { email: function () { var em = emailDevuelto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+    anotarAviso_(out, av, 'depósito devuelto');
+    if (av.ok) { j.aviso_devuelto = hoy; f.setContent(JSON.stringify(j, null, 2)); }
+  }
+  out.guardado = true;
+  return out;
+}
+
 function leerReserva_(cod) {
   var carpeta = carpetaDe_(cod);
   if (!carpeta) return { error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
