@@ -253,6 +253,9 @@ function leerReserva(codigo) {
       for (let i = 1; i < claves.length; i++) {
         if (pasos[claves[i]] === 'no' && pasos[claves[i - 1]] === 'ok') { pasos[claves[i]] = 'now'; break; }
       }
+      // Deposito de garantia devuelto: lo marca el panel (etapas.deposito.estado = hecho). Es el ultimo paso y nunca es "now".
+      const dep = d.etapas && d.etapas.deposito;
+      pasos.deposito = (dep ? String(dep.estado).toLowerCase() === 'hecho' : !!(d.pasos && String(d.pasos.deposito) === 'ok')) ? 'ok' : 'no';
       let limite = fecha.test(d.pago_final_hasta) ? d.pago_final_hasta : '';
       if (!limite) {                                   // saldo: 48 h antes del check-in
         const [y, m, dd] = d.llegada.split('-').map(Number);
