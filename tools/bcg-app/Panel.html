@@ -458,6 +458,8 @@ const SCOL=[23,13,14,15,16,17,18,19,20];
 const SSTG=["Revisar contrato","Enviar contrato","Contrato firmado (automático)","Seña recibida. Reserva confirmada","Pago completo recibido","Instrucciones de check-in (automático)","Check-in hecho (automático)","Instrucciones de check-out (automático)","Check-out hecho (automático)"];
 const SEST=["Contrato revisado · falta enviarlo","Esperando firma","Esperando seña","Reserva confirmada · falta pago completo","Pagada · check-in se envía solo","Esperando check-in","En estadía","Esperando check-out","Estadía finalizada"];
 let SO=null,sfilt="act",soBusy=false;
+const waLink=t=>{t=String(t||"");let d=t.replace(/\D/g,"").replace(/^00/,"");return d.length>=8?`<a href="https://wa.me/${d}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline" title="Abrir WhatsApp">${esc(t)} 💬</a>`:esc(t)};
+const mailLink=m=>/^[^\s@]+@[^\s@]+$/.test(m)?`<a href="mailto:${esc(m)}" style="color:inherit;text-decoration:underline" title="Escribir email">${esc(m)} ✉️</a>`:esc(m);
 const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -481,7 +483,7 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
     return `<div class="scard"><h3>${esc(s.nombre)} <span class="pill p-dir">${esc(s.canal||"Web")}</span> ${est}${pruebaTag(s)}</h3>
 <div class="ln"><b>${esc(fd(s.ci))}</b> → <b>${esc(fd(s.co))}</b> · ${s.noches} noche${s.noches===1?"":"s"} · ${esc(s.hu)} huésped${s.hu==1?"":"es"}</div>
 <div class="ln muted">${esc(s.precio||"Precio a confirmar")}</div>
-<div class="ln">${esc(s.tel)}${s.mail?" · "+esc(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
+<div class="ln">${waLink(s.tel)}${s.mail?" · "+mailLink(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}<button type="button" data-a="disc" data-r="${s.row}">${k>=3?"Cancelar reserva":"Descartar"}</button>`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
   box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):solSet(+b.dataset.r,SCOL[+b.dataset.i],"'"+ymdS(new Date())));
