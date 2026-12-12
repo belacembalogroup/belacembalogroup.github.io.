@@ -214,7 +214,7 @@ function emailHtml_(o) {
     '<tr><td style="padding:8px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #B9AD9B;border-radius:8px"><tr><td style="padding:12px 16px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
     (o.pdfUrl ? '<tr><td align="center" style="padding:20px 32px 0"><a href="' + htmlEsc_(o.pdfUrl) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.pdf) + '</a></td></tr>' : '') +
-    '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(o.boton || t.boton) + '</a></td></tr>' +
+    (o.sinBoton ? '<tr><td style="padding:0 0 24px"></td></tr>' : '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(o.boton || t.boton) + '</a></td></tr>') +
     '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com<br>WhatsApp +1 667 204 1266</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
@@ -959,6 +959,57 @@ function depositoDevuelto(a) {
     var av = enviarAviso_('devuelto', j, cod, { email: function () { var em = emailDevuelto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
     anotarAviso_(out, av, 'depósito devuelto');
     if (av.ok) { j.aviso_devuelto = hoy; f.setContent(JSON.stringify(j, null, 2)); }
+  }
+  out.guardado = true;
+  return out;
+}
+
+var EMAIL_CANCELADA = {
+  es: { asunto: 'Reserva cancelada - Casa Bela Cembalo', titulo: 'Hola NOMBRE, tu reserva fue cancelada',
+    p: ['Te confirmamos que la reserva que figura abajo fue cancelada.', 'Si corresponde algún pago a devolver, te escribimos por este medio con los detalles, según lo previsto en tu contrato. Si tenés alguna duda, respondé este mail.'] },
+  en: { asunto: 'Booking cancelled - Casa Bela Cembalo', titulo: 'Hi NOMBRE, your booking was cancelled',
+    p: ['We confirm that the booking below has been cancelled.', 'If any payment is due back to you, we will write to you here with the details, as set out in your contract. If you have any questions, just reply to this email.'] },
+  pt: { asunto: 'Reserva cancelada - Casa Bela Cembalo', titulo: 'Olá NOMBRE, sua reserva foi cancelada',
+    p: ['Confirmamos que a reserva abaixo foi cancelada.', 'Se houver algum valor a ser devolvido, escreveremos por aqui com os detalhes, conforme previsto no seu contrato. Se tiver dúvidas, responda este email.'] }
+};
+function emailCancelada_(j, cod) {
+  var idioma = EMAIL_CANCELADA[j.idioma] ? j.idioma : 'es', c = EMAIL_CANCELADA[idioma];
+  var titulo = c.titulo.replace('NOMBRE', String(j.nombre || '').split(' ')[0]);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.p.join('\n\n'),
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.p, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), sinBoton: true }) };
+}
+
+/** a = { codigo, accion: 'cancelar' | 'restaurar', avisar }. Marca la reserva como cancelada (Mis reservas la muestra asi) y, si avisar, le escribe al huesped una sola vez. En modo prueba solo informa. La fecha en la hoja la anota el panel. */
+function reservaCancelada(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var accion = a.accion === 'restaurar' ? 'restaurar' : 'cancelar', avisar = a.avisar === true || a.avisar === 'true' || a.avisar === '1';
+  var carpeta = carpetaDe_(cod);
+  if (!carpeta) return { ok: false, error: 'No encontre la carpeta de ' + cod + ' en Drive.' };
+  var it = carpeta.getFilesByName(cod + '.json');
+  if (!it.hasNext()) return { ok: false, error: 'No encontre ' + cod + '.json en la carpeta.' };
+  var f = it.next(), j = JSON.parse(f.getBlob().getDataAsString()), et = j.etapas = j.etapas || {};
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  var previstos = [], out;
+  if (accion === 'restaurar') {
+    previstos.push('Quitar la marca de cancelada de ' + cod + ' (Mis reservas vuelve a mostrarla activa)');
+    out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+    if (prueba) return out;
+    var s0 = et.solicitud || {};
+    et.solicitud = { fecha: s0.fecha, estado: s0.antes || 'hecho' };
+    f.setContent(JSON.stringify(j, null, 2));
+    out.guardado = true; return out;
+  }
+  previstos.push('Marcar ' + cod + ' como cancelada en Mis reservas');
+  previstos.push(avisar ? (j.aviso_cancelada ? 'El aviso de cancelación ya se había enviado antes (no se repite)' : textoAviso_('cancelación', j, cod)) : 'No se avisa al huésped (lo decidiste vos)');
+  out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  if (prueba) return out;
+  var s1 = et.solicitud || {};
+  if (s1.estado !== 'cancelado') et.solicitud = { fecha: s1.fecha, estado: 'cancelado', antes: s1.estado || 'hecho', cancelada: hoy };
+  f.setContent(JSON.stringify(j, null, 2));
+  if (avisar && !j.aviso_cancelada) {
+    var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+    anotarAviso_(out, av, 'cancelación');
+    if (av.ok) { j.aviso_cancelada = hoy; f.setContent(JSON.stringify(j, null, 2)); }
   }
   out.guardado = true;
   return out;

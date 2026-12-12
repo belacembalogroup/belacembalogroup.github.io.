@@ -497,9 +497,29 @@ ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}<button type="button" data-a="disc" data-r="${s.row}">${k>=3?"Cancelar reserva":"Descartar"}</button>`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
   box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):abrirDevuelto(+b.dataset.r));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
-    if(a==="disc"){const k=stageNow(s);
-      if(k>=3&&b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="¿Seguro? Tocá de nuevo para cancelar";setTimeout(()=>{if(b.isConnected){b.dataset.ok="";b.textContent="Cancelar reserva"}},5000);return}
-      solSet(s.row,21,"'"+ymdS(new Date())).then(()=>{if(k>=3){const m=$("smsg");if(m)m.textContent="Reserva de "+s.nombre+" cancelada. Quedó en el archivo y no se enviarán más avisos. Recordá anular el contrato en Zoho y devolver la seña si corresponde."}})}else if(a==="rest")solSet(s.row,21,"");else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
+    if(a==="disc"){const k=stageNow(s);if(k>=3){abrirCancelar(s.row);return}solSet(s.row,21,"'"+ymdS(new Date()))}
+    else if(a==="rest"){const k=stageNow(s);if(k>=3&&s.codres)Promise.resolve(mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"restaurar"})).catch(()=>{}).then(()=>solSet(s.row,21,""));else solSet(s.row,21,"")}
+    else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
+
+/* ---- Cancelar reserva (despues de la seña) ---- */
+function abrirCancelar(row){const s=SO.find(x=>x.row===row);if(!s)return;
+  const old=document.getElementById("envmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="envmod";
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  <h3 style="margin:0 0 8px">Cancelar reserva</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
+  <div id="cn-msg" class="ln" style="margin-top:10px">Se marca como cancelada en Mis reservas y pasa al archivo. No se enviarán más avisos.<br><br><b>Cancelar y avisar:</b> el huésped recibe un mensaje de cancelación (sin montos, remite al contrato).<br><b>Cancelar sin avisar:</b> no se le escribe nada.<br><br>Después, anulá el contrato en Zoho y devolvé lo que corresponda.</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" id="cn-no">Volver</button><button type="button" id="cn-sin">Cancelar sin avisar</button><button type="button" id="cn-ok">Cancelar y avisar</button></div></div>`;
+  document.body.appendChild(d);$("cn-no").onclick=()=>d.remove();
+  const go=async avisar=>{["cn-no","cn-sin","cn-ok"].forEach(i=>$(i).disabled=true);$("cn-msg").textContent="Procesando…";
+    try{const r=await mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"cancelar",avisar:avisar});const p=pj(r.payload)||{};
+      if(!p.ok){$("cn-msg").textContent=p.error||"Error";$("cn-no").disabled=false;return}
+      const lista=(p.previstos||[]).map(x=>"• "+esc(x)).join("<br>");
+      if(p.modo!=="REAL"){$("cn-msg").innerHTML="<b>Lo que se haría:</b><br>"+lista+"<br><br><b>MODO PRUEBA</b>: no se guardó nada.";$("cn-no").disabled=false;$("cn-no").textContent="Cerrar";return}
+      await solSet(s.row,21,"'"+ymdS(new Date()));
+      $("cn-msg").innerHTML="<b>Hecho:</b><br>"+lista+"<br><br>Recordá anular el contrato en Zoho y devolver lo que corresponda.";$("cn-no").disabled=false;$("cn-no").textContent="Cerrar"}
+    catch(err){$("cn-msg").textContent=why(err);$("cn-no").disabled=false;$("cn-sin").disabled=false;$("cn-ok").disabled=false}};
+  $("cn-sin").onclick=()=>go(false);$("cn-ok").onclick=()=>go(true)}
 
 /* ---- Enviar contrato ---- */
 const idiomaCod=t=>{t=(t||"").toLowerCase();return t.startsWith("en")?"en":(t.startsWith("pt")||t.startsWith("po"))?"pt":"es"};
