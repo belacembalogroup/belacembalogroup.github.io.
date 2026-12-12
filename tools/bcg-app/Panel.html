@@ -541,7 +541,7 @@ function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
     const dt=p.datos||{};
     $("fi-msg").innerHTML="Firmado por las dos partes.<br>"+fx+"<br><br><b>Datos del huésped:</b><br>Documento: "+esc(dt.documento||"–")+"<br>Domicilio: "+esc(dt.domicilio||"–")+"<br>País de residencia: "+esc(dt.paisResidencia||dt.nacionalidad||"–");
     if(p.modo!=="REAL"){$("fi-msg").innerHTML+="<br><br><b>Archivos que se guardarían:</b><br>"+esc((p.archivos||[]).join(", "))+"<br><br><b>MODO PRUEBA</b>: no se guardó nada ni se marcó el paso.";return}
-    $("fi-msg").innerHTML+="<br><br>Guardado en Drive: "+esc((p.archivos||[]).join(", "))+(p.cliente?"<br>Cliente "+esc(p.cliente):"");
+    $("fi-msg").innerHTML+="<br><br>Guardado en Drive: "+esc((p.archivos||[]).join(", "))+(p.cliente?"<br>Cliente "+esc(p.cliente):"")+(p.aviso?"<br>Aviso al huésped por "+esc(p.aviso.canal||"–")+(p.aviso.atencion?"<br><b>ATENCIÓN:</b> "+esc(p.aviso.atencion):""):"");
     await solSet(s.row,SCOL[2],"'"+ymdS(new Date()))}).catch(err=>{$("fi-msg").textContent=why(err)})}
 /* ---- Reserva confirmada / Pago completo recibido (misma ventana) ---- */
 function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)return;
