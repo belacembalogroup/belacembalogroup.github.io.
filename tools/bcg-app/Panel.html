@@ -454,23 +454,31 @@ async function loadExtra(fresh){if(EXTRA||!mcp)return;EXTRA=true;try{
 }catch(e){errBanner(e)}finally{EXTRA=false}}
 
 // ---- Solicitudes ----
-const SCOL=[23,13,14,15,16,17,18,19,20];
-const SSTG=["Revisar contrato","Enviar contrato","Contrato firmado (automático)","Seña recibida. Reserva confirmada","Pago completo recibido","Instrucciones de check-in (automático)","Check-in hecho (automático)","Instrucciones de check-out (automático)","Check-out hecho (automático)"];
-const SEST=["Contrato revisado · falta enviarlo","Esperando firma","Esperando seña","Reserva confirmada · falta pago completo","Pagada · check-in se envía solo","Esperando check-in","En estadía","Esperando check-out","Estadía finalizada"];
+const SCOL=[23,13,14,15,16,17,18,19,20,25];
+const SSTG=["Revisar contrato","Enviar contrato","Contrato firmado (automático)","Seña recibida. Reserva confirmada","Pago completo recibido","Instrucciones de check-in (automático)","Check-in hecho (automático)","Instrucciones de check-out (automático)","Check-out hecho (automático)","Depósito devuelto"];
+const SEST=["Contrato revisado · falta enviarlo","Esperando firma","Esperando seña","Reserva confirmada · falta pago completo","Pagada · check-in se envía solo","Esperando check-in","En estadía","Esperando check-out","Check-out hecho · falta devolver el depósito","Cerrada · depósito devuelto"];
 let SO=null,sfilt="act",soBusy=false;
+const montosLn=(s,k)=>{const e=parseFloat(estadiaDe(s.precio));if(!e||k<1||k>8)return"";const t=e+60,se=t/2,dep=t*.2,fin=se+dep;let lim="";if(s.ci){const d=new Date(s.ci);d.setDate(d.getDate()-2);lim=" · hasta "+fd(d)}
+  if(k<3)return"Falta cobrar: seña "+usdF(se)+", después pago final "+usdF(fin)+" (saldo "+usdF(se)+" + depósito "+usdF(dep)+lim+")";
+  if(k===3)return"Falta cobrar: pago final "+usdF(fin)+" (saldo "+usdF(se)+" + depósito "+usdF(dep)+lim+")";
+  if(k===8)return"Falta devolver el depósito: "+usdF(dep);
+  return"Cobrado completo · depósito reembolsable: "+usdF(dep)};
+const pisa=(a,b,c,d)=>a&&b&&c&&d&&+a<+d&&+c<+b;
+function conflictos(s){const out=[];if(ST)ST.forEach(x=>{if(x.sol&&x.name===s.nombre&&+x.ci===+s.ci&&+x.co===+s.co)return;if(/cancel/i.test(x.st||""))return;if(pisa(s.ci,s.co,x.ci,x.co))out.push({r:1,t:(x.src||"Reserva")+" · "+(x.name||"")+" · "+fd(x.ci)+" → "+fd(x.co)})});
+  if(SO)SO.forEach(x=>{if(x.row===s.row||x.dup||x.desc)return;if(pisa(s.ci,s.co,x.ci,x.co))out.push({r:0,t:"Otra solicitud: "+x.nombre+" · "+fd(x.ci)+" → "+fd(x.co)})});return out}
 const waLink=t=>{t=String(t||"");let d=t.replace(/\D/g,"").replace(/^00/,"");return d.length>=8?`<a href="https://wa.me/${d}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline" title="Abrir WhatsApp">${esc(t)} 💬</a>`:esc(t)};
 const mailLink=m=>/^[^\s@]+@[^\s@]+$/.test(m)?`<a href="mailto:${esc(m)}" style="color:inherit;text-decoration:underline" title="Escribir email">${esc(m)} ✉️</a>`:esc(m);
 const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 async function readSol(fresh){if(!mcp)return;if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
-  const v=await get("A1:Y600",SOLSH);
+  const v=await get("A1:Z600",SOLSH);
   SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||""})).filter(s=>s.hilo);{const kk=s=>String(s.mail||"").trim().toLowerCase()+"|"+(s.ci?+s.ci:"")+"|"+(s.co?+s.co:""),ks=new Set(SO.filter(s=>s.prueba&&s.mail).map(kk));SO.forEach(s=>{if(!s.prueba&&s.mail&&ks.has(kk(s)))s.prueba=true})}}
 function mergeSol(){if(!ST)return;ST=ST.filter(s=>!s.sol);if(!SO)return;
   SO.filter(s=>!s.dup&&!s.desc&&s.st[3]&&s.ci&&s.co).forEach(s=>{if(ST.some(x=>x.ci&&x.co&&+x.ci===+s.ci&&+x.co===+s.co))return;
     ST.push({sol:true,cod:"Reserva directa",id:"",name:s.nombre,ci:s.ci,co:s.co,n:s.noches,g:s.hu,net:0,pay:"",bank:s.st[4]?"Sí":"",st:s.st[8]?"Histórica":"Confirmada",src:"Directa",obs:""})})}
 const isArch=s=>{if(s.desc)return true;
-  if(s.st[8]&&s.co){const e=new Date(s.co);e.setDate(e.getDate()+1);return today>=e}return false};
+  if(s.st[9]&&s.co){const e=new Date(s.co);e.setDate(e.getDate()+1);return today>=e}return false};
 const nxt=(i,k)=>i===k+1||(i===1&&k===-1);
 const stageNow=s=>{let k=-1;s.st.forEach((x,i)=>{if(x)k=i});return k};
 function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">'+(mcp?"Cargando…":"Abrí este panel desde claude.ai.")+'</p>';return}
@@ -482,7 +490,8 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
     const est=dead?'<span class="pill p-off">'+(k>=3?"Cancelada":"Descartada")+'</span>':k<0?'<span class="pill p-info">Nueva</span>':'<span class="pill p-ok">'+esc(SEST[k])+'</span>';
     return `<div class="scard"><h3>${esc(s.nombre)} <span class="pill p-dir">${esc(s.canal||"Web")}</span> ${est}${pruebaTag(s)}</h3>
 <div class="ln"><b>${esc(fd(s.ci))}</b> → <b>${esc(fd(s.co))}</b> · ${s.noches} noche${s.noches===1?"":"s"} · ${esc(s.hu)} huésped${s.hu==1?"":"es"}</div>
-<div class="ln muted">${esc(s.precio||"Precio a confirmar")}</div>
+${(!dead&&s.co&&s.co>=today?conflictos(s):[]).map(c=>`<div class="ln" style="color:${c.r?"#b3261e":"#9a6700"};font-weight:700">${c.r?"⚠ Fechas ocupadas":"⚠ Fechas que se pisan"}: ${esc(c.t)}</div>`).join("")}
+<div class="ln muted">${esc(s.precio||"Precio a confirmar")}</div>${!dead&&montosLn(s,k)?`<div class="ln muted">${esc(montosLn(s,k))} <i>· según el precio de la solicitud</i></div>`:""}
 <div class="ln">${waLink(s.tel)}${s.mail?" · "+mailLink(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
 ${dead?"":`<div class="chips">${chips}</div>`}
 <div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}<button type="button" data-a="disc" data-r="${s.row}">${k>=3?"Cancelar reserva":"Descartar"}</button>`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
