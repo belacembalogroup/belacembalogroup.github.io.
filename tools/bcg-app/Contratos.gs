@@ -295,6 +295,26 @@ function emailConfirmada_(j, cod) {
     html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.parrafos, filas: filas, url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) }) };
 }
 
+var EMAIL_FIRMADO = {
+  es: { asunto: 'Recibimos tu contrato firmado - Casa Bela Cembalo', titulo: 'Hola NOMBRE, recibimos tu contrato firmado',
+    parrafos: ['Tu reserva queda confirmada una vez que recibamos la seña (MONTO). Los datos de pago están en tu contrato.', 'Cualquier duda, respondé este email.'], sena: 'Seña a pagar' },
+  en: { asunto: 'We received your signed contract - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we received your signed contract',
+    parrafos: ['Your booking is confirmed once we receive the booking deposit (MONTO). The payment details are in your contract.', 'If you have any questions, just reply to this email.'], sena: 'Deposit due' },
+  pt: { asunto: 'Recebemos seu contrato assinado - Casa Bela Cembalo', titulo: 'Olá NOMBRE, recebemos seu contrato assinado',
+    parrafos: ['Sua reserva fica confirmada assim que recebermos o sinal (MONTO). Os dados de pagamento estão no seu contrato.', 'Qualquer dúvida, responda este email.'], sena: 'Sinal a pagar' }
+};
+
+/** Email "recibimos tu contrato firmado" (falta la sena). j = archivo de la reserva. Devuelve { asunto, html, texto }. */
+function emailFirmado_(j, cod) {
+  var idioma = EMAIL_FIRMADO[j.idioma] ? j.idioma : 'es', c = EMAIL_FIRMADO[idioma], monto = usdEmail_(montos_(Number(j.estadia)).sena, idioma);
+  var nombre = String(j.nombre || '').split(' ')[0], titulo = c.titulo.replace('NOMBRE', nombre);
+  var parrafos = c.parrafos.map(function (t) { return t.replace('MONTO', monto); });
+  var filas = filasEmail_(idioma, cod, j.llegada, j.salida, j.noches);
+  filas.push([c.sena, monto]);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + parrafos.join('\n\n') + '\n\nhttps://belacembalogroup.com/app/mis-reservas/#' + cod,
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: parrafos, filas: filas, url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) }) };
+}
+
 var EMAIL_GRACIAS = {
   es: { asunto: 'Gracias por tu estadía - Casa Bela Cembalo', titulo: 'Gracias por tu estadía, NOMBRE',
     parrafos: ['Fue un placer recibirte en Casa Bela Cembalo. Esperamos que hayas disfrutado de Atlántida y que la casa te haya hecho sentir como en la tuya.',
@@ -700,6 +720,14 @@ function contratoFirmado(a) {
     j.etapas = j.etapas || {}; j.etapas.contrato = { estado: 'hecho', fecha: hoy };
     j.huesped = datos; f.setContent(JSON.stringify(j, null, 2));
     cli = guardarCliente_({ nombre: j.nombre, email: j.email, telefono: j.telefono, paisResidencia: datos.paisResidencia, nacionalidad: datos.nacionalidad, domicilio: datos.domicilio }, cod);
+    // Aviso al huesped: recibimos el contrato firmado; la reserva queda confirmada al recibir la sena. Una sola vez por reserva, por un solo canal.
+    if (!j.aviso_firmado) {
+      try {
+        var av = enviarAviso_('firmado', j, cod, { email: function () { var em = emailFirmado_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
+        out.aviso = { canal: av.canal, atencion: av.atencion || '', ok: av.ok };
+        if (av.ok) { j.aviso_firmado = hoy; f.setContent(JSON.stringify(j, null, 2)); }
+      } catch (e) { out.aviso = { canal: '', atencion: 'No se pudo avisar al huésped: ' + e.message, ok: false }; }
+    }
   }
   out.guardado = true; out.cliente = cli;
   return out;

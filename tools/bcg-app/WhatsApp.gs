@@ -184,7 +184,7 @@ function probarRealIdiomas() {
 // En cualquier otro caso (solicitud por email/Airbnb, o WhatsApp apagado) va solo por email, como siempre.
 
 var WA_PLANTILLA_AVISO = { confirmada: 'reserva_confirmada_v2', pago: 'pago_completo', checkin: 'instrucciones_checkin', checkout: 'instrucciones_checkout',
-  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2', firma: 'recordatorio_firma', contrato: 'contrato_enviado' };
+  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2', firma: 'recordatorio_firma', contrato: 'contrato_enviado', firmado: 'contrato_firmado' };
 var WA_AVISO_PAGO = {
   es: { p2: '24 horas antes de tu llegada te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.', p2hoy: 'Como llegás hoy, en la próxima hora te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.' },
   en: { p2: 'We will send you the check-in instructions 24 hours before you arrive. If you have any questions, just reply to this message.', p2hoy: 'Since you arrive today, we will send you the check-in instructions within the next hour. If you have any questions, just reply to this message.' },
@@ -209,6 +209,8 @@ function waDatosAviso_(tipo, j, cod, opt) {
     var m = montos_(Number(j.estadia)), p = String(j.llegada).split('-'), lim = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 2));
     var limIso = lim.getUTCFullYear() + '-' + ('0' + (lim.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + lim.getUTCDate()).slice(-2);
     v.push(usdEmail_(m.sena, idioma), usdEmail_(m.pagoFinal, idioma), fechaEmail_(limIso, idioma));
+  } else if (tipo === 'firmado') {
+    v.push(usdEmail_(montos_(Number(j.estadia)).sena, idioma));
   } else if (tipo === 'pago') {
     var total = Number(j.estadia) + 60, hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
     v.push(usdEmail_(total, idioma), usdEmail_(total * 0.2, idioma), String(j.llegada) <= hoy ? WA_AVISO_PAGO[idioma].p2hoy : WA_AVISO_PAGO[idioma].p2);
