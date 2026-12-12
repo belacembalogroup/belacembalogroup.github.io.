@@ -462,7 +462,7 @@ const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pru
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 async function readSol(fresh){if(!mcp)return;if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
   const v=await get("A1:Y600",SOLSH);
-  SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||""})).filter(s=>s.hilo)}
+  SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||""})).filter(s=>s.hilo);{const kk=s=>String(s.mail||"").trim().toLowerCase()+"|"+(s.ci?+s.ci:"")+"|"+(s.co?+s.co:""),ks=new Set(SO.filter(s=>s.prueba&&s.mail).map(kk));SO.forEach(s=>{if(!s.prueba&&s.mail&&ks.has(kk(s)))s.prueba=true})}}
 function mergeSol(){if(!ST)return;ST=ST.filter(s=>!s.sol);if(!SO)return;
   SO.filter(s=>!s.dup&&!s.desc&&s.st[3]&&s.ci&&s.co).forEach(s=>{if(ST.some(x=>x.ci&&x.co&&+x.ci===+s.ci&&+x.co===+s.co))return;
     ST.push({sol:true,cod:"Reserva directa",id:"",name:s.nombre,ci:s.ci,co:s.co,n:s.noches,g:s.hu,net:0,pay:"",bank:s.st[4]?"Sí":"",st:s.st[8]?"Histórica":"Confirmada",src:"Directa",obs:""})})}
