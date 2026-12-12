@@ -173,7 +173,7 @@ var EMAIL_L = {
   en: { reserva: 'Booking', llegada: 'Check-in', salida: 'Check-out', noches: 'Nights', desde: 'from 4:00 PM', hasta: 'until 10:00 AM',
     dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     boton: 'Check my booking status', pdf: 'Open the instructions (PDF)', hola: 'Hi ' },
-  pt: { reserva: 'Reserva', llegada: 'Chegada', salida: 'Saída', noches: 'Noites', desde: 'a partir das 16:00', hasta: 'até as 10:00',
+  pt: { reserva: 'Reserva', llegada: 'Check-in', salida: 'Check-out', noches: 'Noites', desde: 'a partir das 16:00', hasta: 'até as 10:00',
     dias: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
     boton: 'Ver o estado da minha reserva', pdf: 'Abrir as instruções (PDF)', hola: 'Olá ' }
 };
@@ -214,8 +214,8 @@ function emailHtml_(o) {
     '<tr><td style="padding:8px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #B9AD9B;border-radius:8px"><tr><td style="padding:12px 16px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
     (o.pdfUrl ? '<tr><td align="center" style="padding:20px 32px 0"><a href="' + htmlEsc_(o.pdfUrl) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.pdf) + '</a></td></tr>' : '') +
-    '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(t.boton) + '</a></td></tr>' +
-    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com · WhatsApp +1 667 204 1266</td></tr>' +
+    '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(o.boton || t.boton) + '</a></td></tr>' +
+    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>casabelacembalo@gmail.com<br>WhatsApp +1 667 204 1266</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
@@ -235,7 +235,7 @@ var EMAIL_CONTRATO_FIRMA = {
 function htmlContrato_(s, cod, firmaEmbebida) {
   var idioma = EMAIL_CONTRATO[s.idioma] ? s.idioma : 'es', c = (firmaEmbebida ? EMAIL_CONTRATO_FIRMA : EMAIL_CONTRATO)[idioma];
   var nombre = String(s.nombre || '').split(' ')[0];
-  return emailHtml_({ idioma: idioma, titulo: c.titulo.replace('NOMBRE', nombre), parrafos: c.parrafos,
+  return emailHtml_({ idioma: idioma, titulo: c.titulo.replace('NOMBRE', nombre), parrafos: c.parrafos, boton: firmaEmbebida ? { es: 'Firmar contrato', en: 'Sign contract', pt: 'Assinar contrato' }[idioma] : '',
     filas: filasEmail_(idioma, cod, s.ci, s.co, s.noches), url: 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod) });
 }
 
@@ -261,12 +261,12 @@ function htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) {
 var EMAIL_CONFIRMADA = {
   es: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Hola NOMBRE, ¡tu reserva está confirmada!',
     parrafos: ['Recibimos tu seña (MONTO) y el contrato firmado. Tu casa en Atlántida ya está reservada para esas fechas.',
-      'Falta el pago final (saldo más depósito de garantía reembolsable), que se hace hasta 48 horas antes de tu llegada. Los datos de pago están en tu contrato. 24 horas antes de tu llegada te enviamos las instrucciones de check-in.'],
+      'Falta el pago final (saldo más depósito de garantía reembolsable), que debe hacerse hasta 48 horas antes de tu llegada. Los datos de pago están en tu contrato. 24 horas antes de tu llegada te enviamos las instrucciones de check-in.'],
     sena: 'Seña recibida', final: 'Pago final (saldo + depósito)', hasta: 'hasta el' },
   en: { asunto: 'Booking confirmed - Casa Bela Cembalo', titulo: 'Hi NOMBRE, your booking is confirmed!',
     parrafos: ['We received your booking deposit (MONTO) and the signed contract. Your house in Atlántida is now reserved for those dates.',
       'The final payment (balance plus refundable security deposit) is due up to 48 hours before your arrival. The payment details are in your contract. We will send you the check-in instructions 24 hours before you arrive.'],
-    sena: 'Deposit received', final: 'Final payment (balance + deposit)', hasta: 'by' },
+    sena: 'Booking deposit received', final: 'Final payment (balance + security deposit)', hasta: 'by' },
   pt: { asunto: 'Reserva confirmada - Casa Bela Cembalo', titulo: 'Olá NOMBRE, sua reserva está confirmada!',
     parrafos: ['Recebemos seu sinal (MONTO) e o contrato assinado. Sua casa em Atlántida já está reservada para essas datas.',
       'Falta o pagamento final (saldo mais depósito de garantia reembolsável), que deve ser feito até 48 horas antes da sua chegada. Os dados de pagamento estão no seu contrato. 24 horas antes da chegada enviamos as instruções de check-in.'],
@@ -299,7 +299,7 @@ var EMAIL_FIRMADO = {
   es: { asunto: 'Recibimos tu contrato firmado - Casa Bela Cembalo', titulo: 'Hola NOMBRE, recibimos tu contrato firmado',
     parrafos: ['Tu reserva queda confirmada una vez que recibamos la seña (MONTO). Los datos de pago están en tu contrato.', 'Cualquier duda, respondé este email.'], sena: 'Seña a pagar' },
   en: { asunto: 'We received your signed contract - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we received your signed contract',
-    parrafos: ['Your booking is confirmed once we receive the booking deposit (MONTO). The payment details are in your contract.', 'If you have any questions, just reply to this email.'], sena: 'Deposit due' },
+    parrafos: ['Your booking is confirmed once we receive the booking deposit (MONTO). The payment details are in your contract.', 'If you have any questions, just reply to this email.'], sena: 'Booking deposit due' },
   pt: { asunto: 'Recebemos seu contrato assinado - Casa Bela Cembalo', titulo: 'Olá NOMBRE, recebemos seu contrato assinado',
     parrafos: ['Sua reserva fica confirmada assim que recebermos o sinal (MONTO). Os dados de pagamento estão no seu contrato.', 'Qualquer dúvida, responda este email.'], sena: 'Sinal a pagar' }
 };
