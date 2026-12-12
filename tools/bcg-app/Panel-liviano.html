@@ -423,6 +423,7 @@ async function loadAll(fresh,auto){
     if(!(auto&&!GFAIL&&Object.keys(GRS).length)){try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));GRS={};yy.forEach((y,i)=>GRS[y]=rs[i]);gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
     try{PEND=await get("Pendientes!A2:C100")}catch(_){PEND=null}
+    try{RAB=await get("'Reseñas Airbnb'!A2:D200")}catch(_){RAB=null}
     try{RUT=await get("'Rutina mensual'!A2:D100");await rutAuto()}catch(_){RUT=null}
     try{VISTOS=await get("'Avisos vistos'!A2:C500")}catch(_){VISTOS=null}
     try{AVP=await get("'Avisos propios'!A2:C200")}catch(_){AVP=null}
@@ -770,7 +771,7 @@ async function autoTareas(){
     if(ok){await put("Pendientes!B"+(i+2)+":C"+(i+2),["Sí","'"+hs]);PEND[i]=[r[0],"Sí",hs];PSES.add(i+2);hizo=true}}
   if(hizo){try{await mcp.invalidate("Google Sheets")}catch(_){}}}
 // ---- Reseñas: recordatorio y respuesta sugerida (se copian y se pegan donde corresponda; no se envía nada) ----
-let RVW=null;
+let RVW=null,RAB=null;
 const resLink=c=>"https:\/\/belacembalogroup.com/app/mis-reservas/#"+encodeURIComponent(c);
 const resTxt=(l,n,c)=>({es:`Hola ${n}, ¡gracias por tu estadía en Casa Bela Cembalo! Si tenés un minuto, tu reseña nos ayuda muchísimo: ${resLink(c)}`,en:`Hi ${n}, thank you for staying at Casa Bela Cembalo! If you have a minute, your review helps us a lot: ${resLink(c)}`,pt:`Olá ${n}, obrigado pela sua estadia na Casa Bela Cembalo! Se tiver um minuto, sua avaliação nos ajuda muito: ${resLink(c)}`})[l];
 const resRsp=(l,n)=>({es:`Hola ${n}, ¡muchas gracias por tu reseña y por elegir Casa Bela Cembalo! Nos alegra que hayas disfrutado de tu estadía. Las puertas quedan abiertas para tu próxima visita.`,en:`Hi ${n}, thank you so much for your review and for choosing Casa Bela Cembalo! We're glad you enjoyed your stay. The doors are always open for your next visit.`,pt:`Olá ${n}, muito obrigado pela sua avaliação e por escolher a Casa Bela Cembalo! Ficamos felizes que tenha aproveitado a estadia. As portas estão sempre abertas para a sua próxima visita.`})[l];
@@ -841,6 +842,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   if(ph)at.push(atnItem("tel|"+PPEND.map(s=>s.cod).join(","),`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`));
   try{if(RVW){
     RVW.slice(1).filter(r=>r[1]&&/^pend/i.test(r[9]||"Pendiente")).forEach(r=>at.push(atnItem("resena-new|"+r[1]+"|"+(r[0]||""),`<div class="alert a-warn"><b>Reseña nueva</b> · ${esc(r[2]||"Huésped")} · ${esc(String(+r[4]||0))}★ · pendiente de publicar · <a href="#" class="h-gorev">Ir a Reseñas</a></div>`)))}}catch(_){}
+  try{if(RAB)RAB.filter(r=>r[0]&&r[1]).forEach(r=>{const u=String(r[2]||""),ok=/^https:\/\/[a-z0-9.-]*airbnb\.com\//i.test(u);at.push(atnItem("resena-airbnb|"+r[0],`<div class="alert a-warn"><b>Reseña de Airbnb</b> · escribir la reseña del grupo de <b>${esc(r[1])}</b>${ok?` · <a href="${esc(u)}" target="_blank" rel="noopener">Escribir reseña en Airbnb</a>`:""}</div>`))})}catch(_){}
   if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
     if(mal.length){const u=mal[mal.length-1];at.push(atnItem("acc|"+String(u[0]),`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`))}}
   try{live.filter(s=>s.ci>=new Date(today.getFullYear(),today.getMonth(),today.getDate())&&s.id).forEach(s=>{const r=recInfo(s.id);if(r.rec)at.push(atnItem("recurrente|"+s.cod,`<div class="alert a-info"><b>Huésped recurrente</b> · ${esc(s.name)} · ${r.n}.ª estadía · llega el ${esc(fd(s.ci))}${recDesc(s.n)?" · descuento sugerido "+recDesc(s.n)+"% por "+s.n+" noches si reserva directo":""} · <a href="#" class="h-gocli2" data-cid="${esc(s.id)}">Ver ficha</a></div>`))})}catch(e){errBanner(e)}
