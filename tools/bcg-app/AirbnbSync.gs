@@ -357,6 +357,7 @@ function abAplicar_(ss, acciones) {
 function airbnbSincronizar(dias) {
   var prueba = prop_('AIRBNB_REAL') !== '1';   // interruptor propio: no depende de MODO_PRUEBA (contratos y mails)
   var ss = SpreadsheetApp.openById(CLIENTES_SHEET), est = abLeerEstadias_(ss.getSheetByName('Estadias'));
+  try { abResenasPendientes_(ss); } catch (e) { Logger.log('abResenasPendientes_: ' + e.message); }   // recordatorios de Airbnb para dejar la resena del huesped
   var acciones = abPlanificar_(est, abLeerMails_(dias || AB_DIAS));
   var nuevas = abRegistrar_(ss, acciones, prueba ? 'PRUEBA' : 'REAL');
   if (!prueba) {
@@ -370,6 +371,30 @@ function airbnbSincronizar(dias) {
   var resumen = nuevas.length + ' novedades (' + (prueba ? 'PRUEBA: no se tocó Estadias' : 'REAL') + ')';
   Logger.log(resumen);
   return resumen;
+}
+
+/* ---------- Recordatorios de Airbnb para dejar la resena del huesped ---------- */
+// Pestaña "Reseñas Airbnb" (Id de resena, Huesped, Enlace, Fecha del mail). El panel la muestra en "Necesita tu atencion"
+// hasta que se marque como hecho u omitido. Un mismo Id nunca se repite aunque Airbnb mande varios recordatorios.
+var AB_RESENAS = 'Reseñas Airbnb';
+function abResenasPendientes_(ss) {
+  var sh = ss.getSheetByName(AB_RESENAS);
+  if (!sh) { sh = ss.insertSheet(AB_RESENAS); sh.getRange(1, 1, 1, 4).setValues([['Id de reseña', 'Huésped', 'Enlace', 'Fecha del mail']]); sh.setFrozenRows(1); }
+  var n = sh.getLastRow(), ya = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).getDisplayValues().forEach(function (r) { ya[String(r[0]).trim()] = 1; });
+  var filas = [];
+  GmailApp.search('from:automated@airbnb.com newer_than:16d subject:"Escribe una reseña sobre"', 0, 50).forEach(function (th) {
+    th.getMessages().forEach(function (msg) {
+      var m = /^Escribe una rese[nñ]a sobre (?:el grupo de )?(.+?)\s*$/i.exec(msg.getSubject());
+      if (!m) return;
+      var u = /https?:\/\/[^\s\]]*\/hosting\/reviews\/(\d+)\/edit[^\s\]]*/i.exec(msg.getPlainBody());
+      if (!u || ya[u[1]]) return;
+      ya[u[1]] = 1;
+      filas.push([u[1], m[1], u[0], Utilities.formatDate(msg.getDate(), 'America/Montevideo', 'yyyy-MM-dd HH:mm')]);
+    });
+  });
+  if (filas.length) sh.getRange(n + 1, 1, filas.length, 4).setNumberFormat('@').setValues(filas);
+  return filas.length;
 }
 
 /** Firma barata de los mails de Airbnb y PNC del ultimo dia (ids + fecha del ultimo mensaje). Si no cambia, no hay nada nuevo que procesar. */
