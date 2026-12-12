@@ -455,8 +455,8 @@ async function loadExtra(fresh){if(EXTRA||!mcp)return;EXTRA=true;try{
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20];
-const SSTG=["Revisar contrato","Enviar contrato","Contrato firmado (automático)","Seña recibida. Reserva confirmada","Pago completo recibido","Enviar instrucciones de check-in","Check-in hecho","Enviar instrucciones de check-out","Check-out hecho"];
-const SEST=["Contrato revisado · falta enviarlo","Esperando firma","Esperando seña","Reserva confirmada · falta pago completo","Pagada · falta enviar check-in","Esperando check-in","En estadía","Esperando check-out","Estadía finalizada"];
+const SSTG=["Revisar contrato","Enviar contrato","Contrato firmado (automático)","Seña recibida. Reserva confirmada","Pago completo recibido","Instrucciones de check-in (automático)","Check-in hecho (automático)","Instrucciones de check-out (automático)","Check-out hecho (automático)"];
+const SEST=["Contrato revisado · falta enviarlo","Esperando firma","Esperando seña","Reserva confirmada · falta pago completo","Pagada · check-in se envía solo","Esperando check-in","En estadía","Esperando check-out","Estadía finalizada"];
 let SO=null,sfilt="act",soBusy=false;
 const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
@@ -563,8 +563,8 @@ function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)re
     await solSet(s.row,SCOL[col],"'"+ymdS(new Date()))}).catch(err=>{$("rc-msg").textContent=why(err)})}
 const abrirConfirmada=row=>abrirPaso(row,"reservaConfirmada","Seña recibida. Reserva confirmada",3);
 const abrirPago=row=>abrirPaso(row,"pagoCompleto","Pago completo recibido",4);
-const abrirCheckin=row=>abrirPaso(row,"instruccionesIngreso","Enviar instrucciones de check-in",5);
-const abrirCheckout=row=>abrirPaso(row,"instruccionesEgreso","Enviar instrucciones de check-out",7);
+const abrirCheckin=row=>abrirPaso(row,"instruccionesIngreso","Instrucciones de check-in",5);
+const abrirCheckout=row=>abrirPaso(row,"instruccionesEgreso","Instrucciones de check-out",7);
 const abrirCheckinOk=row=>abrirPaso(row,"checkinCompleto","Check-in hecho",6)
 const abrirCheckoutOk=row=>abrirPaso(row,"checkoutCompleto","Check-out hecho",8);
 /* ---- Vista previa del contrato ---- */
