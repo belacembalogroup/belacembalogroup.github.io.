@@ -952,8 +952,10 @@ function depositoDevuelto(a) {
   else previstos.push('El aviso de depósito devuelto ya se había enviado antes (no se repite)');
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
   if (prueba) return out;
+  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
+  j.etapas = et;
+  if (!et.deposito || et.deposito.estado !== 'hecho') { et.deposito = { estado: 'hecho', fecha: hoy }; f.setContent(JSON.stringify(j, null, 2)); }   // Mis reservas lo lee de aca
   if (!j.aviso_devuelto) {
-    var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
     var av = enviarAviso_('devuelto', j, cod, { email: function () { var em = emailDevuelto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', htmlBody: em.html }); } });
     anotarAviso_(out, av, 'depósito devuelto');
     if (av.ok) { j.aviso_devuelto = hoy; f.setContent(JSON.stringify(j, null, 2)); }
