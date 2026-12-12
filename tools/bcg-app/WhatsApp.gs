@@ -220,7 +220,8 @@ function waDatosAviso_(tipo, j, cod, opt) {
     boton = String((opt && opt.pdfId) || '');
     if (!boton) throw new Error('no hay link del PDF de instrucciones');
   }
-  return { nombre: WA_PLANTILLA_AVISO[tipo], idioma: WA_IDIOMAS_[idioma], variables: v, boton: boton };
+  var plantilla = (tipo === 'confirmada' && idioma === 'en') ? 'reserva_confirmada_v3' : WA_PLANTILLA_AVISO[tipo];   // ingles corregido (booking deposit / security deposit)
+  return { nombre: plantilla, idioma: WA_IDIOMAS_[idioma], variables: v, boton: boton };
 }
 
 /**
