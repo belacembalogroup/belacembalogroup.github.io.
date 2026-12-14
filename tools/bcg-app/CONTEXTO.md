@@ -187,3 +187,5 @@ Pedime a Claude que retome desde "Estado" y avance con el siguiente pendiente. A
 
 - **Reservas de la web más allá del 31/10/2027** (8/12/2026): decisión del propietario: NO se extienden por ahora (`LAST` = 2027-10-31). Recordatorio: con las tareas de la Rutina mensual que se crean desde el 5 de marzo de 2027 (clave 2027-02) el panel agrega «Chequear y habilitar en la web las reservas después del 31/10/2027» en Hoy → «Necesita tu atención».
 - **Precios de nov y dic 2027** (8/12/2026): quedan provisorios; el mismo 5/3/2027 (clave 2027-02) el panel agrega «Revisar los precios provisorios de nov y dic 2027 (mandar capturas nuevas de Airbnb)» en Hoy → «Necesita tu atención».
+
+- Mail de contacto del huésped (2026-12-14): el pie de todos los emails del panel, el Reply-To (`replyTo: EMAIL_CONTACTO`) y la cláusula de contacto del contrato (ES/EN/PT) usan `info@belacembalogroup.com` (constante `EMAIL_CONTACTO` en Contratos.gs). Los envíos siguen saliendo de `casabelacembalo@gmail.com` (remitente) y esa bandeja es la que lee el panel.
