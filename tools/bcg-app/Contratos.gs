@@ -999,6 +999,7 @@ function reservaCancelada(a) {
     var s0 = et.solicitud || {};
     et.solicitud = { fecha: s0.fecha, estado: s0.antes || 'hecho' };
     if (j.devolucion && j.devolucion.estado === 'pendiente') delete j.devolucion;
+    if (et.devolucion && et.devolucion.estado === 'pendiente') delete et.devolucion;
     f.setContent(JSON.stringify(j, null, 2));
     out.guardado = true; return out;
   }
@@ -1013,7 +1014,11 @@ function reservaCancelada(a) {
   if (s1.estado !== 'cancelado') et.solicitud = { fecha: s1.fecha, estado: 'cancelado', antes: s1.estado || 'hecho', cancelada: hoy };
   calcDev = calcularDevolucion_(j, nosotros);   // ya con la fecha de cancelacion guardada
   out.devolucion = calcDev;
-  if (!(et.devolucion && et.devolucion.estado === 'hecho')) j.devolucion = { estado: 'pendiente', aDevolver: calcDev.aDevolver, retencion: calcDev.retencion, pct: calcDev.pct, plazo: calcDev.plazo, nosotros: nosotros };
+  if (!(et.devolucion && et.devolucion.estado === 'hecho')) {
+    j.devolucion = { estado: 'pendiente', aDevolver: calcDev.aDevolver, retencion: calcDev.retencion, pct: calcDev.pct, plazo: calcDev.plazo, nosotros: nosotros };
+    if (calcDev.aDevolver > 0) et.devolucion = { estado: 'pendiente', monto: calcDev.aDevolver, retencion: calcDev.retencion, pct: calcDev.pct, plazo: calcDev.plazo, pagado: calcDev.pagado };   // Mis reservas lo lee de aca
+    else delete et.devolucion;
+  }
   f.setContent(JSON.stringify(j, null, 2));
   if (avisar && !j.aviso_cancelada) {
     var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
@@ -1078,7 +1083,7 @@ function emailDevolucion_(j, cod) {
     html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: parrafos, filas: filas, sinBoton: true }) };
 }
 
-/** a = { codigo, accion: 'calcular' | 'hecha', nosotros, monto, fecha, nota }. 'calcular' no escribe nada. 'hecha' marca la devolucion (Mis reservas la lee de etapas.devolucion) y avisa al huesped una sola vez. En modo prueba solo informa. La hoja la actualiza el panel. */
+/** a = { codigo, accion: 'calcular' | 'ajustar' | 'hecha', nosotros, monto, fecha, nota }. 'calcular' no escribe nada; 'ajustar' cambia el monto pendiente. 'hecha' marca la devolucion (Mis reservas la lee de etapas.devolucion) y avisa al huesped una sola vez. En modo prueba solo informa. La hoja la actualiza el panel. */
 function devolucionReserva(a) {
   var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
   var r = leerReserva_(cod);
@@ -1087,6 +1092,18 @@ function devolucionReserva(a) {
   if (!et.solicitud || et.solicitud.estado !== 'cancelado') return { ok: false, error: 'La reserva ' + cod + ' no figura como cancelada.' };
   var nosotros = a.nosotros === true || a.nosotros === 'true' || a.nosotros === '1';
   var calc = calcularDevolucion_(j, nosotros);
+  if (a.accion === 'ajustar') {   // el propietario cambia el monto (o marca que cancelamos nosotros): se actualiza lo que ve el huesped
+    if (et.devolucion && et.devolucion.estado === 'hecho') return { ok: false, error: 'La devolución de ' + cod + ' ya figura como hecha.' };
+    var mAj = redondear2_(Number(String(a.monto).replace(',', '.')));
+    if (!(mAj >= 0)) return { ok: false, error: 'El monto a devolver no es válido.' };
+    var outAj = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, devolucion: calc, previstos: ['Actualizar la devolución pendiente a ' + usd_(mAj)], guardado: false };
+    if (prueba) return outAj;
+    j.devolucion = { estado: 'pendiente', aDevolver: mAj, retencion: calc.retencion, pct: calc.pct, plazo: calc.plazo, nosotros: nosotros };
+    if (mAj > 0) et.devolucion = { estado: 'pendiente', monto: mAj, retencion: calc.retencion, pct: calc.pct, plazo: calc.plazo, pagado: calc.pagado };
+    else delete et.devolucion;
+    f.setContent(JSON.stringify(j, null, 2));
+    outAj.guardado = true; return outAj;
+  }
   if (a.accion !== 'hecha') return { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, devolucion: calc, previstos: [] };
   if (et.devolucion && et.devolucion.estado === 'hecho') return { ok: false, error: 'La devolución de ' + cod + ' ya figura como hecha el ' + fecha_(et.devolucion.fecha) + '.' };
   var monto = Number(String(a.monto).replace(',', '.'));
@@ -1103,7 +1120,7 @@ function devolucionReserva(a) {
   var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false, devolucion: calc };
   if (prueba) return out;
   j.devolucion = { estado: 'hecho', fecha: fecha, monto: monto, retencion: calc.retencion, pct: calc.pct, nota: nota };
-  et.devolucion = { estado: 'hecho', fecha: fecha, monto: monto };
+  et.devolucion = { estado: 'hecho', fecha: fecha, monto: monto, retencion: calc.retencion, pct: calc.pct, plazo: calc.plazo, pagado: calc.pagado };
   f.setContent(JSON.stringify(j, null, 2));
   if (!j.aviso_devolucion) {
     var av = enviarAviso_('devolucion', j, cod, { email: function () { var em = emailDevolucion_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
