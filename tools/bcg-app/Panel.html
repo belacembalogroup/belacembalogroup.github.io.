@@ -472,8 +472,8 @@ const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 async function readSol(fresh){if(!mcp)return;if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
-  const v=await get("A1:Z600",SOLSH);
-  SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||""})).filter(s=>s.hilo);{const kk=s=>String(s.mail||"").trim().toLowerCase()+"|"+(s.ci?+s.ci:"")+"|"+(s.co?+s.co:""),ks=new Set(SO.filter(s=>s.prueba&&s.mail).map(kk));SO.forEach(s=>{if(!s.prueba&&s.mail&&ks.has(kk(s)))s.prueba=true})}}
+  const v=await get("A1:AD600",SOLSH);
+  SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||"",dev:r[26]||"",devPlazo:r[27]||"",devFecha:r[28]||"",devNota:r[29]||""})).filter(s=>s.hilo);{const kk=s=>String(s.mail||"").trim().toLowerCase()+"|"+(s.ci?+s.ci:"")+"|"+(s.co?+s.co:""),ks=new Set(SO.filter(s=>s.prueba&&s.mail).map(kk));SO.forEach(s=>{if(!s.prueba&&s.mail&&ks.has(kk(s)))s.prueba=true})}}
 function mergeSol(){if(!ST)return;ST=ST.filter(s=>!s.sol);if(!SO)return;
   SO.filter(s=>!s.dup&&!s.desc&&s.st[3]&&s.ci&&s.co).forEach(s=>{if(ST.some(x=>x.ci&&x.co&&+x.ci===+s.ci&&+x.co===+s.co))return;
     ST.push({sol:true,cod:"Reserva directa",id:"",name:s.nombre,ci:s.ci,co:s.co,n:s.noches,g:s.hu,net:0,pay:"",bank:s.st[4]?"Sí":"",st:s.st[8]?"Histórica":"Confirmada",src:"Directa",obs:""})})}
@@ -493,12 +493,13 @@ function drawSol(){const box=$("slist");if(!SO){box.innerHTML='<p class="muted">
 ${(!dead&&s.co&&s.co>=today?conflictos(s):[]).map(c=>`<div class="ln" style="color:${c.r?"#b3261e":"#9a6700"};font-weight:700">${c.r?"⚠ Fechas ocupadas":"⚠ Fechas que se pisan"}: ${esc(c.t)}</div>`).join("")}
 <div class="ln muted">${esc(s.precio||"Precio a confirmar")}</div>${!dead&&montosLn(s,k)?`<div class="ln muted">${esc(montosLn(s,k))} <i>· según el precio de la solicitud</i></div>`:""}
 <div class="ln">${waLink(s.tel)}${s.mail?" · "+mailLink(s.mail):""}</div>${s.msg&&s.msg!=="-"?`<div class="ln muted">“${esc(s.msg)}”</div>`:""}
-${dead?"":`<div class="chips">${chips}</div>`}
-<div class="sact">${dead?`<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}<button type="button" data-a="disc" data-r="${s.row}">${k>=3?"Cancelar reserva":"Descartar"}</button>`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
+${dead?devLn(s):`<div class="chips">${chips}</div>`}
+<div class="sact">${dead?`${devNum(s.dev)!==null?`<button type="button" data-a="dev" data-r="${s.row}">Devolución</button>`:""}<button type="button" data-a="rest" data-r="${s.row}">Restaurar</button>`:`${k>=0?`<button type="button" data-a="undo" data-r="${s.row}">Deshacer último paso</button>`:""}<button type="button" data-a="disc" data-r="${s.row}">${k>=3?"Cancelar reserva":"Descartar"}</button>`}</div></div>`}).join("")||'<p class="muted">'+(sfilt==="arch"?"No hay solicitudes archivadas.":"No hay solicitudes activas.")+'</p>';
   box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>+b.dataset.i===0?abrirVista(+b.dataset.r):+b.dataset.i===1?abrirEnvio(+b.dataset.r):+b.dataset.i===2?abrirFirmado(+b.dataset.r):+b.dataset.i===3?abrirConfirmada(+b.dataset.r):+b.dataset.i===4?abrirPago(+b.dataset.r):+b.dataset.i===5?abrirCheckin(+b.dataset.r):+b.dataset.i===6?abrirCheckinOk(+b.dataset.r):+b.dataset.i===7?abrirCheckout(+b.dataset.r):+b.dataset.i===8?abrirCheckoutOk(+b.dataset.r):abrirDevuelto(+b.dataset.r));
   box.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const s=SO.find(x=>x.row===+b.dataset.r),a=b.dataset.a;
     if(a==="disc"){const k=stageNow(s);if(k>=3){abrirCancelar(s.row);return}solSet(s.row,21,"'"+ymdS(new Date()))}
-    else if(a==="rest"){const k=stageNow(s);if(k>=3&&s.codres)Promise.resolve(mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"restaurar"})).catch(()=>{}).then(()=>solSet(s.row,21,""));else solSet(s.row,21,"")}
+    else if(a==="rest"){const k=stageNow(s);if(k>=3&&s.codres)Promise.resolve(mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"restaurar"})).catch(()=>{}).then(async()=>{if(devNum(s.dev)!==null&&!s.devFecha)await solSetMany(s.row,26,["",""]);solSet(s.row,21,"")});else solSet(s.row,21,"")}
+    else if(a==="dev"){abrirDevolucion(s.row)}
     else if(a==="undo"){const k=stageNow(s);if(k>=0)solSet(s.row,SCOL[k],"")}})}
 
 /* ---- Cancelar reserva (despues de la seña) ---- */
@@ -508,18 +509,74 @@ function abrirCancelar(row){const s=SO.find(x=>x.row===row);if(!s)return;
   d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
   d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
   <h3 style="margin:0 0 8px">Cancelar reserva</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
-  <div id="cn-msg" class="ln" style="margin-top:10px">Se marca como cancelada en Mis reservas y pasa al archivo. No se enviarán más avisos.<br><br><b>Cancelar y avisar:</b> el huésped recibe un mensaje de cancelación (sin montos, remite al contrato).<br><b>Cancelar sin avisar:</b> no se le escribe nada.<br><br>Después, anulá el contrato en Zoho y devolvé lo que corresponda.</div>
+  <div id="cn-msg" class="ln" style="margin-top:10px">Se marca como cancelada en Mis reservas y pasa al archivo. No se enviarán más avisos.<br><br><b>Cancelar y avisar:</b> el huésped recibe un mensaje de cancelación (sin montos, remite al contrato).<br><b>Cancelar sin avisar:</b> no se le escribe nada.<br><br>Después, anulá el contrato en Zoho. La devolución se calcula según el contrato y queda como pendiente.</div>
+  <label class="ln" style="display:block;margin-top:10px"><input type="checkbox" id="cn-nos"> Cancelamos nosotros (se devuelve el 100 %, sin retención)</label>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" id="cn-no">Volver</button><button type="button" id="cn-sin">Cancelar sin avisar</button><button type="button" id="cn-ok">Cancelar y avisar</button></div></div>`;
   document.body.appendChild(d);$("cn-no").onclick=()=>d.remove();
   const go=async avisar=>{["cn-no","cn-sin","cn-ok"].forEach(i=>$(i).disabled=true);$("cn-msg").textContent="Procesando…";
-    try{const r=await mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"cancelar",avisar:avisar});const p=pj(r.payload)||{};
+    try{const r=await mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"cancelar",avisar:avisar,nosotros:!!($("cn-nos")&&$("cn-nos").checked)});const p=pj(r.payload)||{};
       if(!p.ok){$("cn-msg").textContent=p.error||"Error";$("cn-no").disabled=false;return}
       const lista=(p.previstos||[]).map(x=>"• "+esc(x)).join("<br>");
       if(p.modo!=="REAL"){$("cn-msg").innerHTML="<b>Lo que se haría:</b><br>"+lista+"<br><br><b>MODO PRUEBA</b>: no se guardó nada.";$("cn-no").disabled=false;$("cn-no").textContent="Cerrar";return}
       await solSet(s.row,21,"'"+ymdS(new Date()));
-      $("cn-msg").innerHTML="<b>Hecho:</b><br>"+lista+"<br><br>Recordá anular el contrato en Zoho y devolver lo que corresponda.";$("cn-no").disabled=false;$("cn-no").textContent="Cerrar"}
+      const dv=p.devolucion;if(dv&&dv.aDevolver>0)await solSetMany(s.row,26,["'"+Number(dv.aDevolver).toFixed(2),"'"+dv.plazo]);
+      $("cn-msg").innerHTML="<b>Hecho:</b><br>"+lista+"<br><br>Recordá anular el contrato en Zoho. La devolución queda en «Necesita tu atención» hasta que la marques hecha en Solicitudes → Archivadas.";$("cn-no").disabled=false;$("cn-no").textContent="Cerrar"}
     catch(err){$("cn-msg").textContent=why(err);$("cn-no").disabled=false;$("cn-sin").disabled=false;$("cn-ok").disabled=false}};
   $("cn-sin").onclick=()=>go(false);$("cn-ok").onclick=()=>go(true)}
+
+/* ---- Devolucion de una reserva cancelada (clausula CUARTA del contrato) ---- */
+const colX=i=>i<26?colL(i):colL(Math.floor(i/26)-1)+colL(i%26);
+async function solSetMany(row,col,vals){if(!mcp||soBusy)return;soBusy=true;$("smsg").textContent="Guardando…";
+  try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:colX(col)+row+":"+colX(col+vals.length-1)+row,values:[vals]});await readSol(true);$("smsg").textContent="Guardado."}
+  catch(err){$("smsg").textContent=why(err)}
+  soBusy=false;mergeSol();drawSol();try{drawHoy()}catch(_){}}
+const devNum=v=>{const m=parseFloat(String(v==null?"":v).replace(",","."));return isNaN(m)?null:m};
+const devLn=s=>{const m=devNum(s.dev);if(m===null)return"";
+  if(s.devFecha)return `<div class="ln"><b>Devolución:</b> <span class="pill p-ok">✓ Devuelta el ${esc(fd(pd(s.devFecha)))} · ${usdF(m)}</span>${s.devNota?" · "+esc(s.devNota):""}</div>`;
+  const pz=s.devPlazo?pd(s.devPlazo):null;
+  return `<div class="ln"><b>Devolución:</b> <span class="pill p-warn">⏳ Pendiente · ${usdF(m)}${pz?" · plazo "+esc(fd(pz)):""}</span></div>`};
+function abrirDevolucion(row){const s=SO.find(x=>x.row===row);if(!s)return;
+  const old=document.getElementById("envmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="envmod";
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  const hecha=!!s.devFecha,dis=hecha?" disabled":"";
+  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:480px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  <h3 style="margin:0 0 8px">Devolución · reserva cancelada</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
+  <div id="dv-msg" class="ln" style="margin-top:10px">Calculando…</div>
+  <label class="ln" style="display:block;margin-top:10px"><input type="checkbox" id="dv-n"${dis}> Cancelamos nosotros (se devuelve el 100 %, sin retención)</label>
+  <div class="ln" style="margin-top:10px">Monto a devolver (US$)<br><input id="dv-m" type="text" inputmode="decimal" style="width:140px"${dis}></div>
+  <div class="ln" style="margin-top:8px">Fecha de la devolución<br><input id="dv-f" type="date" style="width:170px"${dis}></div>
+  <div class="ln" style="margin-top:8px">Nota (medio usado, opcional)<br><input id="dv-t" type="text" maxlength="120" style="width:100%"${dis}></div>
+  <div id="dv-res" class="ln" style="margin-top:10px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" id="dv-no">Cerrar</button><button type="button" id="dv-gm"${dis}>Guardar monto</button><button type="button" id="dv-ok"${dis}>Devolución hecha y avisar</button></div></div>`;
+  document.body.appendChild(d);$("dv-no").onclick=()=>d.remove();$("dv-f").value=hecha?ymdS(pd(s.devFecha)):ymdS(new Date());if(hecha)$("dv-t").value=s.devNota||"";
+  let CALC=null,primera=true,pedir=false;
+  const mn=n=>usdF(Number(n)||0);
+  const calcular=async()=>{
+    if(!s.codres){$("dv-msg").textContent="Esta solicitud no tiene código de reserva.";return}
+    try{const r=await mcp.callTool("BCG","devolucionReserva",{codigo:s.codres,accion:"calcular",nosotros:$("dv-n").checked});const p=pj(r.payload)||{};
+      if(!p.ok){$("dv-msg").textContent=p.error||"Error";return}
+      const c=CALC=p.devolucion;
+      $("dv-msg").innerHTML="Pagado "+mn(c.pagado)+" (seña "+mn(c.sena)+(c.pagoFinal?" + pago final "+mn(c.pagoFinal):"")+")<br>Cancelada el "+esc(fd(pd(c.cancelada)))+", "+c.dias+" día"+(c.dias===1?"":"s")+" antes del check-in → "+(c.nosotros?"sin retención (cancelamos nosotros)":"retención "+Math.round(c.pct*100)+" % de la seña = "+mn(c.retencion))+"<br><b>Según el contrato: devolver "+mn(c.aDevolver)+"</b> · plazo "+esc(fd(pd(c.plazo)));
+      const guardado=devNum(s.dev);
+      if(hecha||(primera&&guardado!==null&&!$("dv-n").checked))$("dv-m").value=guardado===null?"":guardado.toFixed(2);else $("dv-m").value=c.aDevolver.toFixed(2);
+      primera=false}
+    catch(err){$("dv-msg").textContent=why(err)}};
+  $("dv-n").onchange=()=>{primera=false;calcular()};calcular();
+  const montoOk=()=>{const m=devNum($("dv-m").value);if(m===null||m<0){$("dv-res").textContent="El monto no es válido.";return null}return m};
+  $("dv-gm").onclick=async()=>{const m=montoOk();if(m===null)return;
+    await solSetMany(s.row,26,["'"+m.toFixed(2),"'"+(CALC?CALC.plazo:(s.devPlazo||""))]);d.remove()};
+  $("dv-ok").onclick=async()=>{const m=montoOk();if(m===null)return;
+    if(!pedir){pedir=true;$("dv-ok").textContent="Confirmar: marcar devuelta y avisar";$("dv-res").textContent="Se marca la devolución de "+mn(m)+" como hecha y se le avisa al huésped (una sola vez).";return}
+    ["dv-no","dv-gm","dv-ok"].forEach(i=>$(i).disabled=true);$("dv-res").textContent="Procesando…";
+    const f=$("dv-f").value||ymdS(new Date()),nota=($("dv-t").value||"").trim();
+    try{const r=await mcp.callTool("BCG","devolucionReserva",{codigo:s.codres,accion:"hecha",nosotros:$("dv-n").checked,monto:m,fecha:f,nota:nota});const p=pj(r.payload)||{};
+      if(!p.ok){$("dv-res").textContent=p.error||"Error";$("dv-no").disabled=false;return}
+      const lista=(p.previstos||[]).map(x=>"• "+esc(x)).join("<br>");
+      if(p.modo!=="REAL"){$("dv-res").innerHTML="<b>Lo que se haría:</b><br>"+lista+"<br><br><b>MODO PRUEBA</b>: no se guardó nada.";$("dv-no").disabled=false;return}
+      await solSetMany(s.row,26,["'"+m.toFixed(2),"'"+(CALC?CALC.plazo:(s.devPlazo||"")),"'"+f,"'"+nota]);
+      $("dv-res").innerHTML="<b>Hecho:</b><br>"+lista;$("dv-no").disabled=false}
+    catch(err){$("dv-res").textContent=why(err);$("dv-no").disabled=false;$("dv-gm").disabled=false;$("dv-ok").disabled=false;pedir=false;$("dv-ok").textContent="Devolución hecha y avisar"}}}
 
 /* ---- Enviar contrato ---- */
 const idiomaCod=t=>{t=(t||"").toLowerCase();return t.startsWith("en")?"en":(t.startsWith("pt")||t.startsWith("po"))?"pt":"es"};
@@ -881,6 +938,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{if(RAB)RAB.filter(r=>/^\d{10,}$/.test(String(r[0]||"").trim())&&r[1]&&/^https:\/\/[a-z0-9.-]*airbnb\.com\/hosting\/reviews\//i.test(String(r[2]||""))).forEach(r=>{const u=String(r[2]||""),ok=true;at.push(atnItem("resena-airbnb|"+r[0],`<div class="alert a-warn"><b>Reseña de Airbnb</b> · escribir la reseña del grupo de <b>${esc(r[1])}</b>${ok?` · <a href="${esc(u)}" target="_blank" rel="noopener">Escribir reseña en Airbnb</a>`:""}</div>`))})}catch(_){}
   if(ACC){const lim3=new Date(today);lim3.setDate(lim3.getDate()-3);const mal=ACC.filter(r=>r[0]&&!/^entr/i.test(r[2]||"")&&new Date(String(r[0]).replace(" ","T"))>=lim3);
     if(mal.length){const u=mal[mal.length-1];at.push(atnItem("acc|"+String(u[0]),`<div class="alert a-bad"><b>Intentos de acceso fallidos</b> · ${mal.length} en los últimos 3 días · último: ${esc(String(u[0]))} (${esc(u[2]||"")})</div>`))}}
+  try{(SO||[]).filter(s=>s.desc&&!s.dup&&!s.devFecha&&devNum(s.dev)!==null).forEach(s=>{const m=devNum(s.dev),pz=s.devPlazo?pd(s.devPlazo):null,late=pz&&pz<new Date(today.getFullYear(),today.getMonth(),today.getDate());at.push(atnItem("devolucion|"+s.hilo,`<div class="alert ${late?"a-bad":"a-warn"}"><b>Devolver ${usdF(m)}</b> a ${esc(s.nombre)} · ${esc(s.codres||"")}${pz?" · plazo "+esc(fd(pz)):""} · reserva cancelada${pruebaTag(s)} · Solicitudes → Archivadas</div>`))})}catch(e){errBanner(e)}
   try{live.filter(s=>s.ci>=new Date(today.getFullYear(),today.getMonth(),today.getDate())&&s.id).forEach(s=>{const r=recInfo(s.id);if(r.rec)at.push(atnItem("recurrente|"+s.cod,`<div class="alert a-info"><b>Huésped recurrente</b> · ${esc(s.name)} · ${r.n}.ª estadía · llega el ${esc(fd(s.ci))}${recDesc(s.n)?" · descuento sugerido "+recDesc(s.n)+"% por "+s.n+" noches si reserva directo":""} · <a href="#" class="h-gocli2" data-cid="${esc(s.id)}">Ver ficha</a></div>`))})}catch(e){errBanner(e)}
   try{const dr=(DOCS||[]).slice(1).filter(x=>x[1]);
     dr.filter(x=>/^revis/i.test(x[3]||"")).forEach(x=>at.push(atnFijo(`<div class="alert a-warn"><b>Documento para revisar</b> · ${esc(x[1])}${x[4]?" · "+esc(x[4]):""} · <a href="#" class="h-godoc">Ir a Carga de documentos</a></div>`)));
