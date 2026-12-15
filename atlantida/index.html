@@ -409,7 +409,7 @@ footer b small{font:300 11px/1 "Manrope",sans-serif;letter-spacing:.5em;margin-r
           <button type="button" id="copy">Copiar mensaje</button>
           <button type="button" id="back">Cambiar datos</button>
         </div>
-        <p class="note">WhatsApp: <b>+1 410 841 4952</b> · Email: <b>info@belacembalogroup.com</b></p>
+        <p class="note">WhatsApp: <b>+1 410 841 4952</b> · Email: <b><a id="nmail" href="mailto:reservas@belacembalogroup.com" style="color:inherit">reservas@belacembalogroup.com</a></b></p>
       </div>
     </aside>
   </div>
@@ -475,6 +475,7 @@ const applyStatic=()=>{document.documentElement.lang=LANG;
   let n;while(n=w.nextNode()){if(!ORIG.has(n))ORIG.set(n,n.nodeValue);const o=ORIG.get(n),k=o.trim();if(!k)continue;n.nodeValue=o.replace(k,T(k))}
   document.querySelectorAll("[placeholder],[aria-label],img[alt]").forEach(el=>{["placeholder","aria-label","alt"].forEach(a=>{if(!el.hasAttribute(a))return;const key="data-o-"+a;if(!el.hasAttribute(key))el.setAttribute(key,el.getAttribute(a));el.setAttribute(a,T(el.getAttribute(key)))})});
   document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===LANG));
+  const nm=document.getElementById("nmail");if(nm){const a=(LANG==="en"?"reservations":"reservas")+"@belacembalogroup.com";nm.textContent=a;nm.href="mailto:"+a}
 };
 const CAL=window.CBC_CAL||{updated:"2026-11-24",busy:[]};
 const UPDATED=CAL.updated;
