@@ -265,6 +265,7 @@ function leerReserva(codigo) {
         codigo: codigo, llegada: d.llegada, salida: d.salida,
         noches: Number(d.noches) || 0, huespedes: Number(d.huespedes) || 0,
         pago_final_hasta: limite, cancelada: cancelada, pasos: pasos,
+        idioma: ({ es: 1, en: 1, pt: 1 }[String(d.idioma || '').toLowerCase()] ? String(d.idioma).toLowerCase() : ''),   // idioma de la reserva: Mis reservas se abre en este
         checkout: !!(d.etapas && d.etapas.salida && String(d.etapas.salida.estado).toLowerCase() === 'hecho')   // Check out completo marcado
       };
     } catch (err) { return null; }
