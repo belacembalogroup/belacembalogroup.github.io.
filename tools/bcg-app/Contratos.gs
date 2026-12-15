@@ -977,8 +977,9 @@ var EMAIL_CANCELADA = {
 function emailCancelada_(j, cod) {
   var idioma = EMAIL_CANCELADA[j.idioma] ? j.idioma : 'es', c = EMAIL_CANCELADA[idioma];
   var titulo = c.titulo.replace('NOMBRE', String(j.nombre || '').split(' ')[0]);
-  return { asunto: c.asunto, texto: titulo + '\n\n' + c.p.join('\n\n'),
-    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.p, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), sinBoton: true }) };
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + c.p.join('\n\n') + '\n\n' + url,
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.p, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: url }) };
 }
 
 /** a = { codigo, accion: 'cancelar' | 'restaurar', avisar }. Marca la reserva como cancelada (Mis reservas la muestra asi) y, si avisar, le escribe al huesped una sola vez. En modo prueba solo informa. La fecha en la hoja la anota el panel. */
@@ -1079,8 +1080,9 @@ function emailDevolucion_(j, cod) {
   parrafos.push(c.p2);
   var filas = filasEmail_(idioma, cod, j.llegada, j.salida, j.noches);
   filas.push([c.fila, usdEmail_(Number(d.monto) || 0, idioma)]);
-  return { asunto: c.asunto, texto: titulo + '\n\n' + parrafos.join('\n\n'),
-    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: parrafos, filas: filas, sinBoton: true }) };
+  var url = 'https://belacembalogroup.com/app/mis-reservas/#' + encodeURIComponent(cod);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + parrafos.join('\n\n') + '\n\n' + url,
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: parrafos, filas: filas, url: url }) };
 }
 
 /** a = { codigo, accion: 'calcular' | 'ajustar' | 'hecha', nosotros, monto, fecha, nota }. 'calcular' no escribe nada; 'ajustar' cambia el monto pendiente. 'hecha' marca la devolucion (Mis reservas la lee de etapas.devolucion) y avisa al huesped una sola vez. En modo prueba solo informa. La hoja la actualiza el panel. */
