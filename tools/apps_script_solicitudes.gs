@@ -265,12 +265,30 @@ function leerReserva(codigo) {
         codigo: codigo, llegada: d.llegada, salida: d.salida,
         noches: Number(d.noches) || 0, huespedes: Number(d.huespedes) || 0,
         pago_final_hasta: limite, cancelada: cancelada, pasos: pasos,
+        devolucion: devolucionPublica_(d, cancelada, fecha),   // estado de la devolucion (solo reservas canceladas)
         idioma: ({ es: 1, en: 1, pt: 1 }[String(d.idioma || '').toLowerCase()] ? String(d.idioma).toLowerCase() : ''),   // idioma de la reserva: Mis reservas se abre en este
         checkout: !!(d.etapas && d.etapas.salida && String(d.etapas.salida.estado).toLowerCase() === 'hecho')   // Check out completo marcado
       };
     } catch (err) { return null; }
   }
   return null;
+}
+
+// Estado de la devolucion para Mis reservas: etapas.devolucion = {estado pendiente|hecho, monto, retencion, pct, plazo, fecha}.
+// Solo se devuelve si la reserva esta cancelada y hay algo para devolver; si no, null y no se muestra nada.
+function devolucionPublica_(d, cancelada, fecha) {
+  try {
+    const v = d && d.etapas && d.etapas.devolucion;
+    if (!cancelada || !v) return null;
+    const estado = String(v.estado || '').toLowerCase();
+    const monto = Number(v.monto);
+    if ((estado !== 'pendiente' && estado !== 'hecho') || !(monto > 0)) return null;
+    return {
+      estado: estado, monto: monto, retencion: Number(v.retencion) > 0 ? Number(v.retencion) : 0,
+      pct: Number(v.pct) > 0 ? Number(v.pct) : 0,
+      plazo: fecha.test(v.plazo) ? v.plazo : '', fecha: estado === 'hecho' && fecha.test(v.fecha) ? v.fecha : ''
+    };
+  } catch (e) { return null; }
 }
 
 function verReserva(p) {
