@@ -998,20 +998,117 @@ function reservaCancelada(a) {
     if (prueba) return out;
     var s0 = et.solicitud || {};
     et.solicitud = { fecha: s0.fecha, estado: s0.antes || 'hecho' };
+    if (j.devolucion && j.devolucion.estado === 'pendiente') delete j.devolucion;
     f.setContent(JSON.stringify(j, null, 2));
     out.guardado = true; return out;
   }
+  var nosotros = a.nosotros === true || a.nosotros === 'true' || a.nosotros === '1';
   previstos.push('Marcar ' + cod + ' como cancelada en Mis reservas');
+  var calcDev = calcularDevolucion_(j, nosotros);
+  if (calcDev.aDevolver > 0) previstos.push('Devolución a hacer: ' + usd_(calcDev.aDevolver) + ' (pagado ' + usd_(calcDev.pagado) + (calcDev.retencion > 0 ? ', retención ' + Math.round(calcDev.pct * 100) + ' % de la seña = ' + usd_(calcDev.retencion) : ', sin retención') + '), plazo ' + fecha_(calcDev.plazo));
   previstos.push(avisar ? (j.aviso_cancelada ? 'El aviso de cancelación ya se había enviado antes (no se repite)' : textoAviso_('cancelación', j, cod)) : 'No se avisa al huésped (lo decidiste vos)');
-  out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
+  out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false, devolucion: calcDev };
   if (prueba) return out;
   var s1 = et.solicitud || {};
   if (s1.estado !== 'cancelado') et.solicitud = { fecha: s1.fecha, estado: 'cancelado', antes: s1.estado || 'hecho', cancelada: hoy };
+  calcDev = calcularDevolucion_(j, nosotros);   // ya con la fecha de cancelacion guardada
+  out.devolucion = calcDev;
+  if (!(et.devolucion && et.devolucion.estado === 'hecho')) j.devolucion = { estado: 'pendiente', aDevolver: calcDev.aDevolver, retencion: calcDev.retencion, pct: calcDev.pct, plazo: calcDev.plazo, nosotros: nosotros };
   f.setContent(JSON.stringify(j, null, 2));
   if (avisar && !j.aviso_cancelada) {
     var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
     anotarAviso_(out, av, 'cancelación');
     if (av.ok) { j.aviso_cancelada = hoy; f.setContent(JSON.stringify(j, null, 2)); }
+  }
+  out.guardado = true;
+  return out;
+}
+
+/* ---------- Devoluciones de reservas canceladas (clausula CUARTA del contrato) ---------- */
+// Se retiene de la sena segun los dias entre la cancelacion y el check-in: 14 o mas 0 %, 13 a 7 20 %, 6 a 3 30 %, 2 o menos 50 %.
+// Lo demas que se haya pagado (pago final) se devuelve entero, dentro de 7 dias. Si cancelamos nosotros: 100 %.
+function pctRetencion_(dias) { return dias >= 14 ? 0 : dias >= 7 ? 0.2 : dias >= 3 ? 0.3 : 0.5; }
+function diasEntre_(a, b) {
+  var x = String(a).split('-'), y = String(b).split('-');
+  return Math.round((Date.UTC(+y[0], +y[1] - 1, +y[2]) - Date.UTC(+x[0], +x[1] - 1, +x[2])) / 86400000);
+}
+function sumarDias_(iso, n) {
+  var p = String(iso).split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+  return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+}
+function redondear2_(n) { return Math.round(n * 100) / 100; }
+function hoyMontevideo_() { return Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd'); }
+
+/** j = archivo de la reserva. nosotros = true si cancelamos nosotros (100 %). Devuelve el calculo; no escribe nada. */
+function calcularDevolucion_(j, nosotros) {
+  var et = j.etapas || {}, m = montos_(Number(j.estadia));
+  var sena = (et.sena && et.sena.estado === 'hecho') ? m.sena : 0;
+  var final = (et.pago_final && et.pago_final.estado === 'hecho') ? m.pagoFinal : 0;
+  var canc = (et.solicitud && et.solicitud.cancelada) || hoyMontevideo_();
+  var dias = diasEntre_(canc, j.llegada);
+  var pct = nosotros ? 0 : pctRetencion_(dias);
+  var ret = redondear2_(sena * pct);
+  return { pagado: redondear2_(sena + final), sena: redondear2_(sena), pagoFinal: redondear2_(final), cancelada: canc, dias: dias,
+    pct: pct, retencion: ret, aDevolver: redondear2_(sena + final - ret), plazo: sumarDias_(canc, 7), nosotros: !!nosotros };
+}
+
+var EMAIL_DEVOLUCION = {
+  es: { asunto: 'Devolución realizada - Casa Bela Cembalo', titulo: 'Hola NOMBRE, realizamos tu devolución',
+    p1: 'Ya realizamos la devolución de MONTO de tu reserva cancelada.',
+    ret: 'Según la cláusula de cancelación de tu contrato, se retuvo RET (PCT % de la seña).',
+    p2: 'Según el medio de pago, puede demorar unos días en verse reflejada. Si tenés alguna duda, respondé este mail.', fila: 'Devolución' },
+  en: { asunto: 'Refund sent - Casa Bela Cembalo', titulo: 'Hi NOMBRE, we sent your refund',
+    p1: 'We have refunded MONTO for your cancelled booking.',
+    ret: 'As set out in the cancellation clause of your contract, RET (PCT % of the booking deposit) was retained.',
+    p2: 'Depending on your payment method, it may take a few days to show up. If you have any questions, just reply to this email.', fila: 'Refund' },
+  pt: { asunto: 'Devolução realizada - Casa Bela Cembalo', titulo: 'Olá NOMBRE, realizamos sua devolução',
+    p1: 'Já realizamos a devolução de MONTO da sua reserva cancelada.',
+    ret: 'Conforme a cláusula de cancelamento do seu contrato, foi retido RET (PCT % do sinal).',
+    p2: 'Dependendo do meio de pagamento, pode levar alguns dias para aparecer. Se tiver dúvidas, responda este email.', fila: 'Devolução' }
+};
+function emailDevolucion_(j, cod) {
+  var idioma = EMAIL_DEVOLUCION[j.idioma] ? j.idioma : 'es', c = EMAIL_DEVOLUCION[idioma], d = j.devolucion || {};
+  var titulo = c.titulo.replace('NOMBRE', String(j.nombre || '').split(' ')[0]);
+  var parrafos = [c.p1.replace('MONTO', usdEmail_(Number(d.monto) || 0, idioma))];
+  if (Number(d.retencion) > 0) parrafos.push(c.ret.replace('RET', usdEmail_(Number(d.retencion), idioma)).replace('PCT', String(Math.round((Number(d.pct) || 0) * 100))));
+  parrafos.push(c.p2);
+  var filas = filasEmail_(idioma, cod, j.llegada, j.salida, j.noches);
+  filas.push([c.fila, usdEmail_(Number(d.monto) || 0, idioma)]);
+  return { asunto: c.asunto, texto: titulo + '\n\n' + parrafos.join('\n\n'),
+    html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: parrafos, filas: filas, sinBoton: true }) };
+}
+
+/** a = { codigo, accion: 'calcular' | 'hecha', nosotros, monto, fecha, nota }. 'calcular' no escribe nada. 'hecha' marca la devolucion (Mis reservas la lee de etapas.devolucion) y avisa al huesped una sola vez. En modo prueba solo informa. La hoja la actualiza el panel. */
+function devolucionReserva(a) {
+  var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
+  var r = leerReserva_(cod);
+  if (r.error) return { ok: false, error: r.error };
+  var j = r.j, f = r.f, et = j.etapas = j.etapas || {};
+  if (!et.solicitud || et.solicitud.estado !== 'cancelado') return { ok: false, error: 'La reserva ' + cod + ' no figura como cancelada.' };
+  var nosotros = a.nosotros === true || a.nosotros === 'true' || a.nosotros === '1';
+  var calc = calcularDevolucion_(j, nosotros);
+  if (a.accion !== 'hecha') return { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, devolucion: calc, previstos: [] };
+  if (et.devolucion && et.devolucion.estado === 'hecho') return { ok: false, error: 'La devolución de ' + cod + ' ya figura como hecha el ' + fecha_(et.devolucion.fecha) + '.' };
+  var monto = Number(String(a.monto).replace(',', '.'));
+  if (!(monto >= 0)) return { ok: false, error: 'El monto a devolver no es válido.' };
+  monto = redondear2_(monto);
+  var hoy = hoyMontevideo_(), fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(a.fecha || '')) ? String(a.fecha) : hoy;
+  var nota = String(a.nota || '').slice(0, 200);
+  var previstos = ['Marcar la devolución de ' + usd_(monto) + ' como hecha el ' + fecha_(fecha) + ' (Mis reservas muestra «Devolución enviada»)'];
+  var porWa = waProp_('WHATSAPP_DEVOLUCION') === '1' && canalAviso_(j, cod) === 'whatsapp';
+  if (!j.aviso_devolucion) previstos.push(porWa
+    ? 'Enviar el WhatsApp de devolución (' + String(j.idioma || 'es').toUpperCase() + ') a ' + j.telefono + ' (si falla, va el email de respaldo)'
+    : 'Enviar el email de devolución a ' + j.email);
+  else previstos.push('El aviso de devolución ya se había enviado antes (no se repite)');
+  var out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false, devolucion: calc };
+  if (prueba) return out;
+  j.devolucion = { estado: 'hecho', fecha: fecha, monto: monto, retencion: calc.retencion, pct: calc.pct, nota: nota };
+  et.devolucion = { estado: 'hecho', fecha: fecha, monto: monto };
+  f.setContent(JSON.stringify(j, null, 2));
+  if (!j.aviso_devolucion) {
+    var av = enviarAviso_('devolucion', j, cod, { email: function () { var em = emailDevolucion_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    anotarAviso_(out, av, 'devolución');
+    if (av.ok) { j.aviso_devolucion = hoy; f.setContent(JSON.stringify(j, null, 2)); }
   }
   out.guardado = true;
   return out;

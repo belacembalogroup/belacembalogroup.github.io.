@@ -45,6 +45,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'pagoCompleto') out = pagoCompleto(a);
   else if (server === 'BCG' && tool === 'depositoDevuelto') out = depositoDevuelto(a);
   else if (server === 'BCG' && tool === 'reservaCancelada') out = reservaCancelada(a);
+  else if (server === 'BCG' && tool === 'devolucionReserva') out = devolucionReserva(a);
   else if (server === 'BCG' && tool === 'instruccionesIngreso') out = instruccionesIngreso(a);
   else if (server === 'BCG' && tool === 'instruccionesEgreso') out = instruccionesEgreso(a);
   else if (server === 'BCG' && tool === 'checkinCompleto') out = checkinCompleto(a);
@@ -172,6 +173,8 @@ function rango_(a) {
     sh = ss.getSheetByName(nombre); ref = r.slice(i + 1);
   }
   if (!sh) sh = ss.getSheets()[0];  // la hoja "Untitled" de Solicitudes y las de una sola pestana
+  var mc = /([A-Za-z]{1,3})\d*$/.exec(ref);   // si el rango pide columnas que la hoja todavia no tiene (por ejemplo AA:AD de devoluciones), las agrega
+  if (mc) { var n = 0, L = mc[1].toUpperCase(); for (var q = 0; q < L.length; q++) n = n * 26 + (L.charCodeAt(q) - 64); if (n > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns()); }
   return sh.getRange(ref);
 }
 
