@@ -564,8 +564,12 @@ function abrirDevolucion(row){const s=SO.find(x=>x.row===row);if(!s)return;
     catch(err){$("dv-msg").textContent=why(err)}};
   $("dv-n").onchange=()=>{primera=false;calcular()};calcular();
   const montoOk=()=>{const m=devNum($("dv-m").value);if(m===null||m<0){$("dv-res").textContent="El monto no es válido.";return null}return m};
-  $("dv-gm").onclick=async()=>{const m=montoOk();if(m===null)return;
-    await solSetMany(s.row,26,["'"+m.toFixed(2),"'"+(CALC?CALC.plazo:(s.devPlazo||""))]);d.remove()};
+  $("dv-gm").onclick=async()=>{const m=montoOk();if(m===null)return;$("dv-res").textContent="Guardando…";
+    try{const r=await mcp.callTool("BCG","devolucionReserva",{codigo:s.codres,accion:"ajustar",nosotros:$("dv-n").checked,monto:m});const p=pj(r.payload)||{};
+      if(!p.ok){$("dv-res").textContent=p.error||"Error";return}
+      if(p.modo!=="REAL"){$("dv-res").innerHTML="<b>MODO PRUEBA</b>: no se guardó nada.";return}
+      await solSetMany(s.row,26,["'"+m.toFixed(2),"'"+(CALC?CALC.plazo:(s.devPlazo||""))]);d.remove()}
+    catch(err){$("dv-res").textContent=why(err)}};
   $("dv-ok").onclick=async()=>{const m=montoOk();if(m===null)return;
     if(!pedir){pedir=true;$("dv-ok").textContent="Confirmar: marcar devuelta y avisar";$("dv-res").textContent="Se marca la devolución de "+mn(m)+" como hecha y se le avisa al huésped (una sola vez).";return}
     ["dv-no","dv-gm","dv-ok"].forEach(i=>$(i).disabled=true);$("dv-res").textContent="Procesando…";
