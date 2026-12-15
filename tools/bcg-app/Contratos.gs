@@ -18,8 +18,14 @@ var PLANTILLAS = {
   en: { id: '642859000000080150', huesped: '642859000000080163', erika: '642859000000080165' }
 };
 var ERIKA = { nombre: 'Erika Bela Silveira', email: 'casabelacembalo+erika@gmail.com' };
-// Mail de contacto que ve el huesped (pie de los emails, Reply-To y contrato). Los envios siguen saliendo de casabelacembalo@gmail.com.
-var EMAIL_CONTACTO = 'info@belacembalogroup.com';
+// Mail de contacto que ve el huesped (pie de los emails, Reply-To y contrato): reservas@ en espanol y portugues, reservations@ en ingles.
+// Son alias de info@. Los envios siguen saliendo de casabelacembalo@gmail.com.
+var EMAIL_CONTACTO = 'reservas@belacembalogroup.com';
+var EMAIL_CONTACTO_EN = 'reservations@belacembalogroup.com';
+function emailContacto_(idioma) { return idioma === 'en' ? EMAIL_CONTACTO_EN : EMAIL_CONTACTO; }
+var EMAIL_WA_TEL = '16672041266';
+var EMAIL_ICONO_MAIL = 'https://belacembalogroup.com/atlantida/email-icon-mail.png';
+var EMAIL_ICONO_WA = 'https://belacembalogroup.com/atlantida/email-icon-wa.png';
 var ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
@@ -217,7 +223,9 @@ function emailHtml_(o) {
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + filas + '</table></td></tr></table></td></tr>' +
     (o.pdfUrl ? '<tr><td align="center" style="padding:20px 32px 0"><a href="' + htmlEsc_(o.pdfUrl) + '" style="display:inline-block;background:#1F2A33;color:#ffffff;text-decoration:none;font:14px Arial,Helvetica,sans-serif;padding:13px 30px;border-radius:999px">' + htmlEsc_(t.pdf) + '</a></td></tr>' : '') +
     (o.sinBoton ? '<tr><td style="padding:0 0 24px"></td></tr>' : '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(o.boton || t.boton) + '</a></td></tr>') +
-    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>info@belacembalogroup.com<br>WhatsApp +1 667 204 1266</td></tr>' +
+    '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>' +
+    '<a href="mailto:' + emailContacto_(o.idioma) + '" style="color:#6b7078;text-decoration:none"><img src="' + EMAIL_ICONO_MAIL + '" width="14" height="14" alt="" style="vertical-align:middle;border:0;margin-right:5px">' + emailContacto_(o.idioma) + '</a><br>' +
+    '<a href="https://wa.me/' + EMAIL_WA_TEL + '" style="color:#6b7078;text-decoration:none"><img src="' + EMAIL_ICONO_WA + '" width="14" height="14" alt="" style="vertical-align:middle;border:0;margin-right:5px">WhatsApp +1 667 204 1266</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
@@ -416,7 +424,7 @@ function revisarResenas_(ahora, hora, prueba) {
     if (con[cod]) continue;   // ya dejo la resena: no se manda nada
     if (prueba) { hechos.push(cod + ' resena ' + k + ': PRUEBA, no se envia'); continue; }
     try {
-      var av = enviarAviso_(k === 'r1' ? 'resena1' : 'resena2', j, cod, { email: function () { var em = emailResena_(j, cod, k); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+      var av = enviarAviso_(k === 'r1' ? 'resena1' : 'resena2', j, cod, { email: function () { var em = emailResena_(j, cod, k); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
       if (!av.ok) { hechos.push(cod + ' resena ' + k + ': ' + av.detalle); continue; }
       rec[k] = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd');
       j.resena_rec = rec; r.f.setContent(JSON.stringify(j, null, 2));
@@ -477,7 +485,7 @@ function revisarFirmas_(ahora, hora, prueba) {
     if (!k) continue;
     if (prueba) { hechos.push(cod + ' recordatorio de firma ' + k + ': PRUEBA, no se envia'); continue; }
     try {
-      var av = enviarAviso_('firma', j, cod, { email: function () { var em = emailFirmaRec_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+      var av = enviarAviso_('firma', j, cod, { email: function () { var em = emailFirmaRec_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
       if (!av.ok) { hechos.push(cod + ' recordatorio de firma ' + k + ': ' + av.detalle); continue; }
       rec[k] = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd');
       j.firma_rec = rec; r.f.setContent(JSON.stringify(j, null, 2));
@@ -529,7 +537,7 @@ function accionEnviarContrato_(s) {
     guardarReserva_(r.codigo, s, firma);
     var enviarEmail = function () {
       GmailApp.sendEmail(s.email, asunto[s.idioma] || asunto.es, mensajeHuesped_(s, r.codigo, !!firma),
-        { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: htmlContrato_(s, r.codigo, !!firma) });
+        { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(s.idioma), htmlBody: htmlContrato_(s, r.codigo, !!firma) });
     };
     if (firma) {
       // Firma desde Mis reservas: el aviso "tu contrato esta listo" sale por UN solo canal (WhatsApp si la solicitud vino por WhatsApp, si no email; email de respaldo si WhatsApp falla)
@@ -725,7 +733,7 @@ function contratoFirmado(a) {
     // Aviso al huesped: recibimos el contrato firmado; la reserva queda confirmada al recibir la sena. Una sola vez por reserva, por un solo canal.
     if (!j.aviso_firmado) {
       try {
-        var av = enviarAviso_('firmado', j, cod, { email: function () { var em = emailFirmado_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+        var av = enviarAviso_('firmado', j, cod, { email: function () { var em = emailFirmado_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
         out.aviso = { canal: av.canal, atencion: av.atencion || '', ok: av.ok };
         if (av.ok) { j.aviso_firmado = hoy; f.setContent(JSON.stringify(j, null, 2)); }
       } catch (e) { out.aviso = { canal: '', atencion: 'No se pudo avisar al huésped: ' + e.message, ok: false }; }
@@ -825,7 +833,7 @@ function reservaConfirmada(a) {
   if (!yaSena) {
     j.etapas = et; j.etapas.sena = { estado: 'hecho', fecha: hoy };
     f.setContent(JSON.stringify(j, null, 2));
-    var av = enviarAviso_('confirmada', j, cod, { email: function () { var em = emailConfirmada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    var av = enviarAviso_('confirmada', j, cod, { email: function () { var em = emailConfirmada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'reserva confirmada');
   }
   out.guardado = true;
@@ -908,7 +916,7 @@ function pagoCompleto(a) {
   if (!yaPago) {
     j.etapas = et; j.etapas.pago_final = { estado: 'hecho', fecha: hoy };
     f.setContent(JSON.stringify(j, null, 2));
-    var av = enviarAviso_('pago', j, cod, { email: function () { var em = emailPagoCompleto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    var av = enviarAviso_('pago', j, cod, { email: function () { var em = emailPagoCompleto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'pago completo');
   }
   out.guardado = true;
@@ -958,7 +966,7 @@ function depositoDevuelto(a) {
   j.etapas = et;
   if (!et.deposito || et.deposito.estado !== 'hecho') { et.deposito = { estado: 'hecho', fecha: hoy }; f.setContent(JSON.stringify(j, null, 2)); }   // Mis reservas lo lee de aca
   if (!j.aviso_devuelto) {
-    var av = enviarAviso_('devuelto', j, cod, { email: function () { var em = emailDevuelto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    var av = enviarAviso_('devuelto', j, cod, { email: function () { var em = emailDevuelto_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'depósito devuelto');
     if (av.ok) { j.aviso_devuelto = hoy; f.setContent(JSON.stringify(j, null, 2)); }
   }
@@ -1022,7 +1030,7 @@ function reservaCancelada(a) {
   }
   f.setContent(JSON.stringify(j, null, 2));
   if (avisar && !j.aviso_cancelada) {
-    var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'cancelación');
     if (av.ok) { j.aviso_cancelada = hoy; f.setContent(JSON.stringify(j, null, 2)); }
   }
@@ -1125,7 +1133,7 @@ function devolucionReserva(a) {
   et.devolucion = { estado: 'hecho', fecha: fecha, monto: monto, retencion: calc.retencion, pct: calc.pct, plazo: calc.plazo, pagado: calc.pagado };
   f.setContent(JSON.stringify(j, null, 2));
   if (!j.aviso_devolucion) {
-    var av = enviarAviso_('devolucion', j, cod, { email: function () { var em = emailDevolucion_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    var av = enviarAviso_('devolucion', j, cod, { email: function () { var em = emailDevolucion_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'devolución');
     if (av.ok) { j.aviso_devolucion = hoy; f.setContent(JSON.stringify(j, null, 2)); }
   }
@@ -1208,7 +1216,7 @@ function enviarInstrucciones_(cod, tipo, auto) {
   try { pdf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); pdfUrl = pdf.getUrl(); pdfId = pdf.getId(); } catch (e) { pdfUrl = ''; pdfId = ''; }
   var av = enviarAviso_(tipo === 'ingreso' ? 'checkin' : 'checkout', j, cod, { pdfId: pdfId, email: function () {
     GmailApp.sendEmail(j.email, cfg.asunto[idioma], cuerpo,
-      { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) }); } });
+      { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(idioma), attachments: [pdf.getBlob()], htmlBody: htmlInstrucciones_(j, cod, tipo, idioma, pdfUrl) }); } });
   if (!av.ok) return { ok: false, error: av.atencion };
   out.canal = av.canal; if (av.atencion) out.previstos.push('ATENCIÓN: ' + av.atencion);
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
@@ -1310,7 +1318,7 @@ function marcarEtapaFinal_(cod, tipo, auto) {
   r.f.setContent(JSON.stringify(j, null, 2));
   if (auto) marcarSolicitud_(cod, m.col, hoy);
   if (tipo === 'egreso' && !ya) {   // agradecimiento: solo la primera vez que se marca
-    var av = enviarAviso_('gracias', j, cod, { email: function () { var em = emailGracias_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: EMAIL_CONTACTO, htmlBody: em.html }); } });
+    var av = enviarAviso_('gracias', j, cod, { email: function () { var em = emailGracias_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'agradecimiento');
   }
   out.guardado = true;
@@ -1334,7 +1342,7 @@ var TEXTO_CONTRATO = {
   "sub": "Con fines turísticos – Casa Bela Cembalo, Atlántida",
   "intro": [
    "En Atlántida, en la fecha de firma indicada en el cuadro Datos del Arrendatario y de la reserva, comparecen:",
-   "POR UNA PARTE (Arrendadora): Erika Analia Bela Silveira, cédula de identidad 3.507.051-1, con domicilio en Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, titular de Casa Bela Cembalo – Atlántida, integrante de Bela Cembalo Group. Contacto para la reserva y la estadía: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email info@belacembalogroup.com.",
+   "POR UNA PARTE (Arrendadora): Erika Analia Bela Silveira, cédula de identidad 3.507.051-1, con domicilio en Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, titular de Casa Bela Cembalo – Atlántida, integrante de Bela Cembalo Group. Contacto para la reserva y la estadía: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email reservas@belacembalogroup.com.",
    "POR OTRA PARTE (Arrendatario): la persona identificada en el cuadro siguiente."
   ],
   "cuadroTit": "DATOS DEL ARRENDATARIO Y DE LA RESERVA",
@@ -1445,7 +1453,7 @@ var TEXTO_CONTRATO = {
   "sub": "For tourist purposes – Casa Bela Cembalo, Atlántida",
   "intro": [
    "In Atlántida, on the signing date shown in the Tenant and Booking Details table, the following parties appear:",
-   "ON THE ONE HAND (Landlord): Erika Analia Bela Silveira, Uruguayan identity card 3.507.051-1, domiciled at Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, owner of Casa Bela Cembalo – Atlántida, a member of Bela Cembalo Group. Contact for the booking and the stay: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email info@belacembalogroup.com.",
+   "ON THE ONE HAND (Landlord): Erika Analia Bela Silveira, Uruguayan identity card 3.507.051-1, domiciled at Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, owner of Casa Bela Cembalo – Atlántida, a member of Bela Cembalo Group. Contact for the booking and the stay: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email reservations@belacembalogroup.com.",
    "ON THE OTHER HAND (Tenant): the person identified in the following table."
   ],
   "cuadroTit": "TENANT AND BOOKING DETAILS",
@@ -1556,7 +1564,7 @@ var TEXTO_CONTRATO = {
   "sub": "Para fins turísticos – Casa Bela Cembalo, Atlántida",
   "intro": [
    "Em Atlántida, na data de assinatura indicada no quadro Dados do Locatário e da reserva, comparecem:",
-   "DE UM LADO (Locadora): Erika Analia Bela Silveira, cédula de identidade uruguaia 3.507.051-1, com domicílio em Calle 9 54 y Rambla, Atlántida, Canelones, Uruguai, titular da Casa Bela Cembalo – Atlántida, integrante do Bela Cembalo Group. Contato para a reserva e a estadia: Ezequiel Cembalo, WhatsApp +1 667 204 1266, e-mail info@belacembalogroup.com.",
+   "DE UM LADO (Locadora): Erika Analia Bela Silveira, cédula de identidade uruguaia 3.507.051-1, com domicílio em Calle 9 54 y Rambla, Atlántida, Canelones, Uruguai, titular da Casa Bela Cembalo – Atlántida, integrante do Bela Cembalo Group. Contato para a reserva e a estadia: Ezequiel Cembalo, WhatsApp +1 667 204 1266, e-mail reservas@belacembalogroup.com.",
    "DE OUTRO LADO (Locatário): a pessoa identificada no quadro a seguir."
   ],
   "cuadroTit": "DADOS DO LOCATÁRIO E DA RESERVA",
