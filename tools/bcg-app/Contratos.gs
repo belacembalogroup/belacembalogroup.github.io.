@@ -1085,7 +1085,7 @@ function bloqueoDirectoMarcar_(cod, restaurar, j) {
 /* ---------- Cancelacion pedida por el huesped desde Mis reservas (publica: codigo + verificacion) ---------- */
 // La llama doGet (Panel.gs):  ?tipo=cancelar_info&codigo=CBC-...        -> informa que pasaria (no cambia nada)
 //                              ?tipo=cancelar&codigo=CBC-...&v=XXXX      -> cancela (v = ultimos 4 digitos del telefono; si no hay telefono, el email)
-// Solo se puede con la sena recibida y antes del check-in. Es lo mismo que "Cancelar y avisar" del panel (sin "Cancelamos nosotros").
+// Se puede con la sena recibida o, sin sena, con el contrato ya enviado (cancela la solicitud); siempre antes del check-in. Es lo mismo que "Cancelar y avisar" del panel (sin "Cancelamos nosotros").
 function cancelarContexto_(cod) {
   var cache = CacheService.getScriptCache();
   cod = String(cod || '').toUpperCase().trim();
@@ -1097,9 +1097,10 @@ function cancelarContexto_(cod) {
   if (prop_('MODO_PRUEBA') !== '0') return { error: 'prueba' };
   var j = r.j, et = j.etapas || {}, hoy = hoyMontevideo_();
   if (et.solicitud && et.solicitud.estado === 'cancelado') return { error: 'cancelada' };
-  if (!(et.sena && et.sena.estado === 'hecho')) return { error: 'sin_sena' };
+  var conSena = !!(et.sena && et.sena.estado === 'hecho'), enviado = !!(j.firma && j.firma.request_id);   // sin sena se puede cancelar la SOLICITUD si el contrato ya fue enviado
+  if (!conSena && !enviado) return { error: 'sin_sena' };
   if ((et.llegada && et.llegada.estado === 'hecho') || diasEntre_(hoy, j.llegada) <= 0) return { error: 'en_curso' };
-  return { cod: cod, j: j, et: et, hoy: hoy, cache: cache };
+  return { cod: cod, j: j, et: et, hoy: hoy, cache: cache, conSena: conSena };
 }
 
 function cancelarInfoPublico_(cod) {
@@ -1107,7 +1108,8 @@ function cancelarInfoPublico_(cod) {
   if (c.error) return c;
   var calc = calcularDevolucion_(c.j, false), m = montos_(Number(c.j.estadia));
   var tel = String(c.j.telefono || '').replace(/\D/g, '');
-  return { ok: true, dias: calc.dias, pct: Math.round(calc.pct * 100), sena: calc.sena, retencion: calc.retencion, pagado: calc.pagado,
+  if (!c.conSena) return { ok: true, conSena: false, dias: calc.dias, pct: 0, sena: 0, retencion: 0, pagado: 0, aDevolver: 0, plazo: '', deposito: 0, verif: tel.length >= 4 ? 'tel' : 'email' };
+  return { ok: true, conSena: true, dias: calc.dias, pct: Math.round(calc.pct * 100), sena: calc.sena, retencion: calc.retencion, pagado: calc.pagado,
     aDevolver: calc.aDevolver, plazo: calc.plazo, deposito: (c.et.pago_final && c.et.pago_final.estado === 'hecho') ? redondear2_(m.deposito) : 0,
     verif: tel.length >= 4 ? 'tel' : 'email' };
 }
@@ -1128,16 +1130,24 @@ function cancelarPublico_(cod, verif) {
   if (res.estadias && /^No pude/.test(String(res.estadias))) notas.push(res.estadias);
   if (res.bloqueo && /^No pude/.test(String(res.bloqueo))) notas.push(res.bloqueo);
   try {
-    var cuerpo = ['El huésped canceló la reserva desde Mis reservas.', '',
-      'Huésped: ' + j.nombre, 'Reserva: ' + c.cod, 'Fechas: ' + j.llegada + ' a ' + j.salida, 'Cancelada el: ' + c.hoy,
-      'Retención: ' + Math.round((dv.pct || 0) * 100) + ' % de la seña (' + usd_(dv.retencion || 0) + ')',
-      'A devolver: ' + usd_(dv.aDevolver || 0) + (dv.aDevolver > 0 ? ' · plazo ' + dv.plazo : ''), '',
-      'Qué hacer:', '1) La devolución aparece en Hoy → Necesita tu atención. Hacela y marcala hecha en Solicitudes → Archivadas.',
-      '2) Anulá el contrato en Zoho.', '3) Las fechas ya quedaron libres en la web.'];
+    var cuerpo;
+    if (c.conSena) {
+      cuerpo = ['El huésped canceló la reserva desde Mis reservas.', '',
+        'Huésped: ' + j.nombre, 'Reserva: ' + c.cod, 'Fechas: ' + j.llegada + ' a ' + j.salida, 'Cancelada el: ' + c.hoy,
+        'Retención: ' + Math.round((dv.pct || 0) * 100) + ' % de la seña (' + usd_(dv.retencion || 0) + ')',
+        'A devolver: ' + usd_(dv.aDevolver || 0) + (dv.aDevolver > 0 ? ' · plazo ' + dv.plazo : ''), '',
+        'Qué hacer:', '1) La devolución aparece en Hoy → Necesita tu atención. Hacela y marcala hecha en Solicitudes → Archivadas.',
+        '2) Anulá el contrato en Zoho.', '3) Las fechas ya quedaron libres en la web.'];
+    } else {
+      cuerpo = ['El huésped canceló la SOLICITUD desde Mis reservas (todavía no había pagado la seña).', '',
+        'Huésped: ' + j.nombre, 'Solicitud: ' + c.cod, 'Fechas: ' + j.llegada + ' a ' + j.salida, 'Cancelada el: ' + c.hoy, '',
+        'Qué hacer:', '1) Anulá el contrato en Zoho (ya estaba enviado).', '2) No hay devolución: no se había recibido seña.',
+        '3) La solicitud pasó a Solicitudes → Archivadas.'];
+    }
     if (notas.length) { cuerpo.push('', 'ATENCIÓN, revisar a mano:'); notas.forEach(function (n) { cuerpo.push('- ' + n); }); }
-    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Cancelación desde Mis reservas: ' + j.nombre + ' (' + c.cod + ')', cuerpo.join('\n'), { name: 'BCG Panel' });
+    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), (c.conSena ? 'Cancelación desde Mis reservas: ' : 'Solicitud cancelada desde Mis reservas: ') + j.nombre + ' (' + c.cod + ')', cuerpo.join('\n'), { name: 'BCG Panel' });
   } catch (e) {}
-  return { ok: true, aDevolver: dv.aDevolver || 0, retencion: dv.retencion || 0, pct: Math.round((dv.pct || 0) * 100), plazo: dv.plazo || '' };
+  return { ok: true, conSena: c.conSena, aDevolver: dv.aDevolver || 0, retencion: dv.retencion || 0, pct: Math.round((dv.pct || 0) * 100), plazo: dv.aDevolver > 0 ? (dv.plazo || '') : '' };
 }
 
 /** Anota la cancelacion en la hoja Solicitudes (col. V = fecha; AA y AB = devolucion a hacer y plazo), igual que hace el panel al cancelar a mano. */
