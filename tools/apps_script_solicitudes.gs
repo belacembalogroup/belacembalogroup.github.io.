@@ -61,7 +61,8 @@ function doPost(e) {
     if (fila === 'agregada' && t(p.canal).toLowerCase() === 'email' && typeof enviarEmailSolicitud_ === 'function') {
       enviarEmailSolicitud_({
         nombre: nombre, email: email, idioma: ({ es: 1, en: 1, pt: 1 }[t(p.idioma)] ? t(p.idioma) : 'es'),
-        llegada: ci, salida: co, noches: Number(t(p.noches)) || 0, huespedes: Number(t(p.huespedes)) || 0
+        llegada: ci, salida: co, noches: Number(t(p.noches)) || 0, huespedes: Number(t(p.huespedes)) || 0,
+        tel: tel
       });
     }
   } catch (_) {}
