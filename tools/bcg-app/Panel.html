@@ -1031,8 +1031,8 @@ function drawLim(){
 function limTabla(body){
   const L=LIMD.salidas||[];
   if(!L.length){body.innerHTML='<p class="muted">No hay salidas próximas. Las limpiezas de los próximos 45 días se crean solas.</p>';return}
-  body.innerHTML='<div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Salida</th><th>Ingresa</th><th>Camas a preparar</th><th>Responsable</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+L.map(s=>
-    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.entra?limF(s.entra)+(s.hu?' · '+s.hu+' huésp.':''):'Sin ingreso próximo')+'</td><td>'+esc(s.camas)+'</td><td>'+(s.responsable?esc(s.responsable):'<span class="muted">Sin asignar</span>')+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
+  body.innerHTML='<div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Salida</th><th>Ingresa</th><th>Huéspedes a atender</th><th>Responsable</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+L.map(s=>
+    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.entra?limF(s.entra)+' · 16:00':'Sin ingreso próximo')+'</td><td>'+esc(s.camas)+'</td><td>'+(s.responsable?esc(s.responsable):'<span class="muted">Sin asignar</span>')+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
   body.querySelectorAll("tr[data-c]").forEach(tr=>tr.onclick=()=>limAbrir(tr.dataset.c));
   stackTables()}
 async function limAbrir(codigo,quieto){
@@ -1057,7 +1057,7 @@ function limDrawDet(d){
   const inc=(d.incidencias||[]).map(x=>'<div class="ln">'+(x.prio==="Urgente"?'<span class="pill p-red">Urgente</span> ':'')+'<b>'+esc(x.area||"General")+'</b> · '+esc(x.txt)+limFotosInc(x)+' · <span class="muted">'+esc(x.estado)+'</span></div>').join("");
   const wa='https:\/\/wa.me\/?text='+encodeURIComponent("Hola, este es el link de la limpieza de la salida del "+limFL(r.salida)+": "+d.link);
   det.innerHTML='<h2>Salida del '+limFL(r.salida)+(r.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</h2>'
-    +'<p class="muted" style="margin:0 0 6px">'+(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00'+(r.hu?' · '+r.hu+' huésped'+(r.hu===1?'':'es'):''):'Sin ingreso próximo registrado')+' · '+esc(r.camas)+'</p>'
+    +'<p class="muted" style="margin:0 0 6px">'+(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00':'Sin ingreso próximo registrado')+' · '+esc(r.camas)+'</p>'
     +'<p style="margin:4px 0">'+limPill(r.estado)+' <b>'+r.avance+' %</b> · '+r.hechas+' de '+r.total+' tareas · '+(r.fotos||0)+' foto(s)'+(r.lista?' · lista el '+esc(r.lista):'')+(r.aprobada?' · aprobada el '+esc(r.aprobada):'')+'</p>'
     +'<div class="pbar" style="margin:6px 0 10px"><i style="width:'+r.avance+'%"></i></div>'
     +'<div class="lim-f"><input id="lim-rs" value="'+esc(r.responsable||"")+'" maxlength="60" placeholder="Responsable de la limpieza" aria-label="Responsable de la limpieza" style="flex:1;min-width:200px"><button type="button" class="btn" id="lim-rsg">Guardar responsable</button></div>'
