@@ -122,8 +122,15 @@ function esEscritura_(server, tool) {
 function carpetasReservas_() {
   var c = CacheService.getScriptCache(), h = c.get('carp_res');
   if (h) { try { return JSON.parse(h); } catch (e) {} }
-  var out = {}, it = DriveApp.getFolderById(CONTRATOS_ROOT).searchFolders('trashed = false');
+  var out = {}, raiz = DriveApp.getFolderById(CONTRATOS_ROOT), it = raiz.searchFolders('trashed = false');
   while (it.hasNext()) { var f = it.next(); out[f.getName()] = f.getUrl(); }
+  try {
+    var pa = raiz.getParents();
+    if (pa.hasNext()) {
+      var ai = pa.next().getFoldersByName('Reserva Airbnb');
+      if (ai.hasNext()) { var it2 = ai.next().searchFolders('trashed = false'); while (it2.hasNext()) { var g = it2.next(); out[g.getName()] = g.getUrl(); } }
+    }
+  } catch (e) { /* sin carpeta de Airbnb: solo directas */ }
   try { c.put('carp_res', JSON.stringify(out), 120); } catch (e) {}
   return out;
 }
