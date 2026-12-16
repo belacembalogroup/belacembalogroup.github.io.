@@ -1,0 +1,541 @@
+/**
+ * Bela Cembalo Group - Limpieza y Mantenimiento (Casa Bela Cembalo - Atlántida).
+ * Archivo NUEVO de Apps Script del proyecto "BCG Panel V1.0" (nombre del archivo: Mantenimiento.gs).
+ * No pisa nada: solo agrega funciones. Las usan Panel.gs (doGet, doPost y bridge).
+ *
+ * Que hace:
+ *  - Cada salida (Airbnb o directa) genera su checklist de limpieza profunda (110 tareas, editable en la hoja "Limpieza plantilla").
+ *  - La persona de limpieza lo completa desde un link privado en el celular (token largo por salida, sin datos del huésped).
+ *  - Incidencias con prioridad y foto, consumibles con aviso de compra y mantenimiento preventivo con vencimientos.
+ * Hojas (en la planilla de Clientes): Limpieza plantilla, Limpiezas, Incidencias, Consumibles, Preventivo. Se crean solas.
+ * Fotos: carpeta "Limpiezas CBC" del Drive (privadas, solo las ve el propietario).
+ */
+
+var LIM_ENC = {
+  'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa'],
+  'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta'],
+  'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota'],
+  'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota'],
+  'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota']
+};
+var LIM_ESTADOS = ['Pendiente', 'En limpieza', 'Lista para inspección', 'Aprobada', 'Cancelada'];
+var LIM_LINK = 'https://belacembalogroup.com/app/limpieza/#';
+var LIM_DIAS_ADELANTE = 45;
+
+// Checklist de limpieza profunda de Casa Bela Cembalo (sale de la guia de la casa, el inventario y la web).
+var LIM_PLANTILLA = [
+  ['Ingreso y control inicial', [
+    'Recorrer toda la casa y fotografiar cada ambiente tal como quedó',
+    'Buscar objetos olvidados y registrarlos con foto',
+    'Comparar con el inventario y registrar cualquier daño o faltante como problema',
+    'Verificar que estén completas las llaves (portón peatonal, rosada, naranja y amarilla) y el control del portón',
+    'Anotar si la alarma estaba activada o desactivada al llegar',
+    'Abrir ventanas para ventilar y correr las cortinas',
+    'Sacar la basura de toda la casa y dejar bolsas nuevas']],
+  ['Cocina (planta alta)', [
+    'Heladera: vaciar, limpiar por dentro, desinfectar y dejarla encendida',
+    'Horno y microondas: limpiar por dentro y por fuera',
+    'Anafe, hornalla doble y campana: desengrasar',
+    'Parrillero interior de la cocina: retirar cenizas y limpiar',
+    'Cafeteras (filtro y espresso), jarra eléctrica, tostadora, licuadora y mixer: limpias y completas',
+    'Pileta, canillas y mesada desinfectadas',
+    'Vajilla completa y limpia: 8 platos llanos, 8 hondos, 8 de postre, 8 tazas, 8 vasos, 4 vasos capuccino, 4 pocillos con plato y 6 copas de vino',
+    'Cubiertos completos: 8 tenedores, 8 cuchillos, 8 cucharas grandes y 8 chicas',
+    'Ollas (3), sartenes (2), paellera, asaderas (5), fuentes (3) y tuppers (6): completos y limpios',
+    'Reponer: sal, aceite, azúcar, café, té, detergente, esponjas y repasadores',
+    'Gabinetes y cajones por dentro, sin restos',
+    'Piso lavado y desinfectado']],
+  ['Comedor y estar', [
+    'Aire acondicionado del comedor: limpiar por fuera y comprobar el control con pilas',
+    'Mesa, sillas y muebles sin polvo ni manchas',
+    'Aspirar y lavar pisos; sacudir alfombras',
+    'Vidrios, espejos y mosquiteros limpios',
+    'Aparatos para mosquitos (3): comprobar que funcionan y reponer el repuesto']],
+  ['Dormitorio I (1 cama doble)', [
+    'Cambiar la ropa de cama completa de la cama doble',
+    'Colchón y protector sin manchas; aspirar y dar vuelta si hace falta',
+    'Almohadas y cubrecama limpios y en su lugar',
+    'Aspirar debajo de la cama, mesa de luz y placard',
+    'Perchas del placard completas',
+    'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
+    'TV: enciende y el control tiene pilas',
+    'Piso, vidrios y mosquiteros limpios']],
+  ['Dormitorio II (1 cama doble y 1 individual)', [
+    'Cambiar la ropa de cama completa de la cama doble',
+    'Cambiar la ropa de cama completa de la cama individual',
+    'Colchones y protectores sin manchas; aspirar y dar vuelta si hace falta',
+    'Almohadas y cubrecamas limpios y en su lugar',
+    'Aspirar debajo de las camas, mesas de luz y placard',
+    'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
+    'TV: enciende y el control tiene pilas',
+    'Piso, vidrios y mosquiteros limpios']],
+  ['Dormitorio III (1 cama doble y 1 individual)', [
+    'Cambiar la ropa de cama completa de la cama doble',
+    'Cambiar la ropa de cama completa de la cama individual',
+    'Colchones y protectores sin manchas; aspirar y dar vuelta si hace falta',
+    'Almohadas y cubrecamas limpios y en su lugar',
+    'Aspirar debajo de las camas, mesas de luz y placard',
+    'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
+    'Piso, vidrios y mosquiteros limpios']],
+  ['Baño planta baja y lavandería', [
+    'Inodoro, ducha y juntas desinfectados',
+    'Espejo y mueble sin marcas',
+    'Piso lavado y desinfectado',
+    'Extractor: comprobar que funciona',
+    'Lavarropas y secadora: limpiar filtros y revisar que no queden prendas',
+    'Desagüe de la ducha sin pelos y escurre bien',
+    'Reponer: papel higiénico y jabón de manos',
+    'Basurero vacio y con bolsa nueva']],
+  ['Baño planta alta', [
+    'Inodoro, ducha y juntas desinfectados',
+    'Espejo y mueble sin marcas',
+    'Piso lavado y desinfectado',
+    'Extractor: comprobar que funciona',
+    'Desagüe de la ducha sin pelos y escurre bien',
+    'Reponer: papel higiénico y jabón de manos',
+    'Basurero vacio y con bolsa nueva']],
+  ['Terraza y cerramiento', [
+    'Sillones (7), almohadones de asiento, de respaldo y decorativos: limpios y en su lugar',
+    'Mesa ratona limpia',
+    'Piso barrido y lavado',
+    'Cerramiento: limpiar los vidrios y comprobar que sube y baja sin trabarse',
+    'Ganchos del piso del cerramiento en su lugar',
+    'Revisar salitre y óxido en los herrajes del cerramiento']],
+  ['Parrilleros', [
+    'Parrillero exterior: retirar cenizas y limpiar la parrilla',
+    'Braseros (2), juegos de palo, gancho y pala (2) y tabla parrillera: limpios y completos',
+    'Provoleteras (2) limpias',
+    'Comprobar que no queden brasas ni cenizas calientes',
+    'Candado debajo del parrillero: cierra bien y guarda las sombrillas y la conservadora',
+    'Retirar la leña o el carbón que hayan dejado los huéspedes']],
+  ['Exterior y playa', [
+    'Ducha exterior limpia y sin pérdidas',
+    'Manguera con accesorios enrollada y guardada',
+    'Mesa redonda, 4 sillas plegables, 6 bancos apilables y 2 mesas plegables: limpios',
+    'Vajilla exterior completa: 8 platos llanos grandes, 8 chicos, 6 hondos, 8 de postre, 4 vasos azules y 3 fuentes',
+    'Playa: 2 sombrillas, 2 sillas de playa, 3 reposeras, hielera y bolso de playa completos',
+    'Patio, entrada y estacionamiento (3 autos) barridos y sin residuos']],
+  ['Ropa blanca', [
+    'Retirar toda la ropa sucia y lavarla',
+    'Secar y planchar',
+    'Toallas completas: 4 de mano, 8 de ducha y 8 de playa',
+    'Almohadas (16) y cubrecamas (5): estado y limpieza',
+    'Guardar la ropa limpia en su lugar']],
+  ['Equipos y mantenimiento rápido', [
+    'Luces y lamparitas: todas encienden',
+    'Canillas y duchas sin pérdidas',
+    'Descargas de los inodoros sin pérdidas',
+    'Los 4 aires acondicionados: filtros limpios, enfrían y calefaccionan',
+    'Los 2 televisores y sus controles funcionan',
+    'Módem y Wi-Fi funcionando',
+    'Garrafa de gas de 13 kg con válvula: tiene gas y no hay olor; si queda poco, reponer',
+    'Alarma: sensores y teclado funcionan',
+    'Portón motorizado: abre y cierra con el control y la llave de emergencia está en su caja',
+    'Extractores de ambos baños funcionan']],
+  ['Inventario', [
+    'Accesos y electrónica: llaves, control, 4 aires con 4 controles, 2 TV con 2 controles, parlante TronSmart y módem',
+    'Lavado y cuidado: lavarropas, secarropas, aspiradora, plancha, secador de pelo y planchita',
+    'Cocina: equipos, vajilla, cubiertos, ollas y fuentes',
+    'Camas y colchones: 5 colchones, 5 protectores y el colchón inflable',
+    'Ropa de cama, almohadones y toallas',
+    'Parrilleros, terraza y muebles de exterior',
+    'Playa y exterior',
+    'Varios: botiquín de primeros auxilios, juegos (cartas, Uno, ajedrez, dominó) y 20 perchas']],
+  ['Control final y cierre', [
+    'Recorrido final con fotos de cada ambiente listo para recibir',
+    'Casa ventilada, sin olores y con temperatura agradable',
+    'Todas las ventanas cerradas y las cortinas ordenadas',
+    'Reposición de consumibles registrada',
+    'Problemas abiertos informados',
+    'Llaves y control del portón guardados en sus cajas',
+    'Alarma activada y casa cerrada con la llave naranja']]
+];
+var LIM_CONSUMIBLES = ['Café', 'Té', 'Azúcar', 'Sal', 'Aceite', 'Detergente de vajilla', 'Esponjas', 'Repasadores', 'Papel higiénico', 'Jabón de manos', 'Bolsas de residuos', 'Repuesto antimosquitos', 'Garrafa de gas 13 kg (repuesto)'];
+var LIM_PREVENTIVO = [
+  ['Limpiar los filtros de los 4 aires acondicionados', 90],
+  ['Revisar ganchos, herrajes y salitre del cerramiento de la terraza', 30],
+  ['Revisar sensores y baterías de la alarma', 90],
+  ['Portón motorizado y llave de emergencia', 90],
+  ['Extractores de ambos baños', 90],
+  ['Revisar desagües, canillas y pérdidas', 60],
+  ['Control de la garrafa y la válvula de gas', 30],
+  ['Fumigación general', 365],
+  ['Retoques de pintura y salitre en exteriores', 180]
+];
+
+// ---------------- utilidades ----------------
+function limTz_() { return 'America/Montevideo'; }
+function limHoy_() { return Utilities.formatDate(new Date(), limTz_(), 'yyyy-MM-dd'); }
+function limYmd_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, limTz_(), 'yyyy-MM-dd');
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+}
+function limSumaDias_(ymd, n) { var p = ymd.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + n); return Utilities.formatDate(d, limTz_(), 'yyyy-MM-dd'); }
+function limDiasEntre_(a, b) { var pa = a.split('-'), pb = b.split('-'); return Math.round((new Date(+pb[0], +pb[1] - 1, +pb[2]) - new Date(+pa[0], +pa[1] - 1, +pa[2])) / 86400000); }
+function limAhora_() { return Utilities.formatDate(new Date(), limTz_(), 'yyyy-MM-dd HH:mm'); }
+function limTexto_(s, max) { s = String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').trim(); return s.length > max ? s.slice(0, max) : s; }
+function limToken_() {
+  // 24 caracteres alfanumericos sacados de UUID aleatorios (mas seguro que Math.random)
+  var h = (Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', t = '';
+  for (var i = 0; i < 24; i++) t += a.charAt(parseInt(h.substr(i * 3, 3), 16) % a.length);
+  return t;
+}
+function limJson_(s, def) { try { var o = JSON.parse(s); return o == null ? def : o; } catch (e) { return def; } }
+function limAbs_(v, def) { v = parseFloat(String(v).replace(',', '.')); return isNaN(v) ? def : v; }
+
+function limHoja_(nombre) {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(nombre), enc = LIM_ENC[nombre];
+  if (!sh) { sh = ss.insertSheet(nombre); }
+  if (!String(sh.getRange(1, 1).getValue() || '')) {
+    sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1);
+    if (nombre === 'Limpieza plantilla') limSembrarPlantilla_(sh);
+    if (nombre === 'Consumibles') sh.getRange(2, 1, LIM_CONSUMIBLES.length, 5).setValues(LIM_CONSUMIBLES.map(function (c) { return [c, 100, 30, '', '']; }));
+    if (nombre === 'Preventivo') {
+      sh.getRange(2, 1, LIM_PREVENTIVO.length, 5).setNumberFormat('@').setValues(LIM_PREVENTIVO.map(function (p) { return [p[0], p[1], '', '', 'Sin registrar']; }));
+    }
+  }
+  return sh;
+}
+function limSembrarPlantilla_(sh) {
+  var filas = [], n = 0;
+  LIM_PLANTILLA.forEach(function (a, ai) { a[1].forEach(function (t, ti) { n++; filas.push(['K' + ('00' + n).slice(-3), a[0], (ai + 1) * 100 + ti + 1, t, 'Sí']); }); });
+  sh.getRange(2, 1, filas.length, 5).setNumberFormat('@').setValues(filas);
+}
+function limPlantillaActiva_() {
+  var sh = limHoja_('Limpieza plantilla'), v = sh.getDataRange().getValues(), out = [];
+  for (var i = 1; i < v.length; i++) {
+    var id = String(v[i][0] || '').trim(), t = String(v[i][3] || '').trim();
+    if (!id || !t || /^no$/i.test(String(v[i][4] || '').trim())) continue;
+    out.push({ id: id, area: String(v[i][1] || 'General'), orden: +v[i][2] || 0, t: t });
+  }
+  out.sort(function (a, b) { return a.orden - b.orden; });
+  return out;
+}
+function limFilasLimpiezas_() {
+  var sh = limHoja_('Limpiezas'), n = sh.getLastRow(), enc = LIM_ENC['Limpiezas'];
+  if (n < 2) return { sh: sh, filas: [] };
+  var v = sh.getRange(2, 1, n - 1, enc.length).getValues(), out = [];
+  v.forEach(function (r, i) { out.push({ fila: i + 2, v: r }); });
+  return { sh: sh, filas: out };
+}
+function limObj_(f) {
+  var r = f.v;
+  return { fila: f.fila, codigo: String(r[0]), salida: limYmd_(r[1]), entra: limYmd_(r[2]), hu: +r[3] || 0, estado: String(r[4] || 'Pendiente'), token: String(r[5] || ''),
+    avance: +r[6] || 0, hechas: String(r[7] || '').split(',').filter(String), tareas: limJson_(r[8], []), fotos: limJson_(r[9], []), notas: limJson_(r[10], []),
+    creada: String(r[11] || ''), lista: String(r[12] || ''), aprobada: String(r[13] || ''), carpeta: String(r[14] || '') };
+}
+function limGuardar_(sh, o) {
+  var enc = LIM_ENC['Limpiezas'], av = o.tareas.length ? Math.round(o.hechas.length * 100 / o.tareas.length) : 0; o.avance = av;
+  var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta];
+  sh.getRange(o.fila, 1, 1, enc.length).setNumberFormat('@').setValues([fila.map(String)]);
+}
+function limBuscarCodigo_(codigo) {
+  var d = limFilasLimpiezas_();
+  for (var i = 0; i < d.filas.length; i++) if (String(d.filas[i].v[0]) === String(codigo)) return { sh: d.sh, o: limObj_(d.filas[i]) };
+  return null;
+}
+function limBuscarToken_(t) {
+  t = String(t || '');
+  if (!/^[A-Za-z0-9]{24}$/.test(t)) return null;
+  var d = limFilasLimpiezas_();
+  for (var i = 0; i < d.filas.length; i++) if (String(d.filas[i].v[5]) === t) return { sh: d.sh, o: limObj_(d.filas[i]) };
+  return null;
+}
+function limEmailDueno_(asunto, cuerpo) {
+  try { GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo, { name: 'Bela Cembalo Group' }); } catch (e) {}
+}
+function limCamas_(hu) {
+  hu = +hu || 0;
+  if (!hu) return { texto: 'Sin ingreso próximo registrado', dorm: [] };
+  if (hu <= 2) return { texto: 'Preparar el Dormitorio I (cama doble)', dorm: ['I'] };
+  if (hu <= 5) return { texto: 'Preparar los Dormitorios I y II (2 camas dobles y 1 individual)', dorm: ['I', 'II'] };
+  return { texto: 'Preparar los 3 dormitorios (3 camas dobles y 2 individuales)', dorm: ['I', 'II', 'III'] };
+}
+
+// ---------------- sincronizar salidas -> limpiezas ----------------
+function limEstadias_() {
+  var sh = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Estadias');
+  if (!sh) return [];
+  var v = sh.getDataRange().getValues(), H = v[0] || [], ix = function (n) { return H.indexOf(n); };
+  var iI = ix('Ingreso'), iS = ix('Salida'), iH = ix('Huésped'), iG = ix('Huéspedes'), iE = ix('Estado reserva');
+  if (iI < 0 || iS < 0) return [];
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    var ci = limYmd_(v[i][iI]), co = limYmd_(v[i][iS]);
+    if (!ci || !co) continue;
+    if (/cancel/i.test(String(v[i][iE] || ''))) continue;
+    out.push({ ci: ci, co: co, hu: parseInt(v[i][iG], 10) || 0 });
+  }
+  return out;
+}
+function limSincronizar_() {
+  var est = limEstadias_(), hoy = limHoy_(), lim = limSumaDias_(hoy, LIM_DIAS_ADELANTE);
+  var d = limFilasLimpiezas_(), por = {};
+  d.filas.forEach(function (f) { por[limYmd_(f.v[1])] = f; });
+  var plantilla = null, creadas = 0, tz = limTz_();
+  var salidas = {};
+  est.forEach(function (s) { if (s.co >= hoy && s.co <= lim) salidas[s.co] = s; });
+  Object.keys(salidas).sort().forEach(function (co) {
+    var sig = null;
+    est.forEach(function (s) { if (s.ci >= co && !(s.co === co) && (!sig || s.ci < sig.ci)) sig = s; });
+    var entra = sig ? sig.ci : '', hu = sig ? sig.hu : 0, f = por[co];
+    if (!f) {
+      if (!plantilla) plantilla = limPlantillaActiva_();
+      var o = { fila: d.sh.getLastRow() + 1, codigo: 'LIM-' + co.replace(/-/g, ''), salida: co, entra: entra, hu: hu, estado: 'Pendiente', token: limToken_(), avance: 0, hechas: [],
+        tareas: plantilla.map(function (t) { return { id: t.id, a: t.area, t: t.t }; }), fotos: [], notas: [], creada: limAhora_(), lista: '', aprobada: '', carpeta: '' };
+      limGuardar_(d.sh, o); creadas++;
+    } else {
+      var o2 = limObj_(f);
+      if (o2.estado === 'Cancelada') { o2.estado = 'Pendiente'; }
+      if (o2.estado !== 'Aprobada' && (o2.entra !== entra || o2.hu !== hu)) { o2.entra = entra; o2.hu = hu; limGuardar_(d.sh, o2); }
+      else if (o2.estado === 'Pendiente' && o2.estado !== f.v[4]) limGuardar_(d.sh, o2);
+    }
+  });
+  // salidas que ya no existen (reserva cancelada): marcar Cancelada si no empezaron
+  d.filas.forEach(function (f) {
+    var o = limObj_(f);
+    if (o.salida >= hoy && !salidas[o.salida] && (o.estado === 'Pendiente')) { o.estado = 'Cancelada'; limGuardar_(d.sh, o); }
+  });
+  return creadas;
+}
+
+// ---------------- resumenes ----------------
+function limResumen_(o) {
+  var cam = limCamas_(o.hu);
+  return { codigo: o.codigo, salida: o.salida, entra: o.entra, hu: o.hu, estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length,
+    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada };
+}
+function limIncidencias_() {
+  var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return [];
+  var v = sh.getRange(2, 1, n - 1, LIM_ENC['Incidencias'].length).getValues(), out = [];
+  v.forEach(function (r, i) {
+    if (!r[0]) return;
+    out.push({ fila: i + 2, id: String(r[0]), fecha: String(r[1]), limpieza: String(r[2]), area: String(r[3]), txt: String(r[4]), prio: String(r[5]), estado: String(r[6]), costo: String(r[7]), fotos: limJson_(r[8], []), resuelta: String(r[9]), nota: String(r[10]) });
+  });
+  return out;
+}
+function limConsumibles_() {
+  var sh = limHoja_('Consumibles'), n = sh.getLastRow(); if (n < 2) return [];
+  var v = sh.getRange(2, 1, n - 1, 5).getValues(), out = [];
+  v.forEach(function (r, i) { if (r[0]) out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: limAbs_(r[2], 30), rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || '') }); });
+  return out;
+}
+function limPreventivo_() {
+  var sh = limHoja_('Preventivo'), n = sh.getLastRow(); if (n < 2) return [];
+  var v = sh.getRange(2, 1, n - 1, 5).getValues(), out = [], hoy = limHoy_();
+  v.forEach(function (r, i) {
+    if (!r[0]) return;
+    var cada = limAbs_(r[1], 90), ult = limYmd_(r[2]), vence = ult ? limSumaDias_(ult, cada) : '';
+    out.push({ fila: i + 2, nombre: String(r[0]), cada: cada, ultima: ult, vence: vence, dias: vence ? limDiasEntre_(hoy, vence) : null });
+  });
+  return out;
+}
+
+// ---------------- acciones del panel (bridge) ----------------
+function limLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function limpiezaLista(a) {
+  return limLock_(function () {
+    limSincronizar_();
+    var d = limFilasLimpiezas_(), hoy = limHoy_(), sal = [];
+    d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado !== 'Cancelada' && (o.salida >= limSumaDias_(hoy, -14))) sal.push(limResumen_(o)); });
+    sal.sort(function (x, y) { return x.salida < y.salida ? -1 : 1; });
+    return { ok: true, hoy: hoy, salidas: sal, incidencias: limIncidencias_(), consumibles: limConsumibles_(), preventivo: limPreventivo_() };
+  });
+}
+function limpiezaDetalle(a) {
+  var r = limBuscarCodigo_(a.codigo);
+  if (!r) return { error: 'nf' };
+  var o = r.o, cam = limCamas_(o.hu), areas = [], idx = {}, hechas = {};
+  o.hechas.forEach(function (k) { hechas[k] = 1; });
+  o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, tareas: [] }); } areas[idx[t.a]].tareas.push({ id: t.id, t: t.t, ok: !!hechas[t.id] }); });
+  return { ok: true, resumen: limResumen_(o), areas: areas, fotos: o.fotos, notas: o.notas, camasDorm: cam.dorm, link: LIM_LINK + o.token, incidencias: limIncidencias_().filter(function (x) { return x.limpieza === o.codigo; }) };
+}
+function limMarcar_(o, ids, v) {
+  var valid = {}, set = {};
+  o.tareas.forEach(function (t) { valid[t.id] = 1; });
+  o.hechas.forEach(function (k) { set[k] = 1; });
+  ids.forEach(function (k) { k = String(k); if (!valid[k]) return; if (v) set[k] = 1; else delete set[k]; });
+  o.hechas = Object.keys(set);
+  if (o.estado === 'Pendiente' && o.hechas.length) o.estado = 'En limpieza';
+  if (o.estado === 'Lista para inspección' && !v) o.estado = 'En limpieza';
+}
+function limpiezaMarcar(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    if (r.o.estado === 'Aprobada') return { error: 'aprobada' };
+    limMarcar_(r.o, (a.ids || []).slice(0, 200), !!a.v); limGuardar_(r.sh, r.o);
+    return { ok: true, resumen: limResumen_(r.o) };
+  });
+}
+function limpiezaListo(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    if (r.o.estado === 'Aprobada') return { error: 'aprobada' };
+    r.o.estado = 'Lista para inspección'; r.o.lista = limAhora_(); limGuardar_(r.sh, r.o);
+    limEmailDueno_('Limpieza lista para aprobar: salida del ' + r.o.salida, 'La limpieza de la salida del ' + r.o.salida + ' quedó lista para inspección (' + r.o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
+    return { ok: true, resumen: limResumen_(r.o) };
+  });
+}
+function limpiezaAprobar(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    r.o.estado = 'Aprobada'; r.o.aprobada = limAhora_(); limGuardar_(r.sh, r.o);
+    return { ok: true, resumen: limResumen_(r.o) };
+  });
+}
+function limpiezaDevolver(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    r.o.estado = 'En limpieza'; r.o.aprobada = ''; r.o.lista = '';
+    var nota = limTexto_(a.nota, 300); if (nota) r.o.notas.push({ ts: limAhora_(), de: 'Propietario', txt: nota });
+    limGuardar_(r.sh, r.o);
+    return { ok: true, resumen: limResumen_(r.o) };
+  });
+}
+function limpiezaLink(a) {
+  var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+  if (a.renovar) { r.o.token = limToken_(); limGuardar_(r.sh, r.o); }
+  return { ok: true, link: LIM_LINK + r.o.token };
+}
+function limpiezaIncidencia(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Incidencias');
+    if (a.accion === 'estado') {
+      var fila = parseInt(a.fila, 10); if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf' };
+      var est = ['Abierta', 'En seguimiento', 'Resuelta'].indexOf(a.estado) >= 0 ? a.estado : 'Abierta';
+      sh.getRange(fila, 7).setValue(est);
+      if (a.costo != null) sh.getRange(fila, 8).setNumberFormat('@').setValue(limTexto_(a.costo, 20));
+      if (a.nota != null) sh.getRange(fila, 11).setValue(limTexto_(a.nota, 300));
+      sh.getRange(fila, 10).setNumberFormat('@').setValue(est === 'Resuelta' ? limHoy_() : '');
+      return { ok: true };
+    }
+    var prio = ['Urgente', 'Media', 'Baja'].indexOf(a.prio) >= 0 ? a.prio : 'Media';
+    var id = 'INC-' + Utilities.formatDate(new Date(), limTz_(), 'yyMMddHHmmss');
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 11).setNumberFormat('@').setValues([[id, limHoy_(), limTexto_(a.limpieza, 20), limTexto_(a.area, 60), limTexto_(a.txt, 500), prio, 'Abierta', '', '[]', '', '']]);
+    return { ok: true, id: id };
+  });
+}
+function limpiezaConsumible(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf' };
+    var pct = Math.max(0, Math.min(100, Math.round(limAbs_(a.pct, 0))));
+    sh.getRange(fila, 2).setValue(pct);
+    if (a.repuesto) sh.getRange(fila, 4).setNumberFormat('@').setValue(limHoy_());
+    return { ok: true };
+  });
+}
+function limpiezaPreventivoHecho(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Preventivo'), fila = parseInt(a.fila, 10);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf' };
+    var f = limYmd_(a.fecha) || limHoy_(), cada = limAbs_(sh.getRange(fila, 2).getValue(), 90);
+    sh.getRange(fila, 3, 1, 3).setNumberFormat('@').setValues([[f, limSumaDias_(f, cada), 'Hecho el ' + f]]);
+    return { ok: true };
+  });
+}
+
+// ---------------- link publico de la persona de limpieza ----------------
+function limFallo_() {
+  var c = CacheService.getScriptCache(), n = parseInt(c.get('lim_fallos') || '0', 10) + 1;
+  c.put('lim_fallos', String(n), 600); return n;
+}
+function limEspera_() { return parseInt(CacheService.getScriptCache().get('lim_fallos') || '0', 10) >= 30; }
+function limTokenValido_(t) {
+  if (limEspera_()) return { error: 'espera' };
+  var r = limBuscarToken_(t);
+  if (!r) { limFallo_(); return { error: 'nf' }; }
+  var o = r.o, tope = limSumaDias_(o.entra && o.entra > o.salida ? o.entra : o.salida, 2);
+  if (o.estado === 'Cancelada') return { error: 'cancelada' };
+  if (limHoy_() > tope) return { error: 'vencido' };
+  return { r: r };
+}
+function limPublicoVista_(o) {
+  var areas = [], idx = {}, hechas = {}, fotos = {}, cam = limCamas_(o.hu);
+  o.hechas.forEach(function (k) { hechas[k] = 1; });
+  o.fotos.forEach(function (f) { fotos[f.area] = (fotos[f.area] || 0) + 1; });
+  o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, fotos: 0, tareas: [] }); } areas[idx[t.a]].tareas.push({ id: t.id, t: t.t, ok: !!hechas[t.id] }); });
+  areas.forEach(function (a) { a.fotos = fotos[a.area] || 0; });
+  return { ok: true, codigo: o.codigo, salida: o.salida, entra: o.entra, huespedes: o.hu, mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, dorm: cam.dorm,
+    estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
+}
+/** GET ?tipo=limpieza&t=TOKEN -> estado del checklist (sin datos del huésped). */
+function limpiezaPublico_(t) {
+  var v = limTokenValido_(t); if (v.error) return v;
+  return limPublicoVista_(v.r.o);
+}
+/** POST JSON (texto) {tipo:'limpieza_marcar'|'limpieza_listo'|'limpieza_problema'|'limpieza_foto', t, ...} */
+function limpiezaPublicoPost_(b) {
+  var v = limTokenValido_(b.t); if (v.error) return v;
+  return limLock_(function () {
+    var r = limBuscarToken_(b.t); if (!r) return { error: 'nf' };
+    var o = r.o;
+    if (o.estado === 'Aprobada') return { error: 'aprobada' };
+    var tipo = String(b.tipo || '');
+    if (tipo === 'limpieza_marcar') {
+      var ids = (b.ids || []).slice(0, 200); limMarcar_(o, ids, !!b.v); limGuardar_(r.sh, o); return limPublicoVista_(o);
+    }
+    if (tipo === 'limpieza_listo') {
+      o.estado = 'Lista para inspección'; o.lista = limAhora_(); limGuardar_(r.sh, o);
+      limEmailDueno_('Limpieza lista para aprobar: salida del ' + o.salida, 'La persona de limpieza marcó como lista la salida del ' + o.salida + ' (' + o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
+      return limPublicoVista_(o);
+    }
+    if (tipo === 'limpieza_problema') {
+      var txt = limTexto_(b.txt, 500); if (!txt) return { error: 'vacio' };
+      var urg = b.prio === 'Urgente', sh = limHoja_('Incidencias'), id = 'INC-' + Utilities.formatDate(new Date(), limTz_(), 'yyMMddHHmmss');
+      sh.getRange(sh.getLastRow() + 1, 1, 1, 11).setNumberFormat('@').setValues([[id, limHoy_(), o.codigo, limTexto_(b.area, 60), txt, urg ? 'Urgente' : 'Media', 'Abierta', '', '[]', '', '']]);
+      if (urg) limEmailDueno_('Problema URGENTE en la casa', 'Área: ' + limTexto_(b.area, 60) + '\n' + txt + '\n\nSalida del ' + o.salida + '. Abrí el panel > Limpieza > Mantenimiento.');
+      return { ok: true, id: id };
+    }
+    if (tipo === 'limpieza_foto') {
+      var mime = String(b.mime || ''), b64 = String(b.b64 || '');
+      if (!/^image\/(jpeg|png|webp)$/.test(mime) || !b64 || b64.length > 6000000) return { error: 'foto' };
+      if (o.fotos.length >= 120) return { error: 'limite' };
+      var carp = limCarpetaLimpieza_(o), area = limTexto_(b.area, 60) || 'General';
+      var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, area.replace(/[^\w\- ]+/g, '') + ' ' + limAhora_().replace(/[: ]/g, '-') + (mime === 'image/png' ? '.png' : '.jpg'));
+      var file = carp.createFile(blob);
+      o.fotos.push({ area: area, url: file.getUrl(), ts: limAhora_() });
+      limGuardar_(r.sh, o);
+      return { ok: true, fotos: o.fotos.filter(function (f) { return f.area === area; }).length };
+    }
+    return { error: 'tipo' };
+  });
+}
+function limCarpetaLimpieza_(o) {
+  var raiz = prop_('LIM_CARPETA'), carp;
+  try { carp = raiz ? DriveApp.getFolderById(raiz) : null; } catch (e) { carp = null; }
+  if (!carp) { carp = DriveApp.createFolder('Limpiezas CBC'); PropertiesService.getScriptProperties().setProperty('LIM_CARPETA', carp.getId()); }
+  var nombre = o.codigo + ' (salida ' + o.salida + ')', it = carp.getFoldersByName(nombre);
+  return it.hasNext() ? it.next() : carp.createFolder(nombre);
+}
+
+// ---------------- disparador (cada hora) ----------------
+/** Crea las limpiezas de las proximas salidas y avisa por email si un ingreso del dia no tiene la casa lista. */
+function limpiezaRevisar() {
+  limLock_(function () { limSincronizar_(); });
+  var d = limFilasLimpiezas_(), hoy = limHoy_(), hora = parseInt(Utilities.formatDate(new Date(), limTz_(), 'H'), 10), p = PropertiesService.getScriptProperties();
+  d.filas.forEach(function (f) {
+    var o = limObj_(f);
+    if (o.estado === 'Cancelada' || o.estado === 'Aprobada' || o.estado === 'Lista para inspección') return;
+    var clave = 'LIM_AL_' + o.codigo;
+    if (o.entra === hoy && hora >= 13 && !p.getProperty(clave)) {
+      p.setProperty(clave, '1');
+      limEmailDueno_('ATENCIÓN: hoy entra un huésped y la limpieza no está lista', 'Hoy hay ingreso a las 16:00 y la limpieza de la salida del ' + o.salida + ' está en estado "' + o.estado + '" (' + o.avance + ' %). Abrí el panel > Limpieza.');
+    }
+  });
+}
+function instalarDisparadorLimpieza() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'limpiezaRevisar') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('limpiezaRevisar').timeBased().everyHours(1).create();
+  Logger.log('Disparador limpiezaRevisar instalado (cada hora).');
+}
+/** Solo lectura: muestra que limpiezas se crearian. Ejecutar para probar. */
+function probarLimpieza() {
+  var est = limEstadias_(), hoy = limHoy_();
+  Logger.log('Estadias vivas: ' + est.length + ' | proximas salidas: ' + est.filter(function (s) { return s.co >= hoy; }).map(function (s) { return s.co; }).sort().slice(0, 5).join(', '));
+  Logger.log('Plantilla: ' + LIM_PLANTILLA.reduce(function (n, a) { return n + a[1].length; }, 0) + ' tareas en ' + LIM_PLANTILLA.length + ' areas');
+}
