@@ -67,6 +67,10 @@ tr.sel td{background:#faf3e8}tr.click{cursor:pointer}tr.click:hover td{backgroun
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .p-ok{background:#e6f0ea;color:#1f4d33}.p-warn{background:#faf3dc;color:#5c4708}.p-info{background:#eef2f3;color:#24343b}.p-off{background:#f1efe8;color:#5f5e5a}
 .p-air{border:1px solid #ff385c;color:#c4183c}.p-dir{border:1px solid #1f5fd1;color:#1f5fd1}
+.p-red{background:#c62828;color:#fff}.p-bad{background:#fbeee9;color:#7a2f1f}
+.lim-ar{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#fff}.lim-ar>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px}.lim-ar>summary::-webkit-details-marker{display:none}
+.lim-ar .lt{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid #eee7da;font-size:14px}.lim-ar .lt input{width:22px;height:22px;flex:none;margin-top:1px}.lim-ar .lt.ok span{color:var(--soft);text-decoration:line-through}
+.lim-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.lim-f input,.lim-f select,.lim-f textarea{font:15px "Manrope",sans-serif;padding:10px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px;box-sizing:border-box}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
 .tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;font:600 14px "Manrope",sans-serif;cursor:pointer;color:var(--ink)}
 .tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -175,6 +179,7 @@ main{position:relative}
     <button type="button" data-v="reservas">Reservas</button>
     <button type="button" data-v="contratos">Contratos</button>
     <button type="button" data-v="clientes">Clientes</button>
+    <button type="button" data-v="limpieza">Limpieza</button>
     <button type="button" data-v="resenas">Reseñas</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
     <button type="button" data-v="temporada">Reporte de temporadas</button>
@@ -239,6 +244,7 @@ main{position:relative}
       <div class="kpi"><span>Para revisar</span><b id="h-rev">–</b><small id="h-rev2"></small></div>
     </div>
     <div class="card" id="h-solc" style="margin-top:16px" hidden><h2>Solicitudes en curso</h2><div id="h-sol"></div></div>
+    <div class="card" id="h-lim" style="margin-top:16px" hidden></div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
       <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
@@ -323,6 +329,14 @@ main{position:relative}
     <div id="rvlist"><p class="muted">Cargando…</p></div>
   </section>
 
+  <section id="v-limpieza" hidden>
+    <p class="muted">Limpieza profunda de cada salida, problemas de la casa, consumibles y mantenimiento preventivo. La persona de limpieza completa el checklist desde un link privado en su celular; vos lo revisás y lo aprobás.</p>
+    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="man" aria-pressed="false">Mantenimiento</button><button type="button" data-t="con" aria-pressed="false">Consumibles</button></div>
+    <div class="muted" id="lim-msg" aria-live="polite" style="margin-top:8px"></div>
+    <div id="lim-body" style="margin-top:12px"><p class="muted">Cargando…</p></div>
+    <div class="card" id="lim-det" style="margin-top:16px" hidden></div>
+  </section>
+
   <section id="v-contratos" hidden>
     <p class="muted">Envíos de Zoho Sign (contratos y guías). Los contratos nuevos se siguen generando con la palabra clave en la charla del contrato.</p>
     <div class="tbl"><table><thead><tr><th>Documento</th><th>Huésped</th><th>Creado</th><th>Estado</th><th>Contrato</th></tr></thead><tbody id="zbody"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
@@ -386,10 +400,12 @@ const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden=false;g.textContent="Error en el panel: "+((e&&e.message)||e)}}catch(_){}}
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
+let LIMD=null,LIMBUSY=false,LIMTAB="sal",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();
 // views
-const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos"};
+const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza y mantenimiento"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs()}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}}));
+document.querySelectorAll("#lim-tabs button").forEach(b=>b.addEventListener("click",()=>{LIMTAB=b.dataset.t;limMsg("");drawLim()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes();stackTables()}));
 $("q").addEventListener("input",()=>{drawCli();stackTables()});
 // errors
@@ -958,7 +974,9 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{const pp=(PRECN||[]).slice(1).filter(x=>x[0]&&/^por/i.test(x[3]||""));
     if(pp.length){const ds=pp.map(x=>String(x[0])).sort();at.push(atnItem("precios|"+pp.length+"|"+ds[0]+"|"+ds[ds.length-1],`<div class="alert a-info"><b>Precios de Airbnb para aplicar</b> · ${pp.length} día${pp.length>1?"s":""} (${esc(ds[0])} a ${esc(ds[ds.length-1])}) cargados desde capturas, sin publicar en la web · pedile a Claude «aplicar precios»</div>`))}}catch(e){errBanner(e)}
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
+  try{limAtn(at)}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
+  try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()})}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   try{const sc=$("h-solc"),sb=$("h-sol");if(sc&&sb){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
     const SHP=["Contrato revisado","Contrato enviado","Contrato firmado","Seña recibida"],SHL=["Nueva","Contrato revisado · falta enviarlo","Esperando firma","Esperando seña"];
@@ -968,6 +986,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
     sb.innerHTML=L.join("")+(L.length?'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn h-gosol" type="button" style="min-height:36px;padding:0 16px">Ir a Solicitudes →</button></div>':"");
     sb.querySelectorAll(".h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}}catch(e){errBanner("Solicitudes en curso: "+((e&&e.message)||e))}
   try{drawAP()}catch(e){errBanner(e)}
+  try{drawLimHoy();if(!LIMD&&!LIMBUSY&&mcp)limCargar()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
@@ -979,6 +998,133 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
 <div class="ln"><b>Último respaldo:</b> ${esc(f)}${u[2]?" · "+esc(u[2]):""}</div>${u[3]?`<div class="ln muted">${esc(u[3])}</div>`:""}
 <div class="ln muted">Se guarda una copia de la planilla de clientes cada domingo en Drive (carpeta “Respaldos BCG”) y se conservan las últimas 8. Si falla, te llega un mail.</div>`}
 }
+/* ---- Limpieza y mantenimiento (servidor: Mantenimiento.gs, acciones limpieza* del bridge) ---- */
+function limF(s){const p=String(s||"").split("-");return p.length===3?p[2]+"/"+p[1]:""}
+function limFL(s){const p=String(s||"").split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:""}
+function limErr(c){return({nf:"no se encontró",aprobada:"la limpieza ya está aprobada",fallo:"falló, probá de nuevo",espera:"muchos intentos, esperá unos minutos",vacio:"falta el texto"})[c]||c}
+function limMsg(t,mal){const m=$("lim-msg");if(!m)return;m.textContent=t||"";m.style.color=mal?"#b3261e":""}
+async function limCall(tool,args){
+  if(!mcp)throw new Error("Abrí este panel desde claude.ai.");
+  const r=await mcp.callTool("BCG",tool,args||{});const p=pj(r.payload)||{};
+  if(p.error)throw new Error("Limpieza: "+limErr(p.error));
+  return p}
+function limPill(e){const m={"Pendiente":"p-off","En limpieza":"p-warn","Lista para inspección":"p-info","Aprobada":"p-ok"};return'<span class="pill '+(m[e]||"p-off")+'">'+esc(e==="Lista para inspección"?"Para aprobar":e)+'</span>'}
+function limMinMvd(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Montevideo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const g=t=>+(p.find(x=>x.type===t)||{value:0}).value;return g("hour")*60+g("minute")}
+function limDur(m){const h=Math.floor(m/60),n=m%60;return h?h+" h"+(n?" "+n+" min":""):n+" min"}
+async function limCargar(){
+  if(!mcp)return;
+  LIMBUSY=true;
+  try{LIMD=await limCall("limpiezaLista",{})}catch(e){LIMD={err:(e&&e.message)||String(e)}}
+  LIMBUSY=false;
+  try{drawLim()}catch(e){errBanner(e)}
+  try{if(!$("v-hoy").hidden)drawHoy()}catch(e){errBanner(e)}
+}
+function drawLim(){
+  const body=$("lim-body"),det=$("lim-det");if(!body)return;
+  document.querySelectorAll("#lim-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===LIMTAB));
+  if(!LIMD){body.innerHTML='<p class="muted">Cargando…</p>';det.hidden=true;return}
+  if(LIMD.err){body.innerHTML='<div class="alert a-bad"><b>No se pudo cargar Limpieza.</b> '+esc(LIMD.err)+'</div>';det.hidden=true;return}
+  if(LIMTAB==="sal"){limTabla(body);if(LIMSEL&&(LIMD.salidas||[]).some(s=>s.codigo===LIMSEL))limAbrir(LIMSEL,true);else{LIMSEL=null;det.hidden=true}}
+  else{det.hidden=true;if(LIMTAB==="man")limDrawMan(body);else limDrawCon(body)}
+  stackTables()}
+function limTabla(body){
+  const L=LIMD.salidas||[];
+  if(!L.length){body.innerHTML='<p class="muted">No hay salidas próximas. Las limpiezas de los próximos 45 días se crean solas.</p>';return}
+  body.innerHTML='<div class="tbl stk"><table style="min-width:660px"><thead><tr><th>Salida</th><th>Ingresa</th><th>Camas a preparar</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+L.map(s=>
+    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.entra?limF(s.entra)+(s.hu?' · '+s.hu+' huésp.':''):'Sin ingreso próximo')+'</td><td>'+esc(s.camas)+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
+  body.querySelectorAll("tr[data-c]").forEach(tr=>tr.onclick=()=>limAbrir(tr.dataset.c));
+  stackTables()}
+async function limAbrir(codigo,quieto){
+  LIMSEL=codigo;
+  document.querySelectorAll("#lim-body tr[data-c]").forEach(t=>t.classList.toggle("sel",t.dataset.c===codigo));
+  const det=$("lim-det");det.hidden=false;if(!quieto)det.innerHTML='<p class="muted">Cargando…</p>';
+  try{const d=await limCall("limpiezaDetalle",{codigo:codigo});if(LIMSEL!==codigo)return;LIMDET=d;limDrawDet(d)}
+  catch(e){det.innerHTML='<div class="alert a-bad">'+esc((e&&e.message)||e)+'</div>'}}
+function limAplicar(res){
+  if(!res)return;
+  const L=(LIMD&&LIMD.salidas)||[],i=L.findIndex(s=>s.codigo===res.codigo);if(i>=0)L[i]=res;
+  if(LIMDET&&LIMDET.resumen&&LIMDET.resumen.codigo===res.codigo)LIMDET.resumen=res;
+  const b=$("lim-body");if(b&&LIMTAB==="sal")limTabla(b)}
+function limDrawDet(d){
+  const r=d.resumen,det=$("lim-det"),blq=r.estado==="Aprobada",fot={};
+  (d.fotos||[]).forEach(f=>{(fot[f.area]=fot[f.area]||[]).push(f)});
+  const areas=(d.areas||[]).map(a=>{
+    const n=a.tareas.length,ok=a.tareas.filter(t=>t.ok).length,fs=fot[a.area]||[];
+    return'<details class="lim-ar" data-a="'+esc(a.area)+'"'+(LIMOPEN.has(a.area)?" open":"")+'><summary><span>'+esc(a.area)+'</span><span class="pill '+(ok===n?"p-ok":"p-off")+'">'+ok+'/'+n+(fs.length?' · '+fs.length+' 📷':'')+'</span></summary>'
+      +a.tareas.map(t=>'<label class="lt'+(t.ok?" ok":"")+'"><input type="checkbox" data-id="'+esc(t.id)+'"'+(t.ok?" checked":"")+(blq?" disabled":"")+'><span>'+esc(t.t)+'</span></label>').join("")
+      +(fs.length?'<div class="lt" style="gap:14px;flex-wrap:wrap">'+fs.map((f,i)=>/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(f.url||"")?'<a href="'+esc(f.url)+'" target="_blank" rel="noopener">Foto '+(i+1)+'</a>':"").join("")+'</div>':"")+'</details>'}).join("");
+  const inc=(d.incidencias||[]).map(x=>'<div class="ln">'+(x.prio==="Urgente"?'<span class="pill p-red">Urgente</span> ':'')+'<b>'+esc(x.area||"General")+'</b> · '+esc(x.txt)+' · <span class="muted">'+esc(x.estado)+'</span></div>').join("");
+  const wa='https:\/\/wa.me\/?text='+encodeURIComponent("Hola, este es el link de la limpieza de la salida del "+limFL(r.salida)+": "+d.link);
+  det.innerHTML='<h2>Salida del '+limFL(r.salida)+(r.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</h2>'
+    +'<p class="muted" style="margin:0 0 6px">'+(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00'+(r.hu?' · '+r.hu+' huésped'+(r.hu===1?'':'es'):''):'Sin ingreso próximo registrado')+' · '+esc(r.camas)+'</p>'
+    +'<p style="margin:4px 0">'+limPill(r.estado)+' <b>'+r.avance+' %</b> · '+r.hechas+' de '+r.total+' tareas · '+(r.fotos||0)+' foto(s)'+(r.lista?' · lista el '+esc(r.lista):'')+(r.aprobada?' · aprobada el '+esc(r.aprobada):'')+'</p>'
+    +'<div class="pbar" style="margin:6px 0 10px"><i style="width:'+r.avance+'%"></i></div>'
+    +'<div class="lim-f"><button type="button" class="btn" id="lim-cp">Copiar link</button><a class="btn" id="lim-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a><button type="button" class="btn" id="lim-rn">Renovar link</button>'
+    +'<button type="button" class="btn" id="lim-ap"'+(blq?" disabled":"")+'>Aprobar limpieza</button><button type="button" class="btn" id="lim-dv">Devolver a limpieza</button></div>'
+    +'<p class="muted" style="margin:6px 0 0">El link es privado, sin datos del huésped, y vence 2 días después del siguiente ingreso. Al aprobar queda en solo lectura. Si renovás el link, el anterior deja de funcionar.</p>'
+    +'<div class="lim-f" id="lim-dvbox" hidden><textarea id="lim-dvn" rows="2" placeholder="Qué falta o qué hay que repetir (opcional)" style="flex:1;min-width:220px" aria-label="Nota para la persona de limpieza"></textarea><button type="button" class="btn" id="lim-dvok">Devolver</button></div>'
+    +(inc?'<h3 style="font:700 15px Manrope,sans-serif;margin:14px 0 4px">Problemas de esta limpieza</h3>'+inc:'')
+    +'<div style="margin-top:12px">'+areas+'</div>';
+  det.querySelectorAll("details.lim-ar").forEach(x=>x.addEventListener("toggle",()=>{if(x.open)LIMOPEN.add(x.dataset.a);else LIMOPEN.delete(x.dataset.a)}));
+  det.querySelectorAll("input[data-id]").forEach(c=>c.onchange=async()=>{
+    const on=c.checked;c.disabled=true;
+    try{const p=await limCall("limpiezaMarcar",{codigo:r.codigo,ids:[c.dataset.id],v:on});
+      (LIMDET.areas||[]).forEach(a=>a.tareas.forEach(t=>{if(t.id===c.dataset.id)t.ok=on}));
+      limAplicar(p.resumen);if(LIMDET&&LIMDET.resumen.codigo===r.codigo)limDrawDet(LIMDET)}
+    catch(e){c.checked=!on;c.disabled=false;errBanner(e)}});
+  $("lim-cp").onclick=()=>{copiar(d.link);limMsg("Link copiado.")};
+  $("lim-rn").onclick=async()=>{const b=$("lim-rn");b.disabled=true;try{await limCall("limpiezaLink",{codigo:r.codigo,renovar:true});limMsg("Link nuevo creado. El anterior ya no sirve: mandale el nuevo.");await limAbrir(r.codigo,true)}catch(e){errBanner(e)}b.disabled=false};
+  $("lim-ap").onclick=async()=>{const b=$("lim-ap");b.disabled=true;try{const p=await limCall("limpiezaAprobar",{codigo:r.codigo});limAplicar(p.resumen);limMsg("Limpieza aprobada. El link quedó en solo lectura.");await limAbrir(r.codigo,true);limCargar()}catch(e){b.disabled=false;errBanner(e)}};
+  $("lim-dv").onclick=()=>{$("lim-dvbox").hidden=!$("lim-dvbox").hidden};
+  $("lim-dvok").onclick=async()=>{const b=$("lim-dvok");b.disabled=true;try{const p=await limCall("limpiezaDevolver",{codigo:r.codigo,nota:$("lim-dvn").value});limAplicar(p.resumen);limMsg("Devuelta a limpieza. La persona ve tu nota en el link.");await limAbrir(r.codigo,true);limCargar()}catch(e){errBanner(e)}b.disabled=false}}
+function limOpts(l,v){return l.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join("")}
+function limDrawMan(body){
+  const I=(LIMD.incidencias||[]).slice().sort((a,b)=>((a.estado==="Resuelta")-(b.estado==="Resuelta"))||((b.prio==="Urgente")-(a.prio==="Urgente"))||String(b.fecha).localeCompare(String(a.fecha)));
+  const P=LIMD.preventivo||[],areas=(LIMDET&&LIMDET.areas)?LIMDET.areas.map(a=>a.area):[];
+  let h='<div class="card"><h2>Problemas e incidencias</h2><div class="lim-f"><input id="lim-na" list="lim-al" placeholder="Área (ej. Cocina)" aria-label="Área"><datalist id="lim-al">'+areas.map(a=>'<option value="'+esc(a)+'">').join("")+'</datalist>'
+    +'<input id="lim-nt" placeholder="Qué pasa" aria-label="Descripción del problema" style="flex:1;min-width:200px"><select id="lim-np" aria-label="Prioridad">'+limOpts(["Media","Urgente","Baja"],"Media")+'</select><button type="button" class="btn" id="lim-nok">Agregar</button></div>';
+  h+=I.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:780px"><thead><tr><th>Fecha</th><th>Área</th><th>Descripción</th><th>Prioridad</th><th>Estado</th><th>Costo U</th><th>Nota</th><th></th></tr></thead><tbody>'+I.map(x=>
+    '<tr data-f="'+x.fila+'"><td>'+esc(x.fecha)+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+'</td><td><span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio)+'</span></td><td><select data-k="e" aria-label="Estado">'+limOpts(["Abierta","En seguimiento","Resuelta"],x.estado)+'</select></td><td><input data-k="c" value="'+esc(x.costo)+'" style="width:96px" aria-label="Costo en pesos"></td><td><input data-k="n" value="'+esc(x.nota)+'" aria-label="Nota"></td><td><button type="button" class="chip" data-k="g">Guardar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">No hay problemas registrados.</p>';
+  h+='</div><div class="card" style="margin-top:16px"><h2>Mantenimiento preventivo</h2>';
+  h+='<div class="tbl stk"><table style="min-width:640px"><thead><tr><th>Tarea</th><th>Cada</th><th>Última vez</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>'+P.map(x=>{
+    const pl=x.dias==null?'<span class="pill p-off">Sin registrar</span>':x.dias<0?'<span class="pill p-red">Vencido hace '+(-x.dias)+' día'+(x.dias===-1?'':'s')+'</span>':x.dias<=14?'<span class="pill p-warn">Vence en '+x.dias+' día'+(x.dias===1?'':'s')+'</span>':'<span class="pill p-ok">Al día</span>';
+    return'<tr><td>'+esc(x.nombre)+'</td><td>'+x.cada+' días</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+pl+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>'}).join("")+'</tbody></table></div></div>';
+  body.innerHTML=h;
+  $("lim-nok").onclick=async()=>{const t=$("lim-nt").value.trim();if(!t){limMsg("Escribí qué pasa.",true);return}
+    const b=$("lim-nok");b.disabled=true;
+    try{await limCall("limpiezaIncidencia",{accion:"nueva",area:$("lim-na").value,txt:t,prio:$("lim-np").value,limpieza:LIMSEL||""});limMsg("Problema agregado.");await limCargar()}catch(e){errBanner(e)}b.disabled=false};
+  body.querySelectorAll("button[data-k=g]").forEach(b=>b.onclick=async()=>{const tr=b.closest("tr");b.disabled=true;
+    try{await limCall("limpiezaIncidencia",{accion:"estado",fila:+tr.dataset.f,estado:tr.querySelector("[data-k=e]").value,costo:tr.querySelector("[data-k=c]").value,nota:tr.querySelector("[data-k=n]").value});limMsg("Guardado.");await limCargar()}catch(e){b.disabled=false;errBanner(e)}});
+  body.querySelectorAll("button[data-pf]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+    try{await limCall("limpiezaPreventivoHecho",{fila:+b.dataset.pf});limMsg("Anotado: hecho hoy.");await limCargar()}catch(e){b.disabled=false;errBanner(e)}})}
+function limDrawCon(body){
+  const C=LIMD.consumibles||[],bajos=C.filter(x=>x.pct<=x.min);
+  body.innerHTML='<div class="card"><h2>Consumibles</h2>'+(bajos.length?'<div class="alert a-bad"><b>Para comprar:</b> '+bajos.map(x=>esc(x.nombre)).join(", ")+'</div>':'<p class="muted">Nada para comprar por ahora.</p>')
+    +'<div class="tbl stk"><table style="min-width:640px"><thead><tr><th>Consumible</th><th>Stock %</th><th>Mínimo %</th><th>Última reposición</th><th>Estado</th><th></th></tr></thead><tbody>'+C.map(x=>
+      '<tr data-f="'+x.fila+'"><td>'+esc(x.nombre)+'</td><td><input type="number" min="0" max="100" step="5" data-k="p" value="'+esc(x.pct)+'" style="width:84px" aria-label="Stock en porcentaje"></td><td>'+esc(x.min)+' %</td><td>'+(x.rep?esc(/^\d{4}-/.test(x.rep)?limFL(x.rep):x.rep):'—')+'</td><td>'+(x.pct<=x.min?'<span class="pill p-red">Comprar</span>':'<span class="pill p-ok">Hay</span>')+'</td><td><button type="button" class="chip" data-k="g">Guardar</button> <button type="button" class="chip" data-k="r">Repuse (100 %)</button></td></tr>').join("")+'</tbody></table></div></div>';
+  body.querySelectorAll("tr[data-f]").forEach(tr=>{
+    const go=async(b,pct,rep)=>{b.disabled=true;try{await limCall("limpiezaConsumible",{fila:+tr.dataset.f,pct:pct,repuesto:!!rep});limMsg("Guardado.");await limCargar()}catch(e){b.disabled=false;errBanner(e)}};
+    tr.querySelector("[data-k=g]").onclick=function(){go(this,tr.querySelector("[data-k=p]").value,false)};
+    tr.querySelector("[data-k=r]").onclick=function(){go(this,100,true)}})}
+function drawLimHoy(){
+  const c=$("h-lim");if(!c)return;
+  if(!LIMD){c.hidden=true;return}
+  if(LIMD.err){c.hidden=false;c.innerHTML='<h2>Limpieza de salidas</h2><p class="muted">No disponible por ahora: '+esc(LIMD.err)+'</p>';return}
+  const hoy=LIMD.hoy,P=(LIMD.salidas||[]).filter(s=>s.salida>=hoy).slice(0,3);
+  const urg=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"),bajos=(LIMD.consumibles||[]).filter(x=>x.pct<=x.min);
+  c.hidden=false;
+  c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:6px 0"><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+' · ingresan '+(s.entra?limF(s.entra):'sin fecha')+' · '+limPill(s.estado)+' · '+s.avance+' %</div>').join(""):'<p class="muted">No hay salidas próximas.</p>')
+    +'<div class="ln muted" style="margin-top:8px">Problemas abiertos: '+urg.length+(urg.filter(x=>x.prio==="Urgente").length?' ('+urg.filter(x=>x.prio==="Urgente").length+' urgente'+(urg.filter(x=>x.prio==="Urgente").length===1?'':'s')+')':'')+' · Consumibles para comprar: '+bajos.length+'</div>'
+    +'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" id="h-limgo" style="min-height:36px;padding:0 16px">Ir a Limpieza →</button></div>';
+  $("h-limgo").onclick=()=>{document.querySelector('nav button[data-v="limpieza"]').click()}}
+function limAtn(at){
+  if(!LIMD||LIMD.err)return;
+  const hoy=LIMD.hoy,m=limMinMvd(),falta=960-m;
+  (LIMD.salidas||[]).forEach(s=>{
+    if(s.entra===hoy&&s.estado!=="Aprobada"&&falta<120&&falta>-240)
+      at.push(atnFijo('<div class="alert a-bad"><b>Limpieza sin aprobar</b> · hoy ingresan huéspedes a las 16:00 ('+(falta>0?'faltan '+limDur(falta):'ya pasó la hora')+') · salida del '+limF(s.salida)+' · '+esc(s.estado)+' · '+s.avance+' % · <a href="#" class="h-golim">Ir a Limpieza</a></div>'))});
+  (LIMD.incidencias||[]).filter(x=>x.prio==="Urgente"&&x.estado!=="Resuelta").forEach(x=>
+    at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-golim">Ir a Limpieza</a></div>')))}
 // ---- Reporte de temporadas ----
 let TSEL=null;
 // Datos del reporte del 03/12/2026 (PDF). Temporadas cerradas: no cambian. 2027: gastos pendientes de carga.
@@ -1579,7 +1725,7 @@ function verPDF(){try{const v=curV,title=PVIEWS[v];if(!title)return;const blob=m
   catch(e){$("gmsg").hidden=false;$("gmsg").textContent="No se pudo abrir el PDF. Permití las ventanas emergentes de este sitio o usá Descargar PDF."}}
 $("bver").addEventListener("click",verPDF);
 setActs("calendario");
-$("reload").addEventListener("click",()=>{const b=$("reload");if(b.disabled)return;const t0=b.textContent;b.disabled=true;b.textContent="Actualizando…";const L=[];try{ZO=null;calInit=false;L.push(loadAll(true));if(!$("v-contratos").hidden)L.push(loadZoho());if(!$("v-resenas").hidden)L.push(loadRev(true));if(!$("v-calendario").hidden)L.push(drawCal());if(!$("v-solicitudes").hidden)L.push(syncMail())}catch(_){}Promise.all(L.map(p=>Promise.resolve(p).catch(()=>{}))).then(()=>{b.disabled=false;b.textContent=t0})});
+$("reload").addEventListener("click",()=>{const b=$("reload");if(b.disabled)return;const t0=b.textContent;b.disabled=true;b.textContent="Actualizando…";const L=[];try{ZO=null;calInit=false;LIMD=null;L.push(loadAll(true));if(!$("v-contratos").hidden)L.push(loadZoho());if(!$("v-resenas").hidden)L.push(loadRev(true));if(!$("v-calendario").hidden)L.push(drawCal());if(!$("v-solicitudes").hidden)L.push(syncMail());if(!$("v-limpieza").hidden)L.push(limCargar())}catch(_){}Promise.all(L.map(p=>Promise.resolve(p).catch(()=>{}))).then(()=>{b.disabled=false;b.textContent=t0})});
 /* Propiedades extra opcionales: si el proyecto de Apps Script define privModulo, el selector de propiedad suma otra opcion. */
 let PRIVON=false;
 async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})).payload;if(typeof r==="string")r=JSON.parse(r);if(!r||!r.vistas)return;
