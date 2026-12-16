@@ -33,6 +33,7 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .kpi span{font-size:13px;color:var(--soft)}.kpi b{display:block;font:500 34px/1.1 "Cormorant Garamond",serif}.kpi small{font-size:12px;color:var(--soft)}
+.kpi.rojo{background:#c62828;border-color:#c62828}.kpi.rojo span,.kpi.rojo b,.kpi.rojo small{color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 
 #as-open{white-space:nowrap}#as-open svg{width:18px;height:18px}
@@ -926,6 +927,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const nm=a=>a.map(s=>s.name.split(" ")[0]).join(", ");
   $("h-ll").textContent=ll.length;$("h-ll2").textContent=ll.length?nm(ll):"Sin llegadas hoy";
   $("h-sa").textContent=sa.length;$("h-sa2").textContent=sa.length?nm(sa):"Sin salidas hoy";
+  try{$("h-ll").closest(".kpi").classList.toggle("rojo",ll.length>0);$("h-sa").closest(".kpi").classList.toggle("rojo",sa.length>0)}catch(e){}
   const cam=live.filter(s=>chan(s)==="Airbnb"&&/^enviado/i.test(s.pay)&&!/^s[ií]/i.test(s.bank)).map(s=>{
     const m=/USD\s*([\d.]+)/.exec(s.pay),d=/llega(?:\s+a más tardar)?\s*(\d{4}-\d{2}-\d{2})/.exec(s.pay);
     return{s,amt:m?parseFloat(m[1]):0,due:d?d[1]:"",late:!!d&&d[1]<hoy}});
