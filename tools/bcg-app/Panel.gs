@@ -20,6 +20,12 @@ function doGet(e) {
     try { rc = e.parameter.tipo === 'cancelar' ? cancelarPublico_(e.parameter.codigo, e.parameter.v) : cancelarInfoPublico_(e.parameter.codigo); } catch (err) { rc = { error: 'fallo' }; }
     return ContentService.createTextOutput(JSON.stringify(rc)).setMimeType(ContentService.MimeType.JSON);
   }
+  // Link publico de la persona de limpieza: checklist de la salida (sin datos del huesped; exige token largo).
+  if (e && e.parameter && e.parameter.tipo === 'limpieza') {
+    var rl;
+    try { rl = limpiezaPublico_(e.parameter.t); } catch (err) { rl = { error: 'fallo' }; }
+    return ContentService.createTextOutput(JSON.stringify(rl)).setMimeType(ContentService.MimeType.JSON);
+  }
   var html = '';
   try {
     var r = UrlFetchApp.fetch(PANEL_URL, { muteHttpExceptions: true });
@@ -30,6 +36,21 @@ function doGet(e) {
   return out.setTitle('Bela Cembalo Group - Panel')
     .setFaviconUrl('https://belacembalogroup.com/panel/favicon.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+// Pedidos publicos por POST (texto JSON, Content-Type text/plain). Hoy solo la persona de limpieza: marcar tareas, fotos, problemas y "lista".
+function doPost(e) {
+  var res;
+  try {
+    var txt = (e && e.postData && e.postData.contents) || '';
+    if (txt.length > 8000000) res = { error: 'grande' };
+    else {
+      var b = JSON.parse(txt);
+      if (b && /^limpieza_/.test(String(b.tipo || ''))) res = limpiezaPublicoPost_(b);
+      else res = { error: 'tipo' };
+    }
+  } catch (err) { res = { error: 'fallo' }; }
+  return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // Unico punto de entrada del panel. Devuelve siempre un texto JSON.
@@ -70,6 +91,16 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'whatsappResponder') out = waResponder_(a);
   else if (server === 'BCG' && tool === 'whatsappTraducir') out = waTraducirPanel_(a);
   else if (server === 'BCG' && tool === 'calendarioActualizar') out = webCalendarioActualizar_();
+  else if (server === 'BCG' && tool === 'limpiezaLista') out = limpiezaLista(a);
+  else if (server === 'BCG' && tool === 'limpiezaDetalle') out = limpiezaDetalle(a);
+  else if (server === 'BCG' && tool === 'limpiezaMarcar') out = limpiezaMarcar(a);
+  else if (server === 'BCG' && tool === 'limpiezaListo') out = limpiezaListo(a);
+  else if (server === 'BCG' && tool === 'limpiezaAprobar') out = limpiezaAprobar(a);
+  else if (server === 'BCG' && tool === 'limpiezaDevolver') out = limpiezaDevolver(a);
+  else if (server === 'BCG' && tool === 'limpiezaLink') out = limpiezaLink(a);
+  else if (server === 'BCG' && tool === 'limpiezaIncidencia') out = limpiezaIncidencia(a);
+  else if (server === 'BCG' && tool === 'limpiezaConsumible') out = limpiezaConsumible(a);
+  else if (server === 'BCG' && tool === 'limpiezaPreventivoHecho') out = limpiezaPreventivoHecho(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
@@ -82,7 +113,7 @@ function bridge(server, tool, argsJson, token) {
 var CACHE_HOJAS_SEG = 90;
 function esEscritura_(server, tool) {
   if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
-  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir'].indexOf(tool) < 0;
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir', 'limpiezaLista', 'limpiezaDetalle'].indexOf(tool) < 0;
   return false;
 }
 function cacheGen_() {
