@@ -68,6 +68,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .sheet label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
 .sheet select,.sheet textarea{width:100%;font-size:18px;border:2px solid #c9c0ad;border-radius:12px;padding:12px;background:#fff}
 .sheet textarea{min-height:120px;resize:vertical}
+.sheet label.btn{display:flex;font-size:17px;margin:14px 0 0;width:100%}
 .sheet .urg{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-weight:700;font-size:18px;min-height:48px}
 .sheet .urg input{width:28px;height:28px;flex:none}
 .sheet .row{display:flex;gap:10px;margin-top:16px}
@@ -241,16 +242,31 @@ function closeSheet(){const o=$("ov");if(o)o.remove()}
 function openSheet(html){closeSheet();$("toast").hidden=true;const o=document.createElement("div");o.className="ov";o.id="ov";o.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';o.addEventListener("click",e=>{if(e.target===o)closeSheet()});document.body.appendChild(o);return o}
 function problemSheet(i){
   const opts=V.areas.map((a,k)=>'<option value="'+k+'"'+(k===i?' selected':'')+'>'+esc(a.area)+'</option>').join('');
-  const o=openSheet('<h2>Reportar un problema</h2><label for="pa">Área</label><select id="pa">'+opts+'</select><label for="pt">¿Qué pasó?</label><textarea id="pt" maxlength="1000"></textarea><label class="urg"><input type="checkbox" id="pu"> Es urgente</label><p class="err" id="pe" role="alert"></p><div class="row"><button class="btn" id="px">Cancelar</button><button class="btn pri" id="ps">Enviar</button></div>');
+  const o=openSheet('<h2>Reportar un problema</h2><label for="pa">Área</label><select id="pa">'+opts+'</select><label for="pt">¿Qué pasó?</label><textarea id="pt" maxlength="1000"></textarea><label class="urg"><input type="checkbox" id="pu"> Es urgente</label><label class="btn" id="pfl">Adjuntar foto (opcional)<input type="file" accept="image/*" capture="environment" id="pf" hidden></label><p class="st" id="pfs" role="status" style="padding:6px 0 0"></p><p class="err" id="pe" role="alert"></p><div class="row"><button class="btn" id="px">Cancelar</button><button class="btn pri" id="ps">Enviar</button></div>');
+  let pfile=null;
   o.querySelector("#px").onclick=closeSheet;
+  o.querySelector("#pf").onchange=function(){
+    pfile=this.files&&this.files[0]||null;this.value="";
+    o.querySelector("#pfl").firstChild.nodeValue=pfile?"Cambiar foto":"Adjuntar foto (opcional)";
+    o.querySelector("#pfs").textContent=pfile?"Foto lista para enviar ✓ ("+pfile.name+")":"";
+  };
   o.querySelector("#ps").onclick=async function(){
     const txt=o.querySelector("#pt").value.trim(),err=o.querySelector("#pe");
     if(!txt){err.textContent="Escribí qué pasó.";return}
     const ar=V.areas[+o.querySelector("#pa").value];
     this.disabled=true;this.textContent="Enviando…";
     const r=await post({tipo:"limpieza_problema",area:ar?ar.area:"",txt:txt,prio:o.querySelector("#pu").checked?"Urgente":"Media"});
-    if(r&&r.ok){closeSheet();toast("Problema enviado. Gracias.")}
-    else{this.disabled=false;this.textContent="Enviar";err.textContent=actionErr(r&&r.error)}
+    if(!(r&&r.ok)){this.disabled=false;this.textContent="Enviar";err.textContent=actionErr(r&&r.error);return}
+    if(!pfile){closeSheet();toast("Problema enviado. Gracias.");return}
+    o.querySelector("#pfs").textContent="Problema enviado. Subiendo la foto…";
+    let msg="Problema enviado con foto. Gracias.",bad=false;
+    try{
+      const b64=await reducir(pfile);
+      const f=await post({tipo:"limpieza_foto",area:ar?ar.area:"",mime:"image/jpeg",b64:b64,inc:r.id});
+      if(f&&f.ok){if(ar&&f.fotos!=null)ar.fotos=Number(f.fotos)||ar.fotos;if(f.inc===false)msg="El problema se envió, la foto quedó en el área."}
+      else{msg="El problema se envió, pero la foto no se pudo subir.";bad=true}
+    }catch(e){msg="El problema se envió, pero no se pudo leer la foto.";bad=true}
+    closeSheet();render();toast(msg,bad);
   };
   o.querySelector("#pt").focus();
 }
