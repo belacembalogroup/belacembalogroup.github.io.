@@ -1024,6 +1024,7 @@ function reservaCancelada(a) {
   if (accion === 'restaurar') {
     previstos.push('Quitar la marca de cancelada de ' + cod + ' (Mis reservas vuelve a mostrarla activa)');
     previstos.push('Estadias: la fila de ' + cod + ' vuelve a Confirmada');
+    previstos.push('Bloqueos directos: las fechas de ' + cod + ' se vuelven a bloquear en la web');
     out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
     if (prueba) return out;
     var s0 = et.solicitud || {};
@@ -1032,11 +1033,14 @@ function reservaCancelada(a) {
     if (et.devolucion && et.devolucion.estado === 'pendiente') delete et.devolucion;
     f.setContent(JSON.stringify(j, null, 2));
     try { out.estadias = estadiaMarcarCancelada_(cod, false, true, hoy); } catch (e) { out.estadias = 'No pude actualizar Estadias: ' + e.message; }
+    try { out.bloqueo = bloqueoDirectoMarcar_(cod, true, j); } catch (e) { out.bloqueo = 'No pude actualizar Bloqueos directos: ' + e.message; }
+    try { webCalendarioActualizar_(); } catch (e) {}
     out.guardado = true; return out;
   }
   var nosotros = a.nosotros === true || a.nosotros === 'true' || a.nosotros === '1';
   previstos.push('Marcar ' + cod + ' como cancelada en Mis reservas');
   previstos.push('Estadias: marcar la fila de ' + cod + ' como ' + (nosotros ? 'Cancelada (anfitrión): sigue contando como visita del huésped' : 'Cancelada: no cuenta como visita'));
+  previstos.push('Bloqueos directos: liberar las fechas de ' + cod + ' en la web y en el calendario que recibe Airbnb');
   var calcDev = calcularDevolucion_(j, nosotros);
   if (calcDev.aDevolver > 0) previstos.push('Devolución a hacer: ' + usd_(calcDev.aDevolver) + ' (pagado ' + usd_(calcDev.pagado) + (calcDev.retencion > 0 ? ', retención ' + Math.round(calcDev.pct * 100) + ' % de la seña = ' + usd_(calcDev.retencion) : ', sin retención') + '), plazo ' + fecha_(calcDev.plazo));
   previstos.push(avisar ? (j.aviso_cancelada ? 'El aviso de cancelación ya se había enviado antes (no se repite)' : textoAviso_('cancelación', j, cod)) : 'No se avisa al huésped (lo decidiste vos)');
@@ -1053,6 +1057,8 @@ function reservaCancelada(a) {
   }
   f.setContent(JSON.stringify(j, null, 2));
   try { out.estadias = estadiaMarcarCancelada_(cod, nosotros, false, hoy); } catch (e) { out.estadias = 'No pude actualizar Estadias: ' + e.message; }
+  try { out.bloqueo = bloqueoDirectoMarcar_(cod, false, j); } catch (e) { out.bloqueo = 'No pude actualizar Bloqueos directos: ' + e.message; }
+  try { webCalendarioActualizar_(); } catch (e) {}
   if (avisar && !j.aviso_cancelada) {
     var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'cancelación');
@@ -1060,6 +1066,90 @@ function reservaCancelada(a) {
   }
   out.guardado = true;
   return out;
+}
+
+/** Libera (restaurar = false) o vuelve a bloquear (restaurar = true) las fechas de una reserva directa en la pestaña "Bloqueos directos" (la web y el calendario que recibe Airbnb salen de ahi). Devuelve un texto. */
+function bloqueoDirectoMarcar_(cod, restaurar, j) {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), bl = ss.getSheetByName('Bloqueos directos');
+  var fila = bl ? filaEnColumna_(bl, 1, cod) : 0;
+  if (!restaurar) {
+    if (fila > 0) { bl.deleteRow(fila); return 'Bloqueos directos: fechas liberadas'; }
+    return 'Bloqueos directos: no había bloqueo de ' + cod;
+  }
+  if (fila > 0) return 'Bloqueos directos: ya estaba bloqueado';
+  if (!bl) { bl = ss.insertSheet('Bloqueos directos'); bl.getRange(1, 1, 1, 3).setValues([['Código', 'Desde', 'Hasta']]); }
+  bl.getRange(bl.getLastRow() + 1, 1, 1, 3).setNumberFormat('@').setValues([[cod, j.llegada, j.salida]]);
+  return 'Bloqueos directos: fechas bloqueadas de nuevo';
+}
+
+/* ---------- Cancelacion pedida por el huesped desde Mis reservas (publica: codigo + verificacion) ---------- */
+// La llama doGet (Panel.gs):  ?tipo=cancelar_info&codigo=CBC-...        -> informa que pasaria (no cambia nada)
+//                              ?tipo=cancelar&codigo=CBC-...&v=XXXX      -> cancela (v = ultimos 4 digitos del telefono; si no hay telefono, el email)
+// Solo se puede con la sena recibida y antes del check-in. Es lo mismo que "Cancelar y avisar" del panel (sin "Cancelamos nosotros").
+function cancelarContexto_(cod) {
+  var cache = CacheService.getScriptCache();
+  cod = String(cod || '').toUpperCase().trim();
+  if (parseInt(cache.get('canc_fallos') || '0', 10) >= 20) return { error: 'espera' };
+  var fallo = function (e) { cache.put('canc_fallos', String(parseInt(cache.get('canc_fallos') || '0', 10) + 1), 600); return { error: e }; };
+  if (!/^CBC-\d{4}-[A-Z0-9]{4}$/.test(cod)) return fallo('nf');
+  var r = leerReserva_(cod);
+  if (r.error) return fallo('nf');
+  if (prop_('MODO_PRUEBA') !== '0') return { error: 'prueba' };
+  var j = r.j, et = j.etapas || {}, hoy = hoyMontevideo_();
+  if (et.solicitud && et.solicitud.estado === 'cancelado') return { error: 'cancelada' };
+  if (!(et.sena && et.sena.estado === 'hecho')) return { error: 'sin_sena' };
+  if ((et.llegada && et.llegada.estado === 'hecho') || diasEntre_(hoy, j.llegada) <= 0) return { error: 'en_curso' };
+  return { cod: cod, j: j, et: et, hoy: hoy, cache: cache };
+}
+
+function cancelarInfoPublico_(cod) {
+  var c = cancelarContexto_(cod);
+  if (c.error) return c;
+  var calc = calcularDevolucion_(c.j, false), m = montos_(Number(c.j.estadia));
+  var tel = String(c.j.telefono || '').replace(/\D/g, '');
+  return { ok: true, dias: calc.dias, pct: Math.round(calc.pct * 100), sena: calc.sena, retencion: calc.retencion, pagado: calc.pagado,
+    aDevolver: calc.aDevolver, plazo: calc.plazo, deposito: (c.et.pago_final && c.et.pago_final.estado === 'hecho') ? redondear2_(m.deposito) : 0,
+    verif: tel.length >= 4 ? 'tel' : 'email' };
+}
+
+function cancelarPublico_(cod, verif) {
+  var c = cancelarContexto_(cod);
+  if (c.error) return c;
+  var j = c.j, clave = 'canc_v_' + c.cod;
+  if (parseInt(c.cache.get(clave) || '0', 10) >= 5) return { error: 'espera' };
+  var tel = String(j.telefono || '').replace(/\D/g, ''), v = String(verif || '').trim(), ok;
+  if (tel.length >= 4) ok = v.replace(/\s/g, '') === tel.slice(-4);
+  else ok = v !== '' && v.toLowerCase() === String(j.email || '').trim().toLowerCase();
+  if (!ok) { c.cache.put(clave, String(parseInt(c.cache.get(clave) || '0', 10) + 1), 3600); return { error: 'verif' }; }
+  var res = reservaCancelada({ codigo: c.cod, accion: 'cancelar', avisar: true, nosotros: false });
+  if (!res || !res.ok || res.modo !== 'REAL') return { error: 'fallo' };
+  var dv = res.devolucion || {}, notas = [];
+  try { solicitudMarcarCancelada_(c.cod, c.hoy, dv); } catch (e) { notas.push('No pude actualizar la hoja Solicitudes: ' + e.message); }
+  if (res.estadias && /^No pude/.test(String(res.estadias))) notas.push(res.estadias);
+  if (res.bloqueo && /^No pude/.test(String(res.bloqueo))) notas.push(res.bloqueo);
+  try {
+    var cuerpo = ['El huésped canceló la reserva desde Mis reservas.', '',
+      'Huésped: ' + j.nombre, 'Reserva: ' + c.cod, 'Fechas: ' + j.llegada + ' a ' + j.salida, 'Cancelada el: ' + c.hoy,
+      'Retención: ' + Math.round((dv.pct || 0) * 100) + ' % de la seña (' + usd_(dv.retencion || 0) + ')',
+      'A devolver: ' + usd_(dv.aDevolver || 0) + (dv.aDevolver > 0 ? ' · plazo ' + dv.plazo : ''), '',
+      'Qué hacer:', '1) La devolución aparece en Hoy → Necesita tu atención. Hacela y marcala hecha en Solicitudes → Archivadas.',
+      '2) Anulá el contrato en Zoho.', '3) Las fechas ya quedaron libres en la web.'];
+    if (notas.length) { cuerpo.push('', 'ATENCIÓN, revisar a mano:'); notas.forEach(function (n) { cuerpo.push('- ' + n); }); }
+    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Cancelación desde Mis reservas: ' + j.nombre + ' (' + c.cod + ')', cuerpo.join('\n'), { name: 'BCG Panel' });
+  } catch (e) {}
+  return { ok: true, aDevolver: dv.aDevolver || 0, retencion: dv.retencion || 0, pct: Math.round((dv.pct || 0) * 100), plazo: dv.plazo || '' };
+}
+
+/** Anota la cancelacion en la hoja Solicitudes (col. V = fecha; AA y AB = devolucion a hacer y plazo), igual que hace el panel al cancelar a mano. */
+function solicitudMarcarCancelada_(cod, hoy, dv) {
+  var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0], v = sh.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][24] || '').trim().toUpperCase() !== cod) continue;
+    sh.getRange(i + 1, 22).setNumberFormat('@').setValue(hoy);
+    if (dv && dv.aDevolver > 0) sh.getRange(i + 1, 27, 1, 2).setNumberFormat('@').setValues([[Number(dv.aDevolver).toFixed(2), dv.plazo]]);
+    return true;
+  }
+  throw new Error('no encontré la fila de ' + cod);
 }
 
 /* ---------- Devoluciones de reservas canceladas (clausula CUARTA del contrato) ---------- */
