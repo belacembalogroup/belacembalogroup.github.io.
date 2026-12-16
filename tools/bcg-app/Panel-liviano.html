@@ -880,7 +880,7 @@ async function avisoMarcar(k,on){
   if(on){const n=i>=0?i:VISTOS.length,fila=[k,ymd(today),""];await listaGuardar("'Avisos vistos'",n+2,[[k,"'"+ymd(today),""]]);VISTOS[n]=fila;ASES.add(k)}
   else{if(i>=0){await listaGuardar("'Avisos vistos'",i+2,[["","",""]]);VISTOS[i]=["","",""]}ASES.delete(k)}}
 const atnFijo=html=>`<div style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px">${html}</div>`;
-const atnItem=(k,html)=>{const on=ASES.has(k);if(visto(k)&&!on)return"";return`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ak="${esc(k)}"${on?" checked":""} style="width:20px;height:20px;margin-top:14px;flex:none"><div style="flex:1;${on?"text-decoration:line-through;opacity:.6":""}">${html}</div></div>`};
+const atnItem=(k,html)=>{if(k.indexOf("devolucion|")===0)return`<div style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px">${html}</div>`;const on=ASES.has(k);if(visto(k)&&!on)return"";return`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ak="${esc(k)}"${on?" checked":""} style="width:20px;height:20px;margin-top:14px;flex:none"><div style="flex:1;${on?"text-decoration:line-through;opacity:.6":""}">${html}</div></div>`};
 const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k&&(!r[2]||String(r[2]).replace(/^'/,"")>ymd(today)));
 // Actualización automática de «Hoy» cada 5 min (solo con la pestaña visible, sin formularios abiertos ni cursor en un campo).
 setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||window.__lr||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;window.__lr=1;Promise.resolve(loadAll(true,true)).catch(()=>{}).then(()=>{window.__lr=0})}catch(_){window.__lr=0}},30000);
@@ -963,8 +963,8 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
     const L=(SO||[]).filter(s=>!s.dup&&!s.desc&&s.ci&&s.co&&s.co>=h0&&!s.st[3]).map(s=>{const n=s.st[0]?(s.st[1]?(s.st[2]?3:2):1):0;
       return `<div class="alert a-warn" style="margin-top:8px"><b>${esc(s.nombre)}</b> · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noche${s.noches===1?"":"s"}${s.hu?" · "+esc(s.hu)+" huésped"+(s.hu==1?"":"es"):""} · ${esc(s.canal||"Web")}${pruebaTag(s)}<div style="margin-top:6px">${SHP.map((t,i)=>`<span class="pill ${s.st[i]?"p-ok":"p-off"}">${s.st[i]?"✓ ":""}${t}</span>`).join(" ")}</div><div style="margin-top:6px"><b>Estado:</b> ${SHL[n]}</div></div>`}).filter(Boolean);
     sc.hidden=!L.length;sc.querySelector("h2").textContent="Solicitudes en curso ("+L.length+")";
-    sb.innerHTML=L.join("")+(L.length?'<p style="text-align:right;margin:8px 0 0"><a href="#" class="h-gosol">Ir a Solicitudes</a></p>':"");
-    sb.querySelectorAll("a.h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}}catch(e){errBanner("Solicitudes en curso: "+((e&&e.message)||e))}
+    sb.innerHTML=L.join("")+(L.length?'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn h-gosol" type="button" style="min-height:36px;padding:0 16px">Ir a Solicitudes →</button></div>':"");
+    sb.querySelectorAll(".h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}}catch(e){errBanner("Solicitudes en curso: "+((e&&e.message)||e))}
   try{drawAP()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
