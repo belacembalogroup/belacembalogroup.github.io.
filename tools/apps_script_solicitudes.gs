@@ -267,6 +267,7 @@ function leerReserva(codigo) {
         noches: Number(d.noches) || 0, huespedes: Number(d.huespedes) || 0,
         pago_final_hasta: limite, cancelada: cancelada, pasos: pasos,
         devolucion: devolucionPublica_(d, cancelada, fecha),   // estado de la devolucion (solo reservas canceladas)
+        contratoEnviado: !!(d.firma && d.firma.request_id),   // el contrato ya se envio a firmar (permite cancelar la solicitud antes de la seña)
         idioma: ({ es: 1, en: 1, pt: 1 }[String(d.idioma || '').toLowerCase()] ? String(d.idioma).toLowerCase() : ''),   // idioma de la reserva: Mis reservas se abre en este
         checkout: !!(d.etapas && d.etapas.salida && String(d.etapas.salida.estado).toLowerCase() === 'hecho')   // Check out completo marcado
       };
