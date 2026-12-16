@@ -218,7 +218,7 @@ main{position:relative}
 
   <section id="v-reservas" hidden>
     <div class="tabs" id="rtabs"><button type="button" data-f="prox" aria-pressed="true">Próximas</button><button type="button" data-f="temp">Esta temporada</button><button type="button" data-f="todas">Todas</button></div>
-    <div class="tbl stk" style="margin-top:12px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Llegada</th><th>Salida</th><th>Noches</th><th>Neto US$</th><th>Estado</th><th>Pago Airbnb / banco</th></tr></thead><tbody id="rbody"><tr><td colspan="8" class="muted">Cargando…</td></tr></tbody></table></div>
+    <div class="tbl stk" style="margin-top:12px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Llegada</th><th>Salida</th><th>Noches</th><th>Neto US$</th><th>Estado</th><th>Pago Airbnb / banco</th><th>Archivos</th></tr></thead><tbody id="rbody"><tr><td colspan="9" class="muted">Cargando…</td></tr></tbody></table></div>
   </section>
 
   <section id="v-clientes" hidden>
@@ -439,7 +439,7 @@ async function loadAll(fresh,auto){
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 let EXTRA=false;
@@ -1203,10 +1203,13 @@ function drawDemanda(all){
 }
 const num2=n=>n.toLocaleString("es-UY",{minimumFractionDigits:2,maximumFractionDigits:2});
 const udd=n=>"US$ "+num2(n);
+let CARP=null;
+function carpLink(s){try{if(!CARP||!s.cod)return"–";const c=String(s.cod);for(const k in CARP){if(k.indexOf(c)>=0)return`<a href="${esc(CARP[k])}" target="_blank" rel="noopener">Ver archivos ↗</a>`}}catch(_){}return"–"}
+async function loadCarp(){try{const r=await mcp.callTool("BCG","carpetasReservas",{});const o=pj(r.payload);CARP=o&&typeof o==="object"&&!o.error?o:null}catch(_){CARP=null}try{drawRes()}catch(e){errBanner(e)}}
 function drawRes(){if(!ST)return;let r=ST.slice();
   if(filt==="prox")r=r.filter(s=>s.co>=today).sort((a,b)=>a.ci-b.ci);else if(filt==="temp")r=r.filter(s=>s.ci>=sStart&&s.ci<sEnd).sort((a,b)=>a.ci-b.ci);else r.sort((a,b)=>b.ci-a.ci);
   $("rbody").innerHTML=r.map(s=>{const c=chan(s),okb=/^s[ií]/i.test(s.bank),st=/hist/i.test(s.st)?"p-off":/cancel/i.test(s.st)?"p-warn":"p-ok";
-   return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc("US$ "+Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td></tr>`}).join("")||'<tr><td colspan="8" class="muted">Sin reservas en este filtro.</td></tr>'}
+   return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc("US$ "+Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td><td>${carpLink(s)}</td></tr>`}).join("")||'<tr><td colspan="9" class="muted">Sin reservas en este filtro.</td></tr>'}
 
 /* ---- Teléfono faltante de reservas próximas (se carga a mano y actualiza Clientes y Estadias) ---- */
 let CLH=[],CLN=0,CLROW={},ESTROW={},EIDC=-1,PPEND=[];

@@ -70,6 +70,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'whatsappResponder') out = waResponder_(a);
   else if (server === 'BCG' && tool === 'whatsappTraducir') out = waTraducirPanel_(a);
   else if (server === 'BCG' && tool === 'calendarioActualizar') out = webCalendarioActualizar_();
+  else if (server === 'BCG' && tool === 'carpetasReservas') out = carpetasReservas_();
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
@@ -82,8 +83,17 @@ function bridge(server, tool, argsJson, token) {
 var CACHE_HOJAS_SEG = 90;
 function esEscritura_(server, tool) {
   if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
-  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir'].indexOf(tool) < 0;
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir', 'carpetasReservas'].indexOf(tool) < 0;
   return false;
+}
+// Carpetas de reservas en Drive (nombre -> link) para la columna "Ver archivos" de Reservas. Solo lee; guarda 2 min.
+function carpetasReservas_() {
+  var c = CacheService.getScriptCache(), h = c.get('carp_res');
+  if (h) { try { return JSON.parse(h); } catch (e) {} }
+  var out = {}, it = DriveApp.getFolderById(CONTRATOS_ROOT).searchFolders('trashed = false');
+  while (it.hasNext()) { var f = it.next(); out[f.getName()] = f.getUrl(); }
+  try { c.put('carp_res', JSON.stringify(out), 120); } catch (e) {}
+  return out;
 }
 function cacheGen_() {
   var c = CacheService.getScriptCache(), g = c.get('sh_gen');
