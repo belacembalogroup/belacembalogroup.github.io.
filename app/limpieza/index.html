@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1d24">
+<title>Limpieza · Casa Bela Cembalo</title>
+<link rel="icon" href="/atlantida/favicon.png" type="image/png">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{background:#f5f0e8;-webkit-text-size-adjust:100%}
+body{margin:0;color:#0f1d24;font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:#0f1d24;color:#fff;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top))}
+.top b{display:block;font:600 20px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.01em}
+.top span{display:block;font-size:14px;opacity:.75;margin-top:2px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 0}
+.card{background:#fff;border:1px solid #e2dccf;border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.h1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.h1 h1{margin:0;font:600 26px/1.15 Georgia,"Times New Roman",serif}
+.badge{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;background:#ece4d6;white-space:nowrap}
+.badge.en{background:#fde9c8}.badge.li{background:#d9ecf7}.badge.ap{background:#d5efd9}
+.line{margin:8px 0 0}
+.line small{display:block;color:#5a6266;font-size:15px}
+.alert{background:#b3261e;color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.note{background:#fff7e0;border:1px solid #ecd58a;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.note b{display:block;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#7a5b00;margin-bottom:4px}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ok-msg{background:#e3f3e6;border:1px solid #b6dcbd;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600}
+.bar{height:14px;border-radius:99px;background:#e6dfd1;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:#2e7d4f;border-radius:99px;transition:width .25s}
+.pt{display:flex;justify-content:space-between;font-weight:700}
+.area{background:#fff;border:1px solid #e2dccf;border-radius:18px;margin-bottom:12px;overflow:hidden}
+.ah{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:12px 16px;background:none;border:0;text-align:left;cursor:pointer}
+.ah .nm{flex:1;font-weight:700;font-size:19px;overflow-wrap:anywhere}
+.ah .ct{font-weight:700;font-size:15px;background:#ece4d6;border-radius:99px;padding:3px 11px;white-space:nowrap}
+.ah .ct.full{background:#d5efd9;color:#1b5e33}
+.ah .ch{width:12px;height:12px;border-right:3px solid #0f1d24;border-bottom:3px solid #0f1d24;transform:rotate(45deg);transition:transform .15s;margin:0 4px 4px 0;flex:none}
+.ah[aria-expanded=true] .ch{transform:rotate(-135deg);margin:4px 4px 0 0}
+.ab{border-top:1px solid #eee7da;padding:4px 0 14px}
+.tk{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 16px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.tk input{position:absolute;opacity:0;width:1px;height:1px}
+.tk .bx{flex:none;width:34px;height:34px;border-radius:10px;border:3px solid #8a9296;background:#fff;display:flex;align-items:center;justify-content:center}
+.tk input:checked+.bx{background:#2e7d4f;border-color:#2e7d4f}
+.tk input:checked+.bx::after{content:"";width:10px;height:18px;border-right:4px solid #fff;border-bottom:4px solid #fff;transform:rotate(45deg) translate(-1px,-2px)}
+.tk input:focus-visible+.bx{outline:3px solid #e2694f;outline-offset:2px}
+.tk .tx{flex:1;overflow-wrap:anywhere}
+.tk input:checked~.tx{color:#5a6266}
+.ro .tk{cursor:default;opacity:.8}
+.acts{display:flex;flex-wrap:wrap;gap:10px;padding:8px 16px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 20px;border-radius:999px;border:2px solid #0f1d24;background:#fff;font-weight:700;font-size:17px;cursor:pointer;flex:1 1 auto}
+.btn.pri{background:#0f1d24;color:#fff}
+.btn.red{border-color:#b3261e;color:#b3261e}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn:focus-visible,.ah:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
+.st{padding:6px 16px 0;font-size:15px;color:#5a6266;min-height:24px}
+.st.bad{color:#b3261e;font-weight:600}
+.bot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2dccf;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:10}
+.bot div{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bot .btn{flex:1}
+.bot .btn.sm{flex:0 0 auto;padding:0 16px}
+.ov{position:fixed;inset:0;background:rgba(15,29,36,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font:600 24px/1.15 Georgia,"Times New Roman",serif}
+.sheet p{margin:0 0 12px}
+.sheet label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
+.sheet select,.sheet textarea{width:100%;font-size:18px;border:2px solid #c9c0ad;border-radius:12px;padding:12px;background:#fff}
+.sheet textarea{min-height:120px;resize:vertical}
+.sheet .urg{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-weight:700;font-size:18px;min-height:48px}
+.sheet .urg input{width:28px;height:28px;flex:none}
+.sheet .row{display:flex;gap:10px;margin-top:16px}
+.sheet .err{color:#b3261e;font-weight:600;min-height:22px;margin:8px 0 0}
+.msg{max-width:640px;margin:40px auto;padding:0 18px;text-align:center}
+.msg h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 10px}
+.msg p{margin:0 0 16px;color:#3b464b}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(100px + env(safe-area-inset-bottom));max-width:612px;margin:0 auto;background:#0f1d24;color:#fff;border-radius:14px;padding:14px 16px;font-weight:600;z-index:30;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.toast.bad{background:#b3261e}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><b>Casa Bela Cembalo</b><span>Limpieza de salida</span></div>
+<div id="app"><div class="msg"><p>Cargando…</p></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(function(){
+"use strict";
+const FIRMA_URL="https://script.google.com/macros/s/AKfycbzhNWeAKw_qXWErkspxZFSDqQd1CeJzl17IQG-EpIZGyaSAQ5-nulxxCptwNeZ1GDdP/exec";
+const MAXCH=6000000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let T="",V=null,OPEN=new Set(),UP={},PEND=0,TO=0,OPENED=false;
+
+function token(){const h=decodeURIComponent((location.hash||"").replace(/^#/,"")).trim();return /^[A-Za-z0-9]{8,64}$/.test(h)?h:""}
+function fmt(s){if(!s)return"";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));return m?m[3]+"/"+m[2]:String(s)}
+function toast(t,bad){const e=$("toast");e.textContent=t;e.className="toast"+(bad?" bad":"");e.hidden=false;clearTimeout(TO);TO=setTimeout(()=>{e.hidden=true},4200)}
+
+const ERR={
+ nf:["Este link no sirve","Pedile uno nuevo al propietario."],
+ vencido:["Este link venció","Pedile uno nuevo al propietario."],
+ cancelada:["Esta limpieza fue cancelada","Consultá con el propietario."],
+ espera:["Hubo muchos intentos","Probá de nuevo en unos minutos."],
+ aprobada:["Limpieza aprobada","Gracias, ya no hace falta hacer nada."],
+ fallo:["No se pudo cargar","Probá de nuevo en un rato. Si sigue igual, avisale al propietario."],
+ red:["Sin conexión","Revisá tu internet y probá de nuevo."]
+};
+function showError(code){
+  const e=ERR[code]||ERR.fallo;
+  $("app").innerHTML='<div class="msg"><h1>'+esc(e[0])+'</h1><p>'+esc(e[1])+'</p>'+((code==="fallo"||code==="red"||code==="espera")?'<button class="btn pri" id="retry" style="flex:none">Reintentar</button>':'')+'</div>';
+  const r=$("retry");if(r)r.onclick=load;
+}
+function actionErr(code){
+  return code==="espera"?"Hubo muchos intentos. Probá más tarde.":
+         code==="red"?"Sin conexión. Probá de nuevo.":
+         code==="limite"?"Llegaste al máximo de fotos.":
+         code==="foto"?"No se pudo subir la foto (formato o tamaño).":
+         code==="vacio"?"Escribí qué pasó.":
+         "No se pudo guardar. Probá de nuevo.";
+}
+
+async function get(){
+  try{const r=await fetch(FIRMA_URL+"?tipo=limpieza&t="+encodeURIComponent(T));return await r.json()}catch(e){return{error:"red"}}
+}
+async function post(o){
+  o.t=T;
+  try{const r=await fetch(FIRMA_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});return await r.json()}catch(e){return{error:"red"}}
+}
+function norm(j){j.areas=Array.isArray(j.areas)?j.areas:[];j.areas.forEach(a=>{a.tareas=Array.isArray(a.tareas)?a.tareas:[];a.fotos=Number(a.fotos)||0});j.notas=Array.isArray(j.notas)?j.notas:[];return j}
+function stats(){let t=0,h=0;V.areas.forEach(a=>a.tareas.forEach(x=>{t++;if(x.ok)h++}));return{t,h,p:t?Math.round(100*h/t):0}}
+
+async function load(){
+  if(!T){showError("nf");return}
+  $("app").innerHTML='<div class="msg"><p>Cargando…</p></div>';
+  const j=await get();
+  if(j&&j.ok){V=norm(j);if(!OPENED){OPENED=true;const i=V.areas.findIndex(a=>a.tareas.some(x=>!x.ok));OPEN.add(i<0?0:i)}render()}
+  else showError(j&&j.error)
+}
+function reload(){get().then(j=>{if(j&&j.ok){V=norm(j);render()}else showError(j&&j.error)})}
+
+function badgeCls(e){return e==="Aprobada"?"ap":e==="Lista para inspección"?"li":e==="En limpieza"?"en":""}
+
+function render(){
+  if(!V)return;
+  const s=stats(),ro=!!V.bloqueada,listo=V.estado==="Lista para inspección";
+  const nota=V.notas.length?V.notas[V.notas.length-1]:null;
+  let h='';
+  h+='<main'+(ro?' class="ro"':'')+'>';
+  if(ro)h+='<div class="ok-msg">Limpieza aprobada, gracias.</div>';
+  else if(listo)h+='<div class="ok-msg">Ya avisaste que está lista. El propietario la va a revisar.</div>';
+  if(V.mismoDia&&!ro)h+='<div class="alert" role="alert">Hoy entran huéspedes: limpieza urgente</div>';
+  if(nota&&nota.txt&&!ro)h+='<div class="note"><b>Nota del propietario</b><p>'+esc(nota.txt)+'</p></div>';
+  h+='<div class="card"><div class="h1"><h1>Salida del '+esc(fmt(V.salida))+'</h1><span class="badge '+badgeCls(V.estado)+'">'+esc(V.estado||"Pendiente")+'</span></div>';
+  if(V.entra){h+='<p class="line"><b>Ingresan el '+esc(fmt(V.entra))+' a las 16:00</b>'+(V.huespedes?'<small>'+esc(V.huespedes)+(Number(V.huespedes)===1?' huésped':' huéspedes')+'</small>':'')+'</p>';
+    if(V.camas)h+='<p class="line">'+esc(V.camas)+'</p>'}
+  else h+='<p class="line"><b>Sin ingreso próximo</b></p>';
+  h+='<div class="pt line"><span>Avance</span><span>'+s.h+' de '+s.t+' · '+s.p+' %</span></div>';
+  h+='<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.p+'"><i style="width:'+s.p+'%"></i></div></div>';
+  V.areas.forEach((a,i)=>{
+    const n=a.tareas.length,d=a.tareas.filter(x=>x.ok).length,op=OPEN.has(i),st=UP[i];
+    h+='<section class="area"><button class="ah" data-a="'+i+'" aria-expanded="'+op+'"><span class="nm">'+esc(a.area)+'</span><span class="ct'+(n&&d===n?' full':'')+'">'+d+'/'+n+'</span><span class="ch" aria-hidden="true"></span></button>';
+    if(op){
+      h+='<div class="ab">';
+      a.tareas.forEach(x=>{h+='<label class="tk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(x.ok?' checked':'')+(ro?' disabled':'')+'><span class="bx"></span><span class="tx">'+esc(x.t)+'</span></label>'});
+      if(!ro){
+        h+='<div class="acts"><label class="btn" style="margin:0">Sacar foto'+(a.fotos?' ('+a.fotos+')':'')+'<input type="file" accept="image/*" capture="environment" data-ph="'+i+'" hidden></label>'+
+           '<button class="btn red" data-pb="'+i+'">Reportar un problema</button></div>';
+      }
+      h+='<div class="st'+(st&&st.bad?' bad':'')+'" role="status">'+esc(st?st.t:(a.fotos?a.fotos+(a.fotos===1?' foto enviada':' fotos enviadas'):''))+'</div></div>';
+    }
+    h+='</section>';
+  });
+  h+='</main>';
+  if(!ro){
+    h+='<div class="bot"><div>';
+    h+='<button class="btn sm red" id="gp" aria-label="Reportar un problema">Problema</button>';
+    h+='<button class="btn pri" id="gl"'+(listo?' disabled':'')+'>'+(listo?'Ya avisaste':'Marcar lista para inspección')+'</button>';
+    h+='</div></div>';
+  }
+  $("app").innerHTML=h;
+}
+
+/* ---- eventos ---- */
+document.addEventListener("click",function(e){
+  const ah=e.target.closest(".ah");
+  if(ah){const i=+ah.dataset.a;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);render();return}
+  const pb=e.target.closest("[data-pb]");if(pb){problemSheet(+pb.dataset.pb);return}
+  if(e.target.closest("#gp")){problemSheet(0);return}
+  if(e.target.closest("#gl")){listoSheet();return}
+});
+document.addEventListener("change",function(e){
+  const c=e.target;
+  if(c.matches('input[type=checkbox][data-id]')){toggle(c.dataset.id,c.checked);return}
+  if(c.matches('input[type=file][data-ph]')){const f=c.files&&c.files[0];const i=+c.dataset.ph;c.value="";if(f)foto(i,f)}
+});
+
+async function toggle(id,val){
+  let tk=null;V.areas.forEach(a=>a.tareas.forEach(x=>{if(String(x.id)===String(id))tk=x}));
+  if(!tk)return;
+  const prev=tk.ok;tk.ok=val;render();
+  PEND++;
+  const r=await post({tipo:"limpieza_marcar",ids:[id],v:val});
+  PEND--;
+  if(r&&r.ok){if(PEND===0){V=norm(r);render()}return}
+  const c=r&&r.error;
+  if(c==="aprobada"||c==="vencido"||c==="cancelada"||c==="nf"){reload();toast(c==="aprobada"?"La limpieza ya fue aprobada.":"Este link ya no sirve.",true);return}
+  V.areas.forEach(a=>a.tareas.forEach(x=>{if(String(x.id)===String(id))x.ok=prev}));
+  render();toast(actionErr(c),true);
+}
+
+/* ---- fotos ---- */
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
+async function reducir(file){
+  let src;
+  try{src=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){src=await loadImg(file)}
+  const w0=src.width||src.naturalWidth,h0=src.height||src.naturalHeight;
+  if(!w0||!h0)throw new Error("img");
+  const tries=[[1280,.8],[1280,.6],[960,.6],[720,.55]];
+  for(const [mx,q] of tries){
+    const k=Math.min(1,mx/Math.max(w0,h0)),cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(w0*k));cv.height=Math.max(1,Math.round(h0*k));
+    cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);
+    const b=cv.toDataURL("image/jpeg",q).split(",")[1]||"";
+    if(b&&b.length<=MAXCH)return b;
+  }
+  throw new Error("big");
+}
+async function foto(i,file){
+  const a=V.areas[i];if(!a)return;
+  UP[i]={t:"Subiendo foto…"};render();
+  let b64;
+  try{b64=await reducir(file)}catch(e){UP[i]={t:"No se pudo leer la foto. Probá de nuevo.",bad:1};render();return}
+  const r=await post({tipo:"limpieza_foto",area:a.area,mime:"image/jpeg",b64:b64});
+  if(r&&r.ok){a.fotos=Number(r.fotos)||a.fotos+1;UP[i]={t:"Foto enviada ✓"};render();setTimeout(()=>{if(UP[i]&&!UP[i].bad){delete UP[i];render()}},3000)}
+  else{const c=r&&r.error;UP[i]={t:actionErr(c),bad:1};render()}
+}
+
+/* ---- hojas (problema / lista) ---- */
+function closeSheet(){const o=$("ov");if(o)o.remove()}
+function openSheet(html){closeSheet();$("toast").hidden=true;const o=document.createElement("div");o.className="ov";o.id="ov";o.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';o.addEventListener("click",e=>{if(e.target===o)closeSheet()});document.body.appendChild(o);return o}
+function problemSheet(i){
+  const opts=V.areas.map((a,k)=>'<option value="'+k+'"'+(k===i?' selected':'')+'>'+esc(a.area)+'</option>').join('');
+  const o=openSheet('<h2>Reportar un problema</h2><label for="pa">Área</label><select id="pa">'+opts+'</select><label for="pt">¿Qué pasó?</label><textarea id="pt" maxlength="1000"></textarea><label class="urg"><input type="checkbox" id="pu"> Es urgente</label><p class="err" id="pe" role="alert"></p><div class="row"><button class="btn" id="px">Cancelar</button><button class="btn pri" id="ps">Enviar</button></div>');
+  o.querySelector("#px").onclick=closeSheet;
+  o.querySelector("#ps").onclick=async function(){
+    const txt=o.querySelector("#pt").value.trim(),err=o.querySelector("#pe");
+    if(!txt){err.textContent="Escribí qué pasó.";return}
+    const ar=V.areas[+o.querySelector("#pa").value];
+    this.disabled=true;this.textContent="Enviando…";
+    const r=await post({tipo:"limpieza_problema",area:ar?ar.area:"",txt:txt,prio:o.querySelector("#pu").checked?"Urgente":"Media"});
+    if(r&&r.ok){closeSheet();toast("Problema enviado. Gracias.")}
+    else{this.disabled=false;this.textContent="Enviar";err.textContent=actionErr(r&&r.error)}
+  };
+  o.querySelector("#pt").focus();
+}
+function listoSheet(){
+  const s=stats(),falta=s.t-s.h;
+  const o=openSheet('<h2>¿Terminaste todo?</h2><p>'+(falta>0?'Todavía faltan <b>'+falta+'</b> '+(falta===1?'tarea':'tareas')+' sin tildar. ':'')+'Vas a avisar al propietario que la limpieza está lista para inspección.</p><p class="err" id="le" role="alert"></p><div class="row"><button class="btn" id="lx">'+(falta>0?'Volver':'Todavía no')+'</button><button class="btn pri" id="ls">'+(falta>0?'Avisar igual':'Sí, avisar')+'</button></div>');
+  o.querySelector("#lx").onclick=closeSheet;
+  o.querySelector("#ls").onclick=async function(){
+    this.disabled=true;this.textContent="Enviando…";
+    const r=await post({tipo:"limpieza_listo"});
+    if(r&&r.ok){closeSheet();V=norm(r);render();toast("Listo. Avisamos al propietario.");window.scrollTo(0,0)}
+    else{const c=r&&r.error;if(c==="aprobada"||c==="vencido"||c==="cancelada"||c==="nf"){closeSheet();reload();return}this.disabled=false;this.textContent="Avisar igual";o.querySelector("#le").textContent=actionErr(c)}
+  };
+}
+
+T=token();
+load();
+})();
+</script>
+</body>
+</html>
