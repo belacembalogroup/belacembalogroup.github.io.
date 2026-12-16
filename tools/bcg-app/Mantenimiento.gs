@@ -13,7 +13,7 @@
 
 var LIM_ENC = {
   'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa'],
-  'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta'],
+  'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable'],
   'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota'],
   'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota'],
   'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota']
@@ -186,6 +186,7 @@ function limAbs_(v, def) { v = parseFloat(String(v).replace(',', '.')); return i
 function limHoja_(nombre) {
   var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(nombre), enc = LIM_ENC[nombre];
   if (!sh) { sh = ss.insertSheet(nombre); }
+  if (enc.length > 1 && !String(sh.getRange(1, enc.length).getValue() || '') && String(sh.getRange(1, 1).getValue() || '')) sh.getRange(1, enc.length).setValue(enc[enc.length - 1]).setFontWeight('bold');
   if (!String(sh.getRange(1, 1).getValue() || '')) {
     sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1);
     if (nombre === 'Limpieza plantilla') limSembrarPlantilla_(sh);
@@ -222,11 +223,11 @@ function limObj_(f) {
   var r = f.v;
   return { fila: f.fila, codigo: String(r[0]), salida: limYmd_(r[1]), entra: limYmd_(r[2]), hu: +r[3] || 0, estado: String(r[4] || 'Pendiente'), token: String(r[5] || ''),
     avance: +r[6] || 0, hechas: String(r[7] || '').split(',').filter(String), tareas: limJson_(r[8], []), fotos: limJson_(r[9], []), notas: limJson_(r[10], []),
-    creada: String(r[11] || ''), lista: String(r[12] || ''), aprobada: String(r[13] || ''), carpeta: String(r[14] || '') };
+    creada: String(r[11] || ''), lista: String(r[12] || ''), aprobada: String(r[13] || ''), carpeta: String(r[14] || ''), responsable: String(r[15] || '') };
 }
 function limGuardar_(sh, o) {
   var enc = LIM_ENC['Limpiezas'], av = o.tareas.length ? Math.round(o.hechas.length * 100 / o.tareas.length) : 0; o.avance = av;
-  var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta];
+  var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta, o.responsable || ''];
   sh.getRange(o.fila, 1, 1, enc.length).setNumberFormat('@').setValues([fila.map(String)]);
 }
 function limBuscarCodigo_(codigo) {
@@ -282,7 +283,7 @@ function limSincronizar_() {
     if (!f) {
       if (!plantilla) plantilla = limPlantillaActiva_();
       var o = { fila: d.sh.getLastRow() + 1, codigo: 'LIM-' + co.replace(/-/g, ''), salida: co, entra: entra, hu: hu, estado: 'Pendiente', token: limToken_(), avance: 0, hechas: [],
-        tareas: plantilla.map(function (t) { return { id: t.id, a: t.area, t: t.t }; }), fotos: [], notas: [], creada: limAhora_(), lista: '', aprobada: '', carpeta: '' };
+        tareas: plantilla.map(function (t) { return { id: t.id, a: t.area, t: t.t }; }), fotos: [], notas: [], creada: limAhora_(), lista: '', aprobada: '', carpeta: '', responsable: '' };
       limGuardar_(d.sh, o); creadas++;
     } else {
       var o2 = limObj_(f);
@@ -303,7 +304,7 @@ function limSincronizar_() {
 function limResumen_(o) {
   var cam = limCamas_(o.hu);
   return { codigo: o.codigo, salida: o.salida, entra: o.entra, hu: o.hu, estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length,
-    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta };
+    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '' };
 }
 function limIncidencias_() {
   var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return [];
@@ -380,6 +381,13 @@ function limpiezaListo(a) {
     return { ok: true, resumen: limResumen_(r.o) };
   });
 }
+function limpiezaResponsable(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    r.o.responsable = limTexto_(a.nombre, 60); limGuardar_(r.sh, r.o);
+    return { ok: true, resumen: limResumen_(r.o) };
+  });
+}
 function limpiezaAprobar(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
@@ -435,12 +443,12 @@ function limReporteHtml_(o, h) {
   var x = '<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:12px;color:#222}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:3px}table{border-collapse:collapse;width:100%}td{padding:3px 6px;vertical-align:top}td.k{width:34%;color:#555}li{margin:2px 0}.m{color:#666}</style></head><body>';
   x += '<h1>Reporte de limpieza</h1><div class="m">Casa Bela Cembalo - Atlántida · ' + limEsc_(o.codigo) + '</div>';
   x += '<h2>Datos</h2><table>' + f('Salida', limFechaLarga_(o.salida)) + f('Huésped que salió', h && h.cod ? (h.nombre ? h.nombre + ' · ' : '') + h.cod : 'Sin huésped registrado')
-    + f('Próximo ingreso', o.entra ? limFechaLarga_(o.entra) + ' a las 16:00' + (o.hu ? ' · ' + o.hu + ' huésped' + (o.hu === 1 ? '' : 'es') : '') : 'Sin ingreso próximo registrado')
+    + f('Responsable', o.responsable || 'Sin asignar') + f('Próximo ingreso', o.entra ? limFechaLarga_(o.entra) + ' a las 16:00' + (o.hu ? ' · ' + o.hu + ' huésped' + (o.hu === 1 ? '' : 'es') : '') : 'Sin ingreso próximo registrado')
     + f('Camas preparadas', cam.texto) + f('Estado', o.estado) + f('Lista para inspección', o.lista || '-') + f('Aprobada', o.aprobada || '-')
     + f('Tareas hechas', o.hechas.length + ' de ' + o.tareas.length + ' (' + o.avance + ' %)') + f('Fotos', String(o.fotos.length)) + '</table>';
   if (faltan.length) { x += '<h2>Tareas sin tildar (' + faltan.length + ')</h2><ul>' + faltan.map(function (t) { return '<li>' + limEsc_(t.a) + ': ' + limEsc_(t.t) + '</li>'; }).join('') + '</ul>'; }
   if (o.notas.length) { x += '<h2>Notas</h2><ul>' + o.notas.map(function (n) { return '<li>' + limEsc_(n.ts) + ' · ' + limEsc_(n.de) + ': ' + limEsc_(n.txt) + '</li>'; }).join('') + '</ul>'; }
-  x += '<h2>Problemas reportados (' + inc.length + ')</h2>' + (inc.length ? '<ul>' + inc.map(function (i) { return '<li>' + limEsc_(i.prio) + ' · ' + limEsc_(i.area || 'General') + ': ' + limEsc_(i.txt) + ' (' + limEsc_(i.estado) + ')</li>'; }).join('') + '</ul>' : '<div class="m">Ninguno.</div>');
+  x += '<h2>Problemas reportados (' + inc.length + ')</h2>' + (inc.length ? '<ul>' + inc.map(function (i) { return '<li>' + limEsc_(i.prio) + ' · ' + limEsc_(i.area || 'General') + ': ' + limEsc_(i.txt) + ' (' + limEsc_(i.estado) + ')' + (Array.isArray(i.fotos) ? i.fotos.filter(function (q) { return /^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(q.url || ''); }).map(function (q, k) { return ' · <a href="' + limEsc_(q.url) + '">Foto ' + (k + 1) + '</a>'; }).join('') : '') + '</li>'; }).join('') + '</ul>' : '<div class="m">Ninguno.</div>');
   var fo = o.fotos.filter(function (q) { return /^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(q.url || ''); });
   x += '<h2>Fotos (' + fo.length + ')</h2>' + (fo.length ? '<ul>' + fo.map(function (q, i) { return '<li>' + limEsc_(q.area) + ' · ' + limEsc_(q.ts) + ' · <a href="' + limEsc_(q.url) + '">Foto ' + (i + 1) + '</a></li>'; }).join('') + '</ul>' : '<div class="m">Sin fotos.</div>');
   return x + '</body></html>';
@@ -533,6 +541,20 @@ function limpiezaPublico_(t) {
   var v = limTokenValido_(t); if (v.error) return v;
   return limPublicoVista_(v.r.o);
 }
+/** Agrega la URL de una foto a la columna Fotos de un problema de esta limpieza (maximo 5 por problema). */
+function limFotoIncidencia_(codigo, id, url) {
+  var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return false;
+  var v = sh.getRange(2, 1, n - 1, 9).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0]) !== id || String(v[i][2]) !== codigo) continue;
+    var fotos = limJson_(v[i][8], []); if (!Array.isArray(fotos)) fotos = [];
+    if (fotos.length >= 5) return false;
+    fotos.push({ url: url, ts: limAhora_() });
+    sh.getRange(i + 2, 9).setNumberFormat('@').setValue(JSON.stringify(fotos));
+    return true;
+  }
+  return false;
+}
 /** POST JSON (texto) {tipo:'limpieza_marcar'|'limpieza_listo'|'limpieza_problema'|'limpieza_foto', t, ...} */
 function limpiezaPublicoPost_(b) {
   var v = limTokenValido_(b.t); if (v.error) return v;
@@ -565,7 +587,9 @@ function limpiezaPublicoPost_(b) {
       var file = carp.createFile(blob);
       o.fotos.push({ area: area, url: file.getUrl(), ts: limAhora_() });
       limGuardar_(r.sh, o);
-      return { ok: true, fotos: o.fotos.filter(function (f) { return f.area === area; }).length };
+      var incOk = false, incId = limTexto_(b.inc, 30);
+      if (incId) { try { incOk = limFotoIncidencia_(o.codigo, incId, file.getUrl()); } catch (e) { incOk = false; } }
+      return { ok: true, fotos: o.fotos.filter(function (f) { return f.area === area; }).length, inc: incOk };
     }
     return { error: 'tipo' };
   });
