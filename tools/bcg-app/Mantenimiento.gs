@@ -247,10 +247,10 @@ function limEmailDueno_(asunto, cuerpo) {
 }
 function limCamas_(hu) {
   hu = +hu || 0;
-  if (!hu) return { texto: 'Sin ingreso próximo registrado', dorm: [] };
-  if (hu <= 2) return { texto: 'Preparar el Dormitorio I (cama doble)', dorm: ['I'] };
-  if (hu <= 5) return { texto: 'Preparar los Dormitorios I y II (2 camas dobles y 1 individual)', dorm: ['I', 'II'] };
-  return { texto: 'Preparar los 3 dormitorios (3 camas dobles y 2 individuales)', dorm: ['I', 'II', 'III'] };
+  var dorm = ['I', 'II', 'III'];
+  if (!hu) return { texto: 'Preparar todos los dormitorios', corto: 'Preparar todos los dormitorios', dorm: dorm };
+  var corto = 'Preparar todos los dormitorios. Dejar toallas para ' + hu + '.';
+  return { texto: hu + ' huésped' + (hu === 1 ? '' : 'es') + '. ' + corto, corto: corto, dorm: dorm };
 }
 
 // ---------------- sincronizar salidas -> limpiezas ----------------
@@ -444,7 +444,7 @@ function limReporteHtml_(o, h) {
   x += '<h1>Reporte de limpieza</h1><div class="m">Casa Bela Cembalo - Atlántida · ' + limEsc_(o.codigo) + '</div>';
   x += '<h2>Datos</h2><table>' + f('Salida', limFechaLarga_(o.salida)) + f('Huésped que salió', h && h.cod ? (h.nombre ? h.nombre + ' · ' : '') + h.cod : 'Sin huésped registrado')
     + f('Responsable', o.responsable || 'Sin asignar') + f('Próximo ingreso', o.entra ? limFechaLarga_(o.entra) + ' a las 16:00' + (o.hu ? ' · ' + o.hu + ' huésped' + (o.hu === 1 ? '' : 'es') : '') : 'Sin ingreso próximo registrado')
-    + f('Camas preparadas', cam.texto) + f('Estado', o.estado) + f('Lista para inspección', o.lista || '-') + f('Aprobada', o.aprobada || '-')
+    + f('Huéspedes a atender', cam.texto) + f('Estado', o.estado) + f('Lista para inspección', o.lista || '-') + f('Aprobada', o.aprobada || '-')
     + f('Tareas hechas', o.hechas.length + ' de ' + o.tareas.length + ' (' + o.avance + ' %)') + f('Fotos', String(o.fotos.length)) + '</table>';
   if (faltan.length) { x += '<h2>Tareas sin tildar (' + faltan.length + ')</h2><ul>' + faltan.map(function (t) { return '<li>' + limEsc_(t.a) + ': ' + limEsc_(t.t) + '</li>'; }).join('') + '</ul>'; }
   if (o.notas.length) { x += '<h2>Notas</h2><ul>' + o.notas.map(function (n) { return '<li>' + limEsc_(n.ts) + ' · ' + limEsc_(n.de) + ': ' + limEsc_(n.txt) + '</li>'; }).join('') + '</ul>'; }
@@ -533,7 +533,7 @@ function limPublicoVista_(o) {
   o.fotos.forEach(function (f) { fotos[f.area] = (fotos[f.area] || 0) + 1; });
   o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, fotos: 0, tareas: [] }); } areas[idx[t.a]].tareas.push({ id: t.id, t: t.t, ok: !!hechas[t.id] }); });
   areas.forEach(function (a) { a.fotos = fotos[a.area] || 0; });
-  return { ok: true, codigo: o.codigo, salida: o.salida, entra: o.entra, huespedes: o.hu, mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, dorm: cam.dorm,
+  return { ok: true, codigo: o.codigo, salida: o.salida, entra: o.entra, huespedes: o.hu, mismoDia: !!o.entra && o.entra === o.salida, camas: cam.corto, dorm: cam.dorm,
     estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
 }
 /** GET ?tipo=limpieza&t=TOKEN -> estado del checklist (sin datos del huésped). */
