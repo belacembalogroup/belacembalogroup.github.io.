@@ -14,6 +14,12 @@ function doGet(e) {
     try { res = firmaLinkPublico_(e.parameter.codigo); } catch (err) { res = { error: 'zoho' }; }
     return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
   }
+  // Pedidos publicos de Mis reservas: cancelar la reserva (informa o cancela; exige codigo y verificacion).
+  if (e && e.parameter && (e.parameter.tipo === 'cancelar_info' || e.parameter.tipo === 'cancelar')) {
+    var rc;
+    try { rc = e.parameter.tipo === 'cancelar' ? cancelarPublico_(e.parameter.codigo, e.parameter.v) : cancelarInfoPublico_(e.parameter.codigo); } catch (err) { rc = { error: 'fallo' }; }
+    return ContentService.createTextOutput(JSON.stringify(rc)).setMimeType(ContentService.MimeType.JSON);
+  }
   var html = '';
   try {
     var r = UrlFetchApp.fetch(PANEL_URL, { muteHttpExceptions: true });
