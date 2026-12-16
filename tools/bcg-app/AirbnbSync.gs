@@ -105,6 +105,9 @@ function abLeerCobro_(asunto, cuerpo, fechaMail) {
   var tt = t.replace(/\r/g, '');
   var seg = tt.slice(tt.search(/Detalles/i));
   while ((m = re.exec(seg)) !== null) det.push({ codigo: m[2], monto: abMonto_(m[1]) });
+  // Lineas "Ajuste" (Airbnb descuenta algo de una reserva anterior; por ejemplo una cancelacion nuestra en curso): "Nombre -$245.05 USD / Ajuste • fechas / casa / HM..."
+  var reAj = /(-?)\$\s*([\d.,]+)\s*USD\s+Ajuste[^\n]*?\n+[^\n]*\n+(HM[A-Z0-9]{8})/g;
+  while ((m = reAj.exec(seg)) !== null) det.push({ codigo: m[3], monto: (m[1] ? -1 : 1) * abMonto_(m[2]), ajuste: true });
   if (!det.length) {
     var cods = seg.match(/HM[A-Z0-9]{8}/g) || [];
     if (cods.length === 1) det.push({ codigo: cods[0], monto: total });
@@ -184,11 +187,27 @@ function abPlanificar_(est, mails) {
       var suma = 0, faltan = [];
       d.detalle.forEach(function (x) { suma += x.monto; });
       if (!d.detalle.length || Math.abs(suma - d.total) > 0.01) { add(m, 'revisar', '', 'Revisar', 'Cobro ' + d.id + ' de US$ ' + abMontoTxt_(d.total) + ': no pude repartirlo entre reservas. No se modifica.'); return; }
-      d.detalle.forEach(function (x) {
+      var ajs = d.detalle.filter(function (x) { return x.ajuste; }), pos = d.detalle.filter(function (x) { return !x.ajuste; });
+      // Ajustes: solo se aplican solos si deshacen entera una reserva ya cobrada (cancelacion nuestra en curso). Si no, todo el cobro queda para revisar.
+      var ajMal = '';
+      ajs.forEach(function (x) {
+        var ra2 = porCod[x.codigo];
+        if (!ra2) ajMal = 'menciona un ajuste en la reserva ' + x.codigo + ' que no está en Estadias';
+        else if (x.monto >= 0 || !sentOk(ra2) || Math.abs(-x.monto - ra2.neto) > 0.01) ajMal = 'trae un ajuste de US$ ' + abMontoTxt_(x.monto) + ' en ' + ra2.nombre + ' (' + x.codigo + ') que no deshace su cobro completo';
+      });
+      if (ajMal) { add(m, 'revisar', '', 'Revisar', 'Cobro ' + d.id + ' de US$ ' + abMontoTxt_(d.total) + ' ' + ajMal + '. No se modifica.'); return; }
+      var ajTxt = ajs.map(function (x) { return x.codigo + ' ' + abMontoPunto_(x.monto); });
+      ajs.forEach(function (x) {
+        var ra3 = porCod[x.codigo];
+        if (/^Cancelada/i.test(ra3.estado)) { add(m, 'cobro', x.codigo, 'Ya cargada', ra3.nombre + ': el ajuste ya figura (' + ra3.estado + ').'); return; }
+        ra3.estado = 'Cancelada (anfitrión)';
+        add(m, 'ajuste', x.codigo, 'Nueva', ra3.nombre + ' (' + x.codigo + '): Airbnb descontó US$ ' + abMontoTxt_(-x.monto) + ' en el cobro ' + d.id + ' (cancelamos nosotros en curso). Marcar "Cancelada (anfitrión)", ajuste -' + abMontoTxt_(-x.monto) + ', neto con ajustes 0.', { filaN: ra3.fila, monto: -x.monto, cobroId: d.id });
+      });
+      pos.forEach(function (x, i) {
         var rr = porCod[x.codigo];
         if (!rr) { faltan.push(x.codigo); return; }
         if (sentOk(rr)) { add(m, 'cobro', x.codigo, 'Ya cargada', rr.nombre + ': el envío ya figura (' + rr.enviado + ').'); return; }
-        var texto = 'Enviado Airbnb ' + d.enviado + ' · USD ' + abMontoPunto_(x.monto) + ' · ' + d.id + ' · llega a más tardar ' + (d.llega || 's/d');
+        var texto = 'Enviado Airbnb ' + d.enviado + ' · USD ' + abMontoPunto_(x.monto) + ' · ' + d.id + ' · llega a más tardar ' + (d.llega || 's/d') + (i === 0 && ajTxt.length ? ' · ajuste ' + ajTxt.join(' ') : '');
         rr.enviado = texto; rr.cobroId = d.id; rr.cobroMonto = x.monto; rr.cobroEnviado = d.enviado; rr.cobroLlega = d.llega;
         add(m, 'cobro', x.codigo, 'Nueva', rr.nombre + ': Pago Airbnb enviado = "' + texto + '".', { texto: texto, filaN: rr.fila });
       });
@@ -198,10 +217,10 @@ function abPlanificar_(est, mails) {
       var grupos = {};
       est.forEach(function (r) {
         if (!sentOk(r) || acredOk(r)) return;
-        var mm = String(r.enviado).match(/Enviado Airbnb (\d{4}-\d{2}-\d{2}) · USD ([\d.]+) · (M-[A-Z0-9]+)(?: · llega(?: a más tardar)? (\d{4}-\d{2}-\d{2}))?/);
+        var mm = String(r.enviado).match(/Enviado Airbnb (\d{4}-\d{2}-\d{2}) · USD ([\d.]+) · (M-[A-Z0-9]+)(?: · llega(?: a más tardar)? (\d{4}-\d{2}-\d{2}))?(?: · ajuste (HM[A-Z0-9]{8}) (-?[\d.]+))?/);
         if (!mm) return;
         var g = grupos[mm[3]] || (grupos[mm[3]] = { id: mm[3], filas: [], suma: 0, env: mm[1], llega: mm[4] || '' });
-        g.filas.push(r); g.suma += Number(mm[2]);
+        g.filas.push(r); g.suma += Number(mm[2]) + (mm[6] ? Number(mm[6]) : 0);
       });
       var cand = Object.keys(grupos).map(function (k) { return grupos[k]; }).filter(function (g) {
         return Math.abs(g.suma - d.monto) < 0.01 && g.env <= d.fecha && (!g.llega || d.fecha <= abSumaDias_(g.llega, 3));
@@ -347,6 +366,14 @@ function abAplicar_(ss, acciones) {
     } else if (a.tipo === 'cobro') {
       var r2 = abLeerEstadias_(sh).filter(function (x) { return x.cod === a.codigo; })[0];
       if (r2) abEscribirFila_(sh, h, r2.fila, { 'Pago Airbnb enviado': a.texto });
+    } else if (a.tipo === 'ajuste') {
+      var r3 = abLeerEstadias_(sh).filter(function (x) { return x.cod === a.codigo; })[0];
+      if (r3) {
+        var cObs = h.indexOf('Observaciones') + 1, obsAnt = cObs > 0 ? String(sh.getRange(r3.fila, cObs).getDisplayValue() || '') : '';
+        abBloqueoQuitar_(ss, a.codigo);
+        abEscribirFila_(sh, h, r3.fila, { 'Estado reserva': 'Cancelada (anfitrión)', 'Ajuste resolución USD': '-' + abMontoSheet_(a.monto), 'Neto con ajustes USD': '$0,00',
+          'Observaciones': (obsAnt ? obsAnt + '; ' : '') + 'Cancelamos nosotros en curso; Airbnb descontó el pago en el cobro ' + a.cobroId });
+      }
     } else if (a.tipo === 'pnc') {
       (a.filasN || []).forEach(function (n) { abEscribirFila_(sh, h, n, { 'Banco acreditado': a.texto }); });
     }
