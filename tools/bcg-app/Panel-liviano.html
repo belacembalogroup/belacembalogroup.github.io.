@@ -30,6 +30,9 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .top h1{font-size:40px}.sub{font-size:14px;color:var(--soft)}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;color:var(--ink);font:600 14px "Manrope",sans-serif;cursor:pointer;text-decoration:none}
 .btn:hover{border-color:var(--ink)}
+.vf{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--ink);color:#fff;font:600 13px "Manrope",sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s}
+.vf:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.22)}
+.vf:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .kpi span{font-size:13px;color:var(--soft)}.kpi b{display:block;font:500 34px/1.1 "Cormorant Garamond",serif}.kpi small{font-size:12px;color:var(--soft)}
@@ -357,7 +360,7 @@ main{position:relative}
   var TOKEN="",ready=null,pinEl=document.getElementById("pin"),pinI=document.getElementById("pini"),pinE=document.getElementById("pine"),pinB=document.getElementById("pinb");
   var SK="bcg_sesion";
   function hola(n){var h=document.getElementById("hola");if(h){if(n){h.textContent="Hola, "+n;h.style.display="inline-flex"}else h.style.display="none"}}
-  function guardar(tk,n){try{sessionStorage.setItem(SK,JSON.stringify({t:tk,n:n||""}))}catch(_){}}
+  function guardar(tk,n){try{sessionStorage.setItem(SK,JSON.stringify({t:tk,n:n||""}));sessionStorage.removeItem("bcg_vista")}catch(_){}}
   function olvidar(){try{sessionStorage.removeItem(SK)}catch(_){}}
   function leer(){try{var s=JSON.parse(sessionStorage.getItem(SK)||"null");return s&&s.t?s:null}catch(_){return null}}
   if(leer())pinEl.style.display="none";
@@ -403,7 +406,7 @@ let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 let LIMD=null,LIMBUSY=false,LIMTAB="sal",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();
 // views
 const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza y mantenimiento"};
-document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{try{sessionStorage.setItem("bcg_vista",b.dataset.v)}catch(_){}document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
   Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}}));
 document.querySelectorAll("#lim-tabs button").forEach(b=>b.addEventListener("click",()=>{LIMTAB=b.dataset.t;limMsg("");drawLim()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes();stackTables()}));
@@ -1355,7 +1358,7 @@ function drawDemanda(all){
 const num2=n=>n.toLocaleString("es-UY",{minimumFractionDigits:2,maximumFractionDigits:2});
 const udd=n=>"US$ "+num2(n);
 let CARP=null;
-function carpLink(s){try{if(!CARP||!s.cod)return"–";const c=String(s.cod);for(const k in CARP){if(k.indexOf(c)>=0)return`<a href="${esc(CARP[k])}" target="_blank" rel="noopener">Ver archivos ↗</a>`}}catch(_){}return"–"}
+function carpLink(s){try{if(!CARP||!s.cod)return"–";const c=String(s.cod);for(const k in CARP){if(k.indexOf(c)>=0)return`<a class="vf" href="${esc(CARP[k])}" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Ver archivos</a>`}}catch(_){}return"–"}
 async function loadCarp(){try{const r=await mcp.callTool("BCG","carpetasReservas",{});const o=pj(r.payload);CARP=o&&typeof o==="object"&&!o.error?o:null}catch(_){CARP=null}try{drawRes()}catch(e){errBanner(e)}}
 function drawRes(){if(!ST)return;let r=ST.slice();
   if(filt==="prox")r=r.filter(s=>s.co>=today).sort((a,b)=>a.ci-b.ci);else if(filt==="temp")r=r.filter(s=>s.ci>=sStart&&s.ci<sEnd).sort((a,b)=>a.ci-b.ci);else r.sort((a,b)=>b.ci-a.ci);
@@ -1798,7 +1801,7 @@ try{(function(){
     $("as-go").addEventListener("click",()=>{clearTimeout(tm);tm=null})})();
   $("as-go").onclick=send;$("as-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 })()}catch(e){errBanner(e)}
-(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal()});
+(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal();try{const v=sessionStorage.getItem("bcg_vista");const b=v&&v!=="hoy"&&TITLES[v]?document.querySelector('nav button[data-v="'+v+'"]'):null;if(b)b.click()}catch(e){errBanner(e)}});
 }
 </script>
 </body>
