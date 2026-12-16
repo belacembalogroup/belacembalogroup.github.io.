@@ -49,6 +49,10 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .tk .tx{flex:1;overflow-wrap:anywhere}
 .tk input:checked~.tx{color:#5a6266}
 .ro .tk{cursor:default;opacity:.8}
+.gd{padding:0 16px 8px 64px}
+.gb{background:none;border:0;padding:6px 0;min-height:40px;color:#0f4c5c;font-weight:700;font-size:15px;text-decoration:underline;cursor:pointer}
+.gl{margin:2px 0 6px;padding-left:20px;font-size:15px;color:#3b464b}
+.gl li{margin:4px 0}
 .acts{display:flex;flex-wrap:wrap;gap:10px;padding:8px 16px 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 20px;border-radius:999px;border:2px solid #0f1d24;background:#fff;font-weight:700;font-size:17px;cursor:pointer;flex:1 1 auto}
 .btn.pri{background:#0f1d24;color:#fff}
@@ -92,7 +96,7 @@ const FIRMA_URL="https://script.google.com/macros/s/AKfycbzhNWeAKw_qXWErkspxZFSD
 const MAXCH=6000000;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let T="",V=null,OPEN=new Set(),UP={},PEND=0,TO=0,OPENED=false;
+let T="",V=null,OPEN=new Set(),GD=new Set(),UP={},PEND=0,TO=0,OPENED=false;
 
 function token(){const h=decodeURIComponent((location.hash||"").replace(/^#/,"")).trim();return /^[A-Za-z0-9]{8,64}$/.test(h)?h:""}
 function fmt(s){if(!s)return"";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));return m?m[3]+"/"+m[2]:String(s)}
@@ -135,7 +139,7 @@ async function load(){
   if(!T){showError("nf");return}
   $("app").innerHTML='<div class="msg"><p>Cargando…</p></div>';
   const j=await get();
-  if(j&&j.ok){V=norm(j);if(!OPENED){OPENED=true;const i=V.areas.findIndex(a=>a.tareas.some(x=>!x.ok));OPEN.add(i<0?0:i)}render()}
+  if(j&&j.ok){V=norm(j);if(!OPENED){OPENED=true;if(V.areas.some(a=>a.foto!==undefined))V.areas.forEach((a,k)=>OPEN.add(k));else{const i=V.areas.findIndex(a=>a.tareas.some(x=>!x.ok));OPEN.add(i<0?0:i)}}render()}
   else showError(j&&j.error)
 }
 function reload(){get().then(j=>{if(j&&j.ok){V=norm(j);render()}else showError(j&&j.error)})}
@@ -163,12 +167,15 @@ function render(){
     h+='<section class="area"><button class="ah" data-a="'+i+'" aria-expanded="'+op+'"><span class="nm">'+esc(a.area)+'</span><span class="ct'+(n&&d===n?' full':'')+'">'+d+'/'+n+'</span><span class="ch" aria-hidden="true"></span></button>';
     if(op){
       h+='<div class="ab">';
-      a.tareas.forEach(x=>{h+='<label class="tk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(x.ok?' checked':'')+(ro?' disabled':'')+'><span class="bx"></span><span class="tx">'+esc(x.t)+'</span></label>'});
-      if(!ro){
+      a.tareas.forEach(x=>{h+='<label class="tk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(x.ok?' checked':'')+(ro?' disabled':'')+'><span class="bx"></span><span class="tx">'+esc(x.t)+'</span></label>';
+        if(x.g&&x.g.length){const og=GD.has(String(x.id));h+='<div class="gd"><button class="gb" data-gd="'+esc(x.id)+'" aria-expanded="'+og+'">'+(og?'Ocultar detalle':'Ver qué incluye')+'</button>'+(og?'<ul class="gl">'+x.g.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+'</div>'}});
+      const nuevo=a.foto!==undefined,conFoto=!nuevo||a.foto===true;
+      if(!ro&&conFoto){
         h+='<div class="acts"><label class="btn" style="margin:0">Sacar foto'+(a.fotos?' ('+a.fotos+')':'')+'<input type="file" accept="image/*" capture="environment" data-ph="'+i+'" hidden></label>'+
-           '<button class="btn red" data-pb="'+i+'">Reportar un problema</button></div>';
+           (nuevo?'':'<button class="btn red" data-pb="'+i+'">Reportar un problema</button>')+'</div>';
       }
-      h+='<div class="st'+(st&&st.bad?' bad':'')+'" role="status">'+esc(st?st.t:(a.fotos?a.fotos+(a.fotos===1?' foto enviada':' fotos enviadas'):''))+'</div></div>';
+      if(conFoto||st)h+='<div class="st'+(st&&st.bad?' bad':'')+'" role="status">'+esc(st?st.t:(a.fotos?a.fotos+(a.fotos===1?' foto enviada':' fotos enviadas'):''))+'</div>';
+      h+='</div>';
     }
     h+='</section>';
   });
@@ -184,6 +191,8 @@ function render(){
 
 /* ---- eventos ---- */
 document.addEventListener("click",function(e){
+  const gd=e.target.closest("[data-gd]");
+  if(gd){const k=gd.dataset.gd;GD.has(k)?GD.delete(k):GD.add(k);render();return}
   const ah=e.target.closest(".ah");
   if(ah){const i=+ah.dataset.a;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);render();return}
   const pb=e.target.closest("[data-pb]");if(pb){problemSheet(+pb.dataset.pb);return}
@@ -271,8 +280,8 @@ function problemSheet(i){
   o.querySelector("#pt").focus();
 }
 function listoSheet(){
-  const s=stats(),falta=s.t-s.h;
-  const o=openSheet('<h2>¿Terminaste todo?</h2><p>'+(falta>0?'Todavía faltan <b>'+falta+'</b> '+(falta===1?'tarea':'tareas')+' sin tildar. ':'')+'Vas a avisar al propietario que la limpieza está lista para inspección.</p><p class="err" id="le" role="alert"></p><div class="row"><button class="btn" id="lx">'+(falta>0?'Volver':'Todavía no')+'</button><button class="btn pri" id="ls">'+(falta>0?'Avisar igual':'Sí, avisar')+'</button></div>');
+  const s=stats(),falta=s.t-s.h,sf=V.areas.filter(a=>a.foto===true&&!a.fotos).map(a=>a.area);
+  const o=openSheet('<h2>¿Terminaste todo?</h2><p>'+(sf.length?'Todavía no sacaste fotos en: <b>'+esc(sf.join(" y "))+'</b>. ':'')+(falta>0?'Todavía faltan <b>'+falta+'</b> '+(falta===1?'tarea':'tareas')+' sin tildar. ':'')+'Vas a avisar al propietario que la limpieza está lista para inspección.</p><p class="err" id="le" role="alert"></p><div class="row"><button class="btn" id="lx">'+(falta>0?'Volver':'Todavía no')+'</button><button class="btn pri" id="ls">'+(falta>0?'Avisar igual':'Sí, avisar')+'</button></div>');
   o.querySelector("#lx").onclick=closeSheet;
   o.querySelector("#ls").onclick=async function(){
     this.disabled=true;this.textContent="Enviando…";

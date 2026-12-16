@@ -4,7 +4,7 @@
  * No pisa nada: solo agrega funciones. Las usan Panel.gs (doGet, doPost y bridge).
  *
  * Que hace:
- *  - Cada salida (Airbnb o directa) genera su checklist de limpieza profunda (110 tareas, editable en la hoja "Limpieza plantilla").
+ *  - Cada salida (Airbnb o directa) genera su checklist de limpieza (8 bloques y 11 toques, con la guía de cada uno; editable en la hoja "Limpieza plantilla").
  *  - La persona de limpieza lo completa desde un link privado en el celular (token largo por salida, sin datos del huésped).
  *  - Incidencias con prioridad y foto, consumibles con aviso de compra y mantenimiento preventivo con vencimientos.
  * Hojas (en la planilla de Clientes): Limpieza plantilla, Limpiezas, Incidencias, Consumibles, Preventivo. Se crean solas.
@@ -12,7 +12,7 @@
  */
 
 var LIM_ENC = {
-  'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa'],
+  'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa', 'Guía'],
   'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable'],
   'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota'],
   'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota'],
@@ -22,133 +22,118 @@ var LIM_ESTADOS = ['Pendiente', 'En limpieza', 'Lista para inspección', 'Aproba
 var LIM_LINK = 'https://belacembalogroup.com/app/limpieza/#';
 var LIM_DIAS_ADELANTE = 45;
 
-// Checklist de limpieza profunda de Casa Bela Cembalo (sale de la guia de la casa, el inventario y la web).
+// Checklist de limpieza de Casa Bela Cembalo (sale de la guia de la casa, el inventario y la web).
+// Un toque por tarea; cada tarea trae su guia (lo que incluye) que la persona consulta sin tildar. Formato: [bloque, [[tarea, [guia...]], ...]]
+// Equipos e inventario ya no van en cada limpieza: se revisan cada tanto desde "Preventivo".
+var LIM_AREAS_FOTO = ['Llegada', 'Cierre'];
 var LIM_PLANTILLA = [
-  ['Ingreso y control inicial', [
-    'Recorrer toda la casa y fotografiar cada ambiente tal como quedó',
-    'Buscar objetos olvidados y registrarlos con foto',
-    'Comparar con el inventario y registrar cualquier daño o faltante como problema',
-    'Verificar que estén completas las llaves (portón peatonal, rosada, naranja y amarilla) y el control del portón',
-    'Anotar si la alarma estaba activada o desactivada al llegar',
-    'Abrir ventanas para ventilar y correr las cortinas',
-    'Sacar la basura de toda la casa y dejar bolsas nuevas']],
-  ['Cocina (planta alta)', [
-    'Heladera: vaciar, limpiar por dentro, desinfectar y dejarla encendida',
-    'Horno y microondas: limpiar por dentro y por fuera',
-    'Anafe, hornalla doble y campana: desengrasar',
-    'Parrillero interior de la cocina: retirar cenizas y limpiar',
-    'Cafeteras (filtro y espresso), jarra eléctrica, tostadora, licuadora y mixer: limpias y completas',
-    'Pileta, canillas y mesada desinfectadas',
-    'Vajilla completa y limpia: 8 platos llanos, 8 hondos, 8 de postre, 8 tazas, 8 vasos, 4 vasos capuccino, 4 pocillos con plato y 6 copas de vino',
-    'Cubiertos completos: 8 tenedores, 8 cuchillos, 8 cucharas grandes y 8 chicas',
-    'Ollas (3), sartenes (2), paellera, asaderas (5), fuentes (3) y tuppers (6): completos y limpios',
-    'Reponer: sal, aceite, azúcar, café, té, detergente, esponjas y repasadores',
-    'Gabinetes y cajones por dentro, sin restos',
-    'Piso lavado y desinfectado']],
+  ['Llegada', [
+    ['Llegada revisada y fotografiada', [
+      'Recorrer toda la casa y sacar las fotos iniciales de cada ambiente tal como quedó (botón «Sacar foto» de esta sección)',
+      'Buscar objetos olvidados y registrarlos con foto',
+      'Comparar con el inventario: cualquier daño o faltante se reporta con el botón «Problema»',
+      'Verificar que estén completas las llaves (portón peatonal, rosada, naranja y amarilla) y el control del portón',
+      'Anotar si la alarma estaba activada o desactivada al llegar',
+      'Abrir ventanas para ventilar y correr las cortinas',
+      'Sacar la basura de toda la casa y dejar bolsas nuevas']]]],
+  ['Cocina', [
+    ['Cocina lista', [
+      'Heladera: vaciar, limpiar por dentro, desinfectar y dejarla encendida',
+      'Horno y microondas: limpiar por dentro y por fuera',
+      'Anafe, hornalla doble y campana: desengrasar',
+      'Parrillero interior de la cocina: retirar cenizas y limpiar',
+      'Cafeteras (filtro y espresso), jarra eléctrica, tostadora, licuadora y mixer: limpias y completas',
+      'Pileta, canillas y mesada desinfectadas',
+      'Vajilla completa y limpia: 8 platos llanos, 8 hondos, 8 de postre, 8 tazas, 8 vasos, 4 vasos capuccino, 4 pocillos con plato y 6 copas de vino',
+      'Cubiertos completos: 8 tenedores, 8 cuchillos, 8 cucharas grandes y 8 chicas',
+      'Ollas (3), sartenes (2), paellera, asaderas (5), fuentes (3) y tuppers (6): completos y limpios',
+      'Reponer: sal, aceite, azúcar, café, té, detergente, esponjas y repasadores',
+      'Gabinetes y cajones por dentro, sin restos',
+      'Piso lavado y desinfectado']]]],
   ['Comedor y estar', [
-    'Aire acondicionado del comedor: limpiar por fuera y comprobar el control con pilas',
-    'Mesa, sillas y muebles sin polvo ni manchas',
-    'Aspirar y lavar pisos; sacudir alfombras',
-    'Vidrios, espejos y mosquiteros limpios',
-    'Aparatos para mosquitos (3): comprobar que funcionan y reponer el repuesto']],
-  ['Dormitorio I (1 cama doble)', [
-    'Cambiar la ropa de cama completa de la cama doble',
-    'Colchón y protector sin manchas; aspirar y dar vuelta si hace falta',
-    'Almohadas y cubrecama limpios y en su lugar',
-    'Aspirar debajo de la cama, mesa de luz y placard',
-    'Perchas del placard completas',
-    'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
-    'TV: enciende y el control tiene pilas',
-    'Piso, vidrios y mosquiteros limpios']],
-  ['Dormitorio II (1 cama doble y 1 individual)', [
-    'Cambiar la ropa de cama completa de la cama doble',
-    'Cambiar la ropa de cama completa de la cama individual',
-    'Colchones y protectores sin manchas; aspirar y dar vuelta si hace falta',
-    'Almohadas y cubrecamas limpios y en su lugar',
-    'Aspirar debajo de las camas, mesas de luz y placard',
-    'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
-    'TV: enciende y el control tiene pilas',
-    'Piso, vidrios y mosquiteros limpios']],
-  ['Dormitorio III (1 cama doble y 1 individual)', [
-    'Cambiar la ropa de cama completa de la cama doble',
-    'Cambiar la ropa de cama completa de la cama individual',
-    'Colchones y protectores sin manchas; aspirar y dar vuelta si hace falta',
-    'Almohadas y cubrecamas limpios y en su lugar',
-    'Aspirar debajo de las camas, mesas de luz y placard',
-    'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
-    'Piso, vidrios y mosquiteros limpios']],
-  ['Baño planta baja y lavandería', [
-    'Inodoro, ducha y juntas desinfectados',
-    'Espejo y mueble sin marcas',
-    'Piso lavado y desinfectado',
-    'Extractor: comprobar que funciona',
-    'Lavarropas y secadora: limpiar filtros y revisar que no queden prendas',
-    'Desagüe de la ducha sin pelos y escurre bien',
-    'Reponer: papel higiénico y jabón de manos',
-    'Basurero vacio y con bolsa nueva']],
-  ['Baño planta alta', [
-    'Inodoro, ducha y juntas desinfectados',
-    'Espejo y mueble sin marcas',
-    'Piso lavado y desinfectado',
-    'Extractor: comprobar que funciona',
-    'Desagüe de la ducha sin pelos y escurre bien',
-    'Reponer: papel higiénico y jabón de manos',
-    'Basurero vacio y con bolsa nueva']],
-  ['Terraza y cerramiento', [
-    'Sillones (7), almohadones de asiento, de respaldo y decorativos: limpios y en su lugar',
-    'Mesa ratona limpia',
-    'Piso barrido y lavado',
-    'Cerramiento: limpiar los vidrios y comprobar que sube y baja sin trabarse',
-    'Ganchos del piso del cerramiento en su lugar',
-    'Revisar salitre y óxido en los herrajes del cerramiento']],
-  ['Parrilleros', [
-    'Parrillero exterior: retirar cenizas y limpiar la parrilla',
-    'Braseros (2), juegos de palo, gancho y pala (2) y tabla parrillera: limpios y completos',
-    'Provoleteras (2) limpias',
-    'Comprobar que no queden brasas ni cenizas calientes',
-    'Candado debajo del parrillero: cierra bien y guarda las sombrillas y la conservadora',
-    'Retirar la leña o el carbón que hayan dejado los huéspedes']],
-  ['Exterior y playa', [
-    'Ducha exterior limpia y sin pérdidas',
-    'Manguera con accesorios enrollada y guardada',
-    'Mesa redonda, 4 sillas plegables, 6 bancos apilables y 2 mesas plegables: limpios',
-    'Vajilla exterior completa: 8 platos llanos grandes, 8 chicos, 6 hondos, 8 de postre, 4 vasos azules y 3 fuentes',
-    'Playa: 2 sombrillas, 2 sillas de playa, 3 reposeras, hielera y bolso de playa completos',
-    'Patio, entrada y estacionamiento (3 autos) barridos y sin residuos']],
+    ['Comedor y estar listos', [
+      'Aire acondicionado del comedor: limpiar por fuera y comprobar el control con pilas',
+      'Mesa, sillas y muebles sin polvo ni manchas',
+      'Aspirar y lavar pisos; sacudir alfombras',
+      'Vidrios, espejos y mosquiteros limpios',
+      'Aparatos para mosquitos (3): comprobar que funcionan y reponer el repuesto']]]],
+  ['Dormitorios', [
+    ['Dormitorio I listo (1 cama doble)', [
+      'Cambiar la ropa de cama completa de la cama doble',
+      'Colchón y protector sin manchas; aspirar y dar vuelta si hace falta',
+      'Almohadas y cubrecama limpios y en su lugar',
+      'Aspirar debajo de la cama, mesa de luz y placard',
+      'Perchas del placard completas',
+      'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
+      'TV: enciende y el control tiene pilas',
+      'Piso, vidrios y mosquiteros limpios']],
+    ['Dormitorio II listo (1 cama doble y 1 individual)', [
+      'Cambiar la ropa de cama completa de la cama doble',
+      'Cambiar la ropa de cama completa de la cama individual',
+      'Colchones y protectores sin manchas; aspirar y dar vuelta si hace falta',
+      'Almohadas y cubrecamas limpios y en su lugar',
+      'Aspirar debajo de las camas, mesas de luz y placard',
+      'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
+      'TV: enciende y el control tiene pilas',
+      'Piso, vidrios y mosquiteros limpios']],
+    ['Dormitorio III listo (1 cama doble y 1 individual)', [
+      'Cambiar la ropa de cama completa de la cama doble',
+      'Cambiar la ropa de cama completa de la cama individual',
+      'Colchones y protectores sin manchas; aspirar y dar vuelta si hace falta',
+      'Almohadas y cubrecamas limpios y en su lugar',
+      'Aspirar debajo de las camas, mesas de luz y placard',
+      'Aire acondicionado: limpiar por fuera y comprobar el control con pilas',
+      'Piso, vidrios y mosquiteros limpios']]]],
+  ['Baños y lavandería', [
+    ['Baño de planta baja y lavandería listos', [
+      'Inodoro, ducha y juntas desinfectados',
+      'Espejo y mueble sin marcas',
+      'Piso lavado y desinfectado',
+      'Extractor: comprobar que funciona',
+      'Lavarropas y secadora: limpiar filtros y revisar que no queden prendas',
+      'Desagüe de la ducha sin pelos y escurre bien',
+      'Reponer: papel higiénico y jabón de manos',
+      'Basurero vacío y con bolsa nueva']],
+    ['Baño de planta alta listo', [
+      'Inodoro, ducha y juntas desinfectados',
+      'Espejo y mueble sin marcas',
+      'Piso lavado y desinfectado',
+      'Extractor: comprobar que funciona',
+      'Desagüe de la ducha sin pelos y escurre bien',
+      'Reponer: papel higiénico y jabón de manos',
+      'Basurero vacío y con bolsa nueva']]]],
+  ['Terraza, parrilleros y exterior', [
+    ['Terraza, parrilleros y exterior listos', [
+      'Terraza: sillones (7), almohadones de asiento, de respaldo y decorativos limpios y en su lugar',
+      'Terraza: mesa ratona limpia y piso barrido y lavado',
+      'Cerramiento: limpiar los vidrios y comprobar que sube y baja sin trabarse; ganchos del piso en su lugar',
+      'Cerramiento: revisar salitre y óxido en los herrajes',
+      'Parrillero exterior: retirar cenizas y limpiar la parrilla',
+      'Braseros (2), juegos de palo, gancho y pala (2) y tabla parrillera: limpios y completos; provoleteras (2) limpias',
+      'Comprobar que no queden brasas ni cenizas calientes',
+      'Candado debajo del parrillero: cierra bien y guarda las sombrillas y la conservadora',
+      'Retirar la leña o el carbón que hayan dejado los huéspedes',
+      'Ducha exterior limpia y sin pérdidas; manguera con accesorios enrollada y guardada',
+      'Mesa redonda, 4 sillas plegables, 6 bancos apilables y 2 mesas plegables: limpios',
+      'Vajilla exterior completa: 8 platos llanos grandes, 8 chicos, 6 hondos, 8 de postre, 4 vasos azules y 3 fuentes',
+      'Playa: 2 sombrillas, 2 sillas de playa, 3 reposeras, hielera y bolso de playa completos',
+      'Patio, entrada y estacionamiento (3 autos) barridos y sin residuos']]]],
   ['Ropa blanca', [
-    'Retirar toda la ropa sucia y lavarla',
-    'Secar y planchar',
-    'Toallas completas: 4 de mano, 8 de ducha y 8 de playa',
-    'Almohadas (16) y cubrecamas (5): estado y limpieza',
-    'Guardar la ropa limpia en su lugar']],
-  ['Equipos y mantenimiento rápido', [
-    'Luces y lamparitas: todas encienden',
-    'Canillas y duchas sin pérdidas',
-    'Descargas de los inodoros sin pérdidas',
-    'Los 4 aires acondicionados: filtros limpios, enfrían y calefaccionan',
-    'Los 2 televisores y sus controles funcionan',
-    'Módem y Wi-Fi funcionando',
-    'Garrafa de gas de 13 kg con válvula: tiene gas y no hay olor; si queda poco, reponer',
-    'Alarma: sensores y teclado funcionan',
-    'Portón motorizado: abre y cierra con el control y la llave de emergencia está en su caja',
-    'Extractores de ambos baños funcionan']],
-  ['Inventario', [
-    'Accesos y electrónica: llaves, control, 4 aires con 4 controles, 2 TV con 2 controles, parlante TronSmart y módem',
-    'Lavado y cuidado: lavarropas, secarropas, aspiradora, plancha, secador de pelo y planchita',
-    'Cocina: equipos, vajilla, cubiertos, ollas y fuentes',
-    'Camas y colchones: 5 colchones, 5 protectores y el colchón inflable',
-    'Ropa de cama, almohadones y toallas',
-    'Parrilleros, terraza y muebles de exterior',
-    'Playa y exterior',
-    'Varios: botiquín de primeros auxilios, juegos (cartas, Uno, ajedrez, dominó) y 20 perchas']],
-  ['Control final y cierre', [
-    'Recorrido final con fotos de cada ambiente listo para recibir',
-    'Casa ventilada, sin olores y con temperatura agradable',
-    'Todas las ventanas cerradas y las cortinas ordenadas',
-    'Reposición de consumibles registrada',
-    'Problemas abiertos informados',
-    'Llaves y control del portón guardados en sus cajas',
-    'Alarma activada y casa cerrada con la llave naranja']]
+    ['Ropa blanca lista', [
+      'Retirar toda la ropa sucia y lavarla',
+      'Secar y planchar',
+      'Toallas completas: 4 de mano, 8 de ducha y 8 de playa',
+      'Almohadas (16) y cubrecamas (5): estado y limpieza',
+      'Guardar la ropa limpia en su lugar']]]],
+  ['Cierre', [
+    ['Cierre de la casa hecho', [
+      'Recorrido final y fotos de cada ambiente listo para recibir (botón «Sacar foto» de esta sección)',
+      'Casa ventilada, sin olores y con temperatura agradable',
+      'Todas las ventanas cerradas y las cortinas ordenadas',
+      'Reposición de consumibles registrada',
+      'Problemas abiertos informados con el botón «Problema»',
+      'Llaves y control del portón guardados en sus cajas',
+      'Alarma activada y casa cerrada con la llave naranja']]]]
 ];
 var LIM_CONSUMIBLES = ['Café', 'Té', 'Azúcar', 'Sal', 'Aceite', 'Detergente de vajilla', 'Esponjas', 'Repasadores', 'Papel higiénico', 'Jabón de manos', 'Bolsas de residuos', 'Repuesto antimosquitos', 'Garrafa de gas 13 kg (repuesto)'];
 var LIM_PREVENTIVO = [
@@ -160,8 +145,11 @@ var LIM_PREVENTIVO = [
   ['Revisar desagües, canillas y pérdidas', 60],
   ['Control de la garrafa y la válvula de gas', 30],
   ['Fumigación general', 365],
-  ['Retoques de pintura y salitre en exteriores', 180]
+  ['Retoques de pintura y salitre en exteriores', 180],
+  ['Revisar luces, TV con sus controles, módem y Wi-Fi', 30],
+  ['Control de inventario de la casa (vajilla, equipos y ropa blanca)', 30]
 ];
+var LIM_PREVENTIVO_NUEVO = ['Revisar luces, TV con sus controles, módem y Wi-Fi', 'Control de inventario de la casa (vajilla, equipos y ropa blanca)'];
 
 // ---------------- utilidades ----------------
 function limTz_() { return 'America/Montevideo'; }
@@ -184,12 +172,14 @@ function limJson_(s, def) { try { var o = JSON.parse(s); return o == null ? def 
 function limAbs_(v, def) { v = parseFloat(String(v).replace(',', '.')); return isNaN(v) ? def : v; }
 
 function limHoja_(nombre) {
-  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(nombre), enc = LIM_ENC[nombre];
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), enc = LIM_ENC[nombre], migrada = false;
+  if (nombre === 'Limpieza plantilla') migrada = limMigrarPlantilla_(ss);
+  var sh = ss.getSheetByName(nombre);
   if (!sh) { sh = ss.insertSheet(nombre); }
   if (enc.length > 1 && !String(sh.getRange(1, enc.length).getValue() || '') && String(sh.getRange(1, 1).getValue() || '')) sh.getRange(1, enc.length).setValue(enc[enc.length - 1]).setFontWeight('bold');
   if (!String(sh.getRange(1, 1).getValue() || '')) {
     sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1);
-    if (nombre === 'Limpieza plantilla') limSembrarPlantilla_(sh);
+    if (nombre === 'Limpieza plantilla') { limSembrarPlantilla_(sh); if (migrada) limPreventivoNuevo_(); }
     if (nombre === 'Consumibles') sh.getRange(2, 1, LIM_CONSUMIBLES.length, 5).setValues(LIM_CONSUMIBLES.map(function (c) { return [c, 100, 30, '', '']; }));
     if (nombre === 'Preventivo') {
       sh.getRange(2, 1, LIM_PREVENTIVO.length, 5).setNumberFormat('@').setValues(LIM_PREVENTIVO.map(function (p) { return [p[0], p[1], '', '', 'Sin registrar']; }));
@@ -197,20 +187,40 @@ function limHoja_(nombre) {
   }
   return sh;
 }
+/** Plantilla vieja (110 tareas, sin columna "Guía"): se guarda como "Limpieza plantilla (anterior)" y se crea la nueva. */
+function limMigrarPlantilla_(ss) {
+  var sh = ss.getSheetByName('Limpieza plantilla');
+  if (!sh || !String(sh.getRange(1, 1).getValue() || '') || String(sh.getRange(1, 6).getValue() || '')) return false;
+  var base = 'Limpieza plantilla (anterior)', nom = base, n = 1;
+  while (ss.getSheetByName(nom)) { n++; nom = base + ' ' + n; }
+  sh.setName(nom);
+  return true;
+}
+/** Agrega a "Preventivo" las revisiones que salieron de la limpieza (equipos e inventario), sin repetir las que ya están. */
+function limPreventivoNuevo_() {
+  var sh = limHoja_('Preventivo'), n = sh.getLastRow(), ya = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { ya[String(r[0])] = 1; });
+  var nuevas = LIM_PREVENTIVO.filter(function (p) { return LIM_PREVENTIVO_NUEVO.indexOf(p[0]) >= 0 && !ya[p[0]]; });
+  if (nuevas.length) sh.getRange(n + 1, 1, nuevas.length, 5).setNumberFormat('@').setValues(nuevas.map(function (p) { return [p[0], p[1], '', '', 'Sin registrar']; }));
+}
 function limSembrarPlantilla_(sh) {
   var filas = [], n = 0;
-  LIM_PLANTILLA.forEach(function (a, ai) { a[1].forEach(function (t, ti) { n++; filas.push(['K' + ('00' + n).slice(-3), a[0], (ai + 1) * 100 + ti + 1, t, 'Sí']); }); });
-  sh.getRange(2, 1, filas.length, 5).setNumberFormat('@').setValues(filas);
+  LIM_PLANTILLA.forEach(function (a, ai) { a[1].forEach(function (t, ti) { n++; filas.push(['L' + ('0' + n).slice(-2), a[0], (ai + 1) * 100 + ti + 1, t[0], 'Sí', t[1].join('\n')]); }); });
+  sh.getRange(2, 1, filas.length, 6).setNumberFormat('@').setValues(filas);
 }
 function limPlantillaActiva_() {
   var sh = limHoja_('Limpieza plantilla'), v = sh.getDataRange().getValues(), out = [];
   for (var i = 1; i < v.length; i++) {
     var id = String(v[i][0] || '').trim(), t = String(v[i][3] || '').trim();
     if (!id || !t || /^no$/i.test(String(v[i][4] || '').trim())) continue;
-    out.push({ id: id, area: String(v[i][1] || 'General'), orden: +v[i][2] || 0, t: t });
+    var g = String(v[i][5] || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(String);
+    out.push({ id: id, area: String(v[i][1] || 'General'), orden: +v[i][2] || 0, t: t, g: g });
   }
   out.sort(function (a, b) { return a.orden - b.orden; });
   return out;
+}
+function limTareasDe_(pl) {
+  return pl.map(function (t) { var x = { id: t.id, a: t.area, t: t.t }; if (t.g && t.g.length) x.g = t.g; return x; });
 }
 function limFilasLimpiezas_() {
   var sh = limHoja_('Limpiezas'), n = sh.getLastRow(), enc = LIM_ENC['Limpiezas'];
@@ -283,12 +293,17 @@ function limSincronizar_() {
     if (!f) {
       if (!plantilla) plantilla = limPlantillaActiva_();
       var o = { fila: d.sh.getLastRow() + 1, codigo: 'LIM-' + co.replace(/-/g, ''), salida: co, entra: entra, hu: hu, estado: 'Pendiente', token: limToken_(), avance: 0, hechas: [],
-        tareas: plantilla.map(function (t) { return { id: t.id, a: t.area, t: t.t }; }), fotos: [], notas: [], creada: limAhora_(), lista: '', aprobada: '', carpeta: '', responsable: '' };
+        tareas: limTareasDe_(plantilla), fotos: [], notas: [], creada: limAhora_(), lista: '', aprobada: '', carpeta: '', responsable: '' };
       limGuardar_(d.sh, o); creadas++;
     } else {
-      var o2 = limObj_(f);
+      var o2 = limObj_(f), rehacer = false;
       if (o2.estado === 'Cancelada') { o2.estado = 'Pendiente'; }
-      if (o2.estado !== 'Aprobada' && (o2.entra !== entra || o2.hu !== hu)) { o2.entra = entra; o2.hu = hu; limGuardar_(d.sh, o2); }
+      // limpieza todavia sin tildes con el checklist viejo (110 tareas): pasa al nuevo
+      if ((o2.estado === 'Pendiente' || o2.estado === 'En limpieza') && !o2.hechas.length && !o2.tareas.some(function (t) { return t.g; })) {
+        if (!plantilla) plantilla = limPlantillaActiva_();
+        if (plantilla.some(function (t) { return t.g && t.g.length; })) { o2.tareas = limTareasDe_(plantilla); rehacer = true; }
+      }
+      if (rehacer || (o2.estado !== 'Aprobada' && (o2.entra !== entra || o2.hu !== hu))) { o2.entra = entra; o2.hu = hu; limGuardar_(d.sh, o2); }
       else if (o2.estado === 'Pendiente' && o2.estado !== f.v[4]) limGuardar_(d.sh, o2);
     }
   });
@@ -531,8 +546,9 @@ function limPublicoVista_(o) {
   var areas = [], idx = {}, hechas = {}, fotos = {}, cam = limCamas_(o.hu);
   o.hechas.forEach(function (k) { hechas[k] = 1; });
   o.fotos.forEach(function (f) { fotos[f.area] = (fotos[f.area] || 0) + 1; });
-  o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, fotos: 0, tareas: [] }); } areas[idx[t.a]].tareas.push({ id: t.id, t: t.t, ok: !!hechas[t.id] }); });
-  areas.forEach(function (a) { a.fotos = fotos[a.area] || 0; });
+  o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, fotos: 0, tareas: [] }); } var q = { id: t.id, t: t.t, ok: !!hechas[t.id] }; if (t.g && t.g.length) q.g = t.g; areas[idx[t.a]].tareas.push(q); });
+  var conGuia = o.tareas.some(function (t) { return t.g && t.g.length; });
+  areas.forEach(function (a) { a.fotos = fotos[a.area] || 0; a.foto = !conGuia || LIM_AREAS_FOTO.indexOf(a.area) >= 0; });
   return { ok: true, codigo: o.codigo, salida: o.salida, entra: o.entra, huespedes: o.hu, mismoDia: !!o.entra && o.entra === o.salida, camas: cam.corto, dorm: cam.dorm,
     estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
 }
