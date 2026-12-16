@@ -1062,6 +1062,7 @@ function limDrawDet(d){
     +'<div class="lim-f"><button type="button" class="btn" id="lim-cp">Copiar link</button><a class="btn" id="lim-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a><button type="button" class="btn" id="lim-rn">Renovar link</button>'
     +'<button type="button" class="btn" id="lim-ap"'+(blq?" disabled":"")+'>Aprobar limpieza</button><button type="button" class="btn" id="lim-dv">Devolver a limpieza</button></div>'
     +'<p class="muted" style="margin:6px 0 0">El link es privado, sin datos del huésped, y vence 2 días después del siguiente ingreso. Al aprobar queda en solo lectura. Si renovás el link, el anterior deja de funcionar.</p>'
+    +(r.estado==="Aprobada"&&/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(r.reporte||"")?'<p style="margin:6px 0 0"><a href="'+esc(r.reporte)+'" target="_blank" rel="noopener">Ver reporte de limpieza (PDF)</a></p>':'')
     +'<div class="lim-f" id="lim-dvbox" hidden><textarea id="lim-dvn" rows="2" placeholder="Qué falta o qué hay que repetir (opcional)" style="flex:1;min-width:220px" aria-label="Nota para la persona de limpieza"></textarea><button type="button" class="btn" id="lim-dvok">Devolver</button></div>'
     +(inc?'<h3 style="font:700 15px Manrope,sans-serif;margin:14px 0 4px">Problemas de esta limpieza</h3>'+inc:'')
     +'<div style="margin-top:12px">'+areas+'</div>';
@@ -1074,7 +1075,7 @@ function limDrawDet(d){
     catch(e){c.checked=!on;c.disabled=false;errBanner(e)}});
   $("lim-cp").onclick=()=>{copiar(d.link);limMsg("Link copiado.")};
   $("lim-rn").onclick=async()=>{const b=$("lim-rn");b.disabled=true;try{await limCall("limpiezaLink",{codigo:r.codigo,renovar:true});limMsg("Link nuevo creado. El anterior ya no sirve: mandale el nuevo.");await limAbrir(r.codigo,true)}catch(e){errBanner(e)}b.disabled=false};
-  $("lim-ap").onclick=async()=>{const b=$("lim-ap");b.disabled=true;try{const p=await limCall("limpiezaAprobar",{codigo:r.codigo});limAplicar(p.resumen);limMsg("Limpieza aprobada. El link quedó en solo lectura.");await limAbrir(r.codigo,true);limCargar()}catch(e){b.disabled=false;errBanner(e)}};
+  $("lim-ap").onclick=async()=>{const b=$("lim-ap");b.disabled=true;try{const p=await limCall("limpiezaAprobar",{codigo:r.codigo});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg("Limpieza aprobada. "+(p.reporte?"Reporte guardado en «"+p.reporte.donde+"». ":"")+"El link quedó en solo lectura.");await limAbrir(r.codigo,true);limCargar()}catch(e){b.disabled=false;errBanner(e)}};
   $("lim-dv").onclick=()=>{$("lim-dvbox").hidden=!$("lim-dvbox").hidden};
   $("lim-dvok").onclick=async()=>{const b=$("lim-dvok");b.disabled=true;try{const p=await limCall("limpiezaDevolver",{codigo:r.codigo,nota:$("lim-dvn").value});limAplicar(p.resumen);limMsg("Devuelta a limpieza. La persona ve tu nota en el link.");await limAbrir(r.codigo,true);limCargar()}catch(e){errBanner(e)}b.disabled=false}}
 function limOpts(l,v){return l.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join("")}

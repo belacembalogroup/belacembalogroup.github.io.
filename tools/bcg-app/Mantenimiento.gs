@@ -303,7 +303,7 @@ function limSincronizar_() {
 function limResumen_(o) {
   var cam = limCamas_(o.hu);
   return { codigo: o.codigo, salida: o.salida, entra: o.entra, hu: o.hu, estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length,
-    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada };
+    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta };
 }
 function limIncidencias_() {
   var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return [];
@@ -384,8 +384,73 @@ function limpiezaAprobar(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
     r.o.estado = 'Aprobada'; r.o.aprobada = limAhora_(); limGuardar_(r.sh, r.o);
-    return { ok: true, resumen: limResumen_(r.o) };
+    var out = { ok: true }, rep = null;
+    try { rep = limReporte_(r.o); r.o.carpeta = rep.url; limGuardar_(r.sh, r.o); out.reporte = { url: rep.url, donde: rep.donde }; }
+    catch (e) { out.aviso = 'La limpieza quedó aprobada, pero no se pudo guardar el reporte en el Drive: ' + limTexto_(e && e.message, 140); }
+    out.resumen = limResumen_(r.o);
+    return out;
   });
+}
+
+/* ---------- Reporte de limpieza aprobada (PDF) en la carpeta del huésped que salió ---------- */
+function limHuespedSalida_(salida) {
+  var sh = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Estadias');
+  if (!sh) return null;
+  var v = sh.getDataRange().getValues(), H = v[0] || [], ix = function (n) { return H.indexOf(n); };
+  var iC = ix('Código Airbnb'), iS = ix('Salida'), iH = ix('Huésped'), iE = ix('Estado reserva');
+  if (iC < 0 || iS < 0) return null;
+  for (var i = 1; i < v.length; i++) {
+    if (limYmd_(v[i][iS]) !== salida) continue;
+    if (iE >= 0 && /cancel/i.test(String(v[i][iE] || ''))) continue;
+    return { cod: limTexto_(v[i][iC], 40), nombre: limTexto_(iH >= 0 ? v[i][iH] : '', 80) };
+  }
+  return null;
+}
+function limNombreCarpeta_(s) { return limTexto_(String(s).replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' '), 90); }
+function limSubcarpeta_(padre, nombre) { var it = padre.getFoldersByName(nombre); return it.hasNext() ? it.next() : padre.createFolder(nombre); }
+function limPadreReservas_() {
+  try { var p = DriveApp.getFolderById(CONTRATOS_ROOT).getParents(); if (p.hasNext()) return p.next(); } catch (e) { /* sin carpeta madre: se usa la raíz */ }
+  return DriveApp.getRootFolder();
+}
+function limCarpetaReporte_(h) {
+  var padre = limPadreReservas_();
+  if (h && h.cod) {
+    if (/^CBC-/i.test(h.cod)) {
+      var c = null; try { c = carpetaDe_(h.cod); } catch (e) { c = null; }
+      if (c) return { carpeta: c, donde: 'Reserva Directa' };
+    } else {
+      var air = limSubcarpeta_(padre, 'Reserva Airbnb');
+      return { carpeta: limSubcarpeta_(air, limNombreCarpeta_(h.cod + (h.nombre ? ' - ' + h.nombre : ''))), donde: 'Reserva Airbnb' };
+    }
+  }
+  return { carpeta: limSubcarpeta_(padre, 'Limpieza temporal'), donde: 'Limpieza temporal' };
+}
+function limEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function limFechaLarga_(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(ymd || ''); }
+function limReporteHtml_(o, h) {
+  var cam = limCamas_(o.hu), hechas = {}, inc = limIncidencias_().filter(function (x) { return x.limpieza === o.codigo; });
+  o.hechas.forEach(function (id) { hechas[id] = 1; });
+  var faltan = o.tareas.filter(function (t) { return !hechas[t.id]; });
+  var f = function (a, b) { return '<tr><td class="k">' + limEsc_(a) + '</td><td>' + limEsc_(b) + '</td></tr>'; };
+  var x = '<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:12px;color:#222}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:3px}table{border-collapse:collapse;width:100%}td{padding:3px 6px;vertical-align:top}td.k{width:34%;color:#555}li{margin:2px 0}.m{color:#666}</style></head><body>';
+  x += '<h1>Reporte de limpieza</h1><div class="m">Casa Bela Cembalo - Atlántida · ' + limEsc_(o.codigo) + '</div>';
+  x += '<h2>Datos</h2><table>' + f('Salida', limFechaLarga_(o.salida)) + f('Huésped que salió', h && h.cod ? (h.nombre ? h.nombre + ' · ' : '') + h.cod : 'Sin huésped registrado')
+    + f('Próximo ingreso', o.entra ? limFechaLarga_(o.entra) + ' a las 16:00' + (o.hu ? ' · ' + o.hu + ' huésped' + (o.hu === 1 ? '' : 'es') : '') : 'Sin ingreso próximo registrado')
+    + f('Camas preparadas', cam.texto) + f('Estado', o.estado) + f('Lista para inspección', o.lista || '-') + f('Aprobada', o.aprobada || '-')
+    + f('Tareas hechas', o.hechas.length + ' de ' + o.tareas.length + ' (' + o.avance + ' %)') + f('Fotos', String(o.fotos.length)) + '</table>';
+  if (faltan.length) { x += '<h2>Tareas sin tildar (' + faltan.length + ')</h2><ul>' + faltan.map(function (t) { return '<li>' + limEsc_(t.a) + ': ' + limEsc_(t.t) + '</li>'; }).join('') + '</ul>'; }
+  if (o.notas.length) { x += '<h2>Notas</h2><ul>' + o.notas.map(function (n) { return '<li>' + limEsc_(n.ts) + ' · ' + limEsc_(n.de) + ': ' + limEsc_(n.txt) + '</li>'; }).join('') + '</ul>'; }
+  x += '<h2>Problemas reportados (' + inc.length + ')</h2>' + (inc.length ? '<ul>' + inc.map(function (i) { return '<li>' + limEsc_(i.prio) + ' · ' + limEsc_(i.area || 'General') + ': ' + limEsc_(i.txt) + ' (' + limEsc_(i.estado) + ')</li>'; }).join('') + '</ul>' : '<div class="m">Ninguno.</div>');
+  var fo = o.fotos.filter(function (q) { return /^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(q.url || ''); });
+  x += '<h2>Fotos (' + fo.length + ')</h2>' + (fo.length ? '<ul>' + fo.map(function (q, i) { return '<li>' + limEsc_(q.area) + ' · ' + limEsc_(q.ts) + ' · <a href="' + limEsc_(q.url) + '">Foto ' + (i + 1) + '</a></li>'; }).join('') + '</ul>' : '<div class="m">Sin fotos.</div>');
+  return x + '</body></html>';
+}
+function limReporte_(o) {
+  var h = limHuespedSalida_(o.salida), d = limCarpetaReporte_(h), nombre = 'Reporte limpieza salida ' + limFechaLarga_(o.salida) + '.pdf';
+  var pdf = Utilities.newBlob(limReporteHtml_(o, h), 'text/html', 'reporte.html').getAs('application/pdf').setName(nombre);
+  var it = d.carpeta.getFilesByName(nombre); while (it.hasNext()) it.next().setTrashed(true);
+  var file = d.carpeta.createFile(pdf);
+  return { url: file.getUrl(), donde: d.donde };
 }
 function limpiezaDevolver(a) {
   return limLock_(function () {
