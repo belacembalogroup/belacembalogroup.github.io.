@@ -990,6 +990,26 @@ function emailCancelada_(j, cod) {
     html: emailHtml_({ idioma: idioma, titulo: titulo, parrafos: c.p, filas: filasEmail_(idioma, cod, j.llegada, j.salida, j.noches), url: url }) };
 }
 
+/** Fila de la reserva directa en Estadias: al cancelar pasa a "Cancelada" (la cancela el huesped) o "Cancelada (anfitrión)" (cancelamos nosotros: sigue contando como visita del huesped recurrente). Al restaurar vuelve a "Confirmada". Devuelve un texto corto con lo hecho. */
+function estadiaMarcarCancelada_(cod, nosotros, restaurar, hoy) {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName('Estadias');
+  if (!sh) return 'No encontré la hoja Estadias';
+  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  var r = abLeerEstadias_(sh).filter(function (x) { return x.cod === cod; })[0];
+  if (!r) return 'La reserva ' + cod + ' todavía no tiene fila en Estadias (no hay nada que cambiar)';
+  var cObs = h.indexOf('Observaciones') + 1, obs = cObs > 0 ? String(sh.getRange(r.fila, cObs).getDisplayValue() || '') : '';
+  var reMarca = /;?\s*Cancelada el \d{4}-\d{2}-\d{2} \((?:por nosotros|por el huésped)\)/g;
+  if (restaurar) {
+    if (!/^Cancelada/i.test(String(r.estado))) return 'La fila de ' + cod + ' en Estadias ya estaba activa';
+    abEscribirFila_(sh, h, r.fila, { 'Estado reserva': 'Confirmada', 'Observaciones': obs.replace(reMarca, '').replace(/^;\s*/, '') });
+    return 'Estadias: ' + cod + ' vuelve a Confirmada';
+  }
+  if (/^Cancelada/i.test(String(r.estado))) return 'La fila de ' + cod + ' en Estadias ya figuraba como ' + r.estado;
+  var est = nosotros ? 'Cancelada (anfitrión)' : 'Cancelada';
+  abEscribirFila_(sh, h, r.fila, { 'Estado reserva': est, 'Observaciones': (obs.replace(reMarca, '') ? obs.replace(reMarca, '') + '; ' : '') + 'Cancelada el ' + hoy + (nosotros ? ' (por nosotros)' : ' (por el huésped)') });
+  return 'Estadias: ' + cod + ' marcada ' + est;
+}
+
 /** a = { codigo, accion: 'cancelar' | 'restaurar', avisar }. Marca la reserva como cancelada (Mis reservas la muestra asi) y, si avisar, le escribe al huesped una sola vez. En modo prueba solo informa. La fecha en la hoja la anota el panel. */
 function reservaCancelada(a) {
   var prueba = prop_('MODO_PRUEBA') !== '0', cod = String(a.codigo || '').toUpperCase();
@@ -1003,6 +1023,7 @@ function reservaCancelada(a) {
   var previstos = [], out;
   if (accion === 'restaurar') {
     previstos.push('Quitar la marca de cancelada de ' + cod + ' (Mis reservas vuelve a mostrarla activa)');
+    previstos.push('Estadias: la fila de ' + cod + ' vuelve a Confirmada');
     out = { ok: true, modo: prueba ? 'PRUEBA' : 'REAL', codigo: cod, previstos: previstos, guardado: false };
     if (prueba) return out;
     var s0 = et.solicitud || {};
@@ -1010,10 +1031,12 @@ function reservaCancelada(a) {
     if (j.devolucion && j.devolucion.estado === 'pendiente') delete j.devolucion;
     if (et.devolucion && et.devolucion.estado === 'pendiente') delete et.devolucion;
     f.setContent(JSON.stringify(j, null, 2));
+    try { out.estadias = estadiaMarcarCancelada_(cod, false, true, hoy); } catch (e) { out.estadias = 'No pude actualizar Estadias: ' + e.message; }
     out.guardado = true; return out;
   }
   var nosotros = a.nosotros === true || a.nosotros === 'true' || a.nosotros === '1';
   previstos.push('Marcar ' + cod + ' como cancelada en Mis reservas');
+  previstos.push('Estadias: marcar la fila de ' + cod + ' como ' + (nosotros ? 'Cancelada (anfitrión): sigue contando como visita del huésped' : 'Cancelada: no cuenta como visita'));
   var calcDev = calcularDevolucion_(j, nosotros);
   if (calcDev.aDevolver > 0) previstos.push('Devolución a hacer: ' + usd_(calcDev.aDevolver) + ' (pagado ' + usd_(calcDev.pagado) + (calcDev.retencion > 0 ? ', retención ' + Math.round(calcDev.pct * 100) + ' % de la seña = ' + usd_(calcDev.retencion) : ', sin retención') + '), plazo ' + fecha_(calcDev.plazo));
   previstos.push(avisar ? (j.aviso_cancelada ? 'El aviso de cancelación ya se había enviado antes (no se repite)' : textoAviso_('cancelación', j, cod)) : 'No se avisa al huésped (lo decidiste vos)');
@@ -1029,6 +1052,7 @@ function reservaCancelada(a) {
     else delete et.devolucion;
   }
   f.setContent(JSON.stringify(j, null, 2));
+  try { out.estadias = estadiaMarcarCancelada_(cod, nosotros, false, hoy); } catch (e) { out.estadias = 'No pude actualizar Estadias: ' + e.message; }
   if (avisar && !j.aviso_cancelada) {
     var av = enviarAviso_('cancelada', j, cod, { email: function () { var em = emailCancelada_(j, cod); GmailApp.sendEmail(j.email, em.asunto, em.texto, { name: 'Casa Bela Cembalo - Atlantida', replyTo: emailContacto_(j.idioma), htmlBody: em.html }); } });
     anotarAviso_(out, av, 'cancelación');
