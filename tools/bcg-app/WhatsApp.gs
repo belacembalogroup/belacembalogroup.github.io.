@@ -184,7 +184,7 @@ function probarRealIdiomas() {
 // En cualquier otro caso (solicitud por email/Airbnb, o WhatsApp apagado) va solo por email, como siempre.
 
 var WA_PLANTILLA_AVISO = { confirmada: 'reserva_confirmada_v2', pago: 'pago_completo', checkin: 'instrucciones_checkin', checkout: 'instrucciones_checkout',
-  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2', firma: 'recordatorio_firma', contrato: 'contrato_enviado', firmado: 'contrato_firmado_v2', devuelto: 'deposito_devuelto', cancelada: 'reserva_cancelada', devolucion: 'devolucion_reserva_v2' };
+  gracias: 'gracias_estadia', resena1: 'resena_recordatorio_1', resena2: 'resena_recordatorio_2', firma: 'recordatorio_firma', contrato: 'contrato_enviado', firmado: 'contrato_firmado_v2', devuelto: 'deposito_devuelto', cancelada: 'reserva_cancelada_v2', devolucion: 'devolucion_reserva_v3' };   // v2/v3: con boton «Ver mi reserva» (aprobadas por Meta el 15/12)
 var WA_AVISO_PAGO = {
   es: { p2: '24 horas antes de tu llegada te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.', p2hoy: 'Como llegás hoy, en la próxima hora te enviamos las instrucciones de check-in. Si tenés dudas, respondé este mensaje.' },
   en: { p2: 'We will send you the check-in instructions 24 hours before you arrive. If you have any questions, just reply to this message.', p2hoy: 'Since you arrive today, we will send you the check-in instructions within the next hour. If you have any questions, just reply to this message.' },
@@ -212,12 +212,10 @@ function waDatosAviso_(tipo, j, cod, opt) {
   } else if (tipo === 'firmado') {
     v.push(usdEmail_(montos_(Number(j.estadia)).sena, idioma));
   } else if (tipo === 'cancelada') {
-    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma), fechaEmail_(j.salida, idioma)];
-    boton = '';
+    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma), fechaEmail_(j.salida, idioma)];   // el boton lleva el codigo de reserva (boton = cod)
   } else if (tipo === 'devolucion') {
     var mt = Number((j.devolucion || {}).monto) || 0, mtxt = mt.toFixed(2);
-    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, idioma === 'en' ? mtxt : mtxt.replace('.', ',')];   // la plantilla ya dice "US$ {{2}}"
-    boton = '';
+    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', idioma === 'en' ? mtxt : mtxt.replace('.', ','), cod];   // devolucion_reserva_v3: {{1}} nombre, {{2}} monto (la plantilla ya dice "US$"), {{3}} codigo; el boton lleva el codigo
   } else if (tipo === 'devuelto') {
     v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, usdEmail_((Number(j.estadia) + 60) * 0.2, idioma)];
   } else if (tipo === 'pago') {
