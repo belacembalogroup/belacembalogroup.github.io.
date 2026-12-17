@@ -15,7 +15,8 @@ var LIM_ENC = {
   'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa', 'Guía'],
   'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable', 'Enviada', 'Visita'],
   'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
-  'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota'],
+  'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota', 'Unidad', 'Inventario'],
+  'Movimientos consumibles': ['Fecha', 'Consumible', 'Tipo', 'Cambio', 'Inventario', 'Unidad', 'Detalle'],
   'Encargadas': ['Nombre', 'Teléfono', 'Activa'],
   'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
   'Encargados': ['Nombre', 'Teléfono', 'Especialidad', 'Activa']
@@ -187,7 +188,7 @@ function limHoja_(nombre) {
   if (!String(sh.getRange(1, 1).getValue() || '')) {
     sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1);
     if (nombre === 'Limpieza plantilla') { limSembrarPlantilla_(sh); if (migrada) limPreventivoNuevo_(); }
-    if (nombre === 'Consumibles') sh.getRange(2, 1, LIM_CONSUMIBLES.length, 5).setValues(LIM_CONSUMIBLES.map(function (c) { return [c, 100, 25, '', '']; }));
+    if (nombre === 'Consumibles') sh.getRange(2, 1, LIM_CONSUMIBLES.length, 7).setValues(LIM_CONSUMIBLES.map(function (c) { return [c, 100, 25, '', '', '%', '']; }));
     if (nombre === 'Preventivo') {
       sh.getRange(2, 1, LIM_PREVENTIVO.length, 5).setNumberFormat('@').setValues(LIM_PREVENTIVO.map(function (p) { return [p[0], p[1], '', '', 'Sin registrar']; }));
     }
@@ -341,11 +342,37 @@ function limIncidencias_() {
   });
   return out;
 }
+/** Consumibles: nivel en la casa (pct, lo marca la limpieza), inventario guardado (inv, lo maneja el dueño), unidad ('%' o 'u') y estado de compra. */
+function limConsU_(v) { return String(v || '').trim().toLowerCase() === 'u' ? 'u' : '%'; }
+function limConsInv_(v) {
+  if (v === '' || v == null) return null;
+  var x = limAbs_(v, NaN); return isNaN(x) ? null : Math.max(0, Math.round(x * 100) / 100);
+}
 function limConsumibles_() {
   var sh = limHoja_('Consumibles'), n = sh.getLastRow(); if (n < 2) return [];
-  var v = sh.getRange(2, 1, n - 1, 5).getValues(), out = [];
-  v.forEach(function (r, i) { if (r[0]) out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: limAbs_(r[2], 25), rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || '') }); });
+  var v = sh.getRange(2, 1, n - 1, 7).getValues(), out = [];
+  v.forEach(function (r, i) {
+    if (!r[0]) return;
+    var u = limConsU_(r[5]), inv = limConsInv_(r[6]), min = limAbs_(r[2], u === 'u' ? 1 : 25), estado = 'Sin cargar';
+    if (inv !== null) estado = inv <= 0 ? 'Sin inventario' : (inv <= min ? 'Comprar' : 'Hay');
+    out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: min, rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || ''), u: u, inv: inv, estado: estado, comprar: estado === 'Comprar' || estado === 'Sin inventario' });
+  });
   return out;
+}
+/** Movimientos de inventario (compras, ajustes y descuentos por limpieza). */
+function limConsMov_(nombre, tipo, cambio, inv, u, detalle) {
+  try {
+    var sh = limHoja_('Movimientos consumibles');
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 7).setNumberFormat('@').setValues([[limHoy_(), nombre, tipo, cambio, inv === null ? '' : inv, u, detalle || '']]);
+  } catch (e) { }
+}
+function limConsMovs_() {
+  try {
+    var sh = limHoja_('Movimientos consumibles'), n = sh.getLastRow(); if (n < 2) return [];
+    var ini = Math.max(2, n - 39), v = sh.getRange(ini, 1, n - ini + 1, 7).getValues(), out = [];
+    v.forEach(function (r) { out.push({ f: String(r[0]), n: String(r[1]), t: String(r[2]), c: limAbs_(r[3], 0), inv: r[4] === '' ? null : limAbs_(r[4], 0), u: limConsU_(r[5]), d: String(r[6] || '') }); });
+    return out.reverse();
+  } catch (e) { return []; }
 }
 function limPreventivo_() {
   var sh = limHoja_('Preventivo'), n = sh.getLastRow(); if (n < 2) return [];
@@ -370,7 +397,7 @@ function limpiezaLista(a) {
     var d = limFilasLimpiezas_(), hoy = limHoy_(), sal = [];
     d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado !== 'Cancelada' && (o.salida >= limSumaDias_(hoy, -14)) && o.salida <= limSumaDias_(hoy, LIM_DIAS_VISTA)) sal.push(limResumen_(o)); });
     sal.sort(function (x, y) { return x.salida < y.salida ? -1 : 1; });
-    return { ok: true, hoy: hoy, salidas: sal, incidencias: limIncidencias_(), consumibles: limConsumibles_(), preventivo: limPreventivo_(), encargadas: limEncargadas_(), wa: limWaEstado_(), encargados: mantEncargados_(), wam: mantWaEstado_() };
+    return { ok: true, hoy: hoy, salidas: sal, incidencias: limIncidencias_(), consumibles: limConsumibles_(), movs: limConsMovs_(), preventivo: limPreventivo_(), encargadas: limEncargadas_(), wa: limWaEstado_(), encargados: mantEncargados_(), wam: mantWaEstado_() };
   });
 }
 function limpiezaDetalle(a) {
@@ -723,19 +750,21 @@ function limpiezaConsumible(a) {
     return { ok: true };
   });
 }
-/** Consumibles: agrega un consumible nuevo (stock 100 %, mínimo opcional, sin repetir nombre). Devuelve la lista completa. */
+/** Consumibles: agrega un consumible nuevo (nivel 100 %, unidad '%' o 'u', mínimo e inventario opcionales, sin repetir nombre). Devuelve la lista completa. */
 function limConsAgregar(a) {
   return limLock_(function () {
     var nombre = limTexto_(a.nombre, 60), sh = limHoja_('Consumibles');
     if (!nombre) return { error: 'nf', msg: 'Escribí el nombre del consumible.' };
-    var min = a.min === '' || a.min == null ? 25 : Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 25))));
+    var u = limConsU_(a.u), min = a.min === '' || a.min == null ? (u === 'u' ? 1 : 25) : Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 1 : 25)));
+    var inv = limConsInv_(a.inv);
     var n = sh.getLastRow(), existe = false;
     if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { if (String(r[0]).trim().toLowerCase() === nombre.toLowerCase()) existe = true; });
     if (existe) return { error: 'nf', msg: 'Ese consumible ya está en la lista.' };
-    sh.getRange(n + 1, 1, 1, 5).setNumberFormat('@').setValues([[nombre, 100, min, '', '']]);
-    sh.getRange(n + 1, 2, 1, 2).setNumberFormat('0');
-    sh.getRange(n + 1, 2, 1, 2).setValues([[100, min]]);
-    return { ok: true, consumibles: limConsumibles_() };
+    sh.getRange(n + 1, 1, 1, 7).setNumberFormat('@').setValues([[nombre, 100, min, '', '', u, inv === null ? '' : inv]]);
+    sh.getRange(n + 1, 2, 1, 2).setNumberFormat('0.##'); sh.getRange(n + 1, 2, 1, 2).setValues([[100, min]]);
+    sh.getRange(n + 1, 7).setNumberFormat('0.##'); if (inv !== null) sh.getRange(n + 1, 7).setValue(inv);
+    if (inv !== null && inv > 0) limConsMov_(nombre, 'Ajuste', inv, inv, u, 'Inventario inicial');
+    return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
   });
 }
 /** Consumibles: quita un consumible (verifica que la fila siga siendo ese nombre). */
@@ -745,17 +774,51 @@ function limConsQuitar(a) {
     if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
     if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
     sh.deleteRow(fila);
-    return { ok: true, consumibles: limConsumibles_() };
+    return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
   });
 }
-/** Consumibles: cambia el porcentaje mínimo (aviso de compra) de un consumible. */
+/** Consumibles: cambia el mínimo de inventario (aviso de compra) de un consumible. */
 function limConsMinimo(a) {
   return limLock_(function () {
     var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
     if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
     if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
-    sh.getRange(fila, 3).setValue(Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 25)))));
-    return { ok: true, consumibles: limConsumibles_() };
+    sh.getRange(fila, 3).setValue(Math.max(0, Math.min(100000, limAbs_(a.min, 25))));
+    return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
+  });
+}
+/** Consumibles: suma una compra al inventario. cant = unidades compradas (en consumibles que se cuentan en %, cada unidad vale 100 %). */
+function limConsCompra(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
+    var r = sh.getRange(fila, 1, 1, 7).getValues()[0];
+    if (String(r[0]).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    var cant = limAbs_(a.cant, NaN);
+    if (isNaN(cant) || cant <= 0 || cant > 100000) return { error: 'nf', msg: 'Escribí una cantidad mayor que 0.' };
+    var u = limConsU_(r[5]), delta = u === 'u' ? cant : cant * 100, inv = Math.round(((limConsInv_(r[6]) || 0) + delta) * 100) / 100;
+    sh.getRange(fila, 7).setNumberFormat('0.##').setValue(inv);
+    limConsMov_(String(r[0]).trim(), 'Compra', delta, inv, u, 'Compra de ' + cant + (u === 'u' ? '' : ' (cada unidad = 100 %)'));
+    return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
+  });
+}
+/** Consumibles: cambia la unidad ('%' o 'u'), el mínimo y/o el inventario de un consumible (los campos vacíos no se tocan). */
+function limConsConfig(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
+    var r = sh.getRange(fila, 1, 1, 7).getValues()[0];
+    if (String(r[0]).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    var u = a.u === '' || a.u == null ? limConsU_(r[5]) : limConsU_(a.u);
+    sh.getRange(fila, 6).setNumberFormat('@').setValue(u);
+    if (a.min !== '' && a.min != null) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 1 : 25))));
+    if (a.inv !== '' && a.inv != null) {
+      var inv = limConsInv_(a.inv); if (inv === null) return { error: 'nf', msg: 'El inventario tiene que ser un número.' };
+      var antes = limConsInv_(r[6]);
+      sh.getRange(fila, 7).setNumberFormat('0.##').setValue(inv);
+      if (antes === null || Math.abs(inv - antes) > 0.0001) limConsMov_(String(r[0]).trim(), 'Ajuste', inv - (antes || 0), inv, u, 'Inventario corregido');
+    }
+    return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
   });
 }
 /** Revisiones periódicas: agrega una tarea nueva a "Preventivo" (sin repetir nombre y frecuencia). Devuelve la lista completa. */
@@ -810,7 +873,7 @@ function limTokenValido_(t) {
 }
 /** Consumibles para la persona de limpieza: solo nombre y porcentaje actual (sin mínimo ni fechas). */
 function limConsPublico_() {
-  try { return limConsumibles_().map(function (c) { return { n: c.nombre, p: c.pct }; }); } catch (e) { return []; }
+  try { return limConsumibles_().map(function (c) { return { n: c.nombre, p: c.pct, u: c.u }; }); } catch (e) { return []; }
 }
 function limPublicoVista_(o) {
   var areas = [], idx = {}, hechas = {}, fotos = {}, cam = limCamas_(o.hu);
@@ -862,7 +925,16 @@ function limpiezaPublicoPost_(b) {
       if (n2 >= 2) sh2.getRange(2, 1, n2 - 1, 1).getValues().forEach(function (x, i) { mapa[String(x[0]).trim()] = i + 2; });
       (Array.isArray(b.v) ? b.v : []).slice(0, 60).forEach(function (c) {
         var fila = mapa[String(c && c.n || '').trim()], p = Math.round(Number(c && c.p));
-        if (fila && p >= 0 && p <= 100) sh2.getRange(fila, 2).setValue(p);
+        if (!fila || !(p >= 0 && p <= 100)) return;
+        var rw = sh2.getRange(fila, 1, 1, 7).getValues()[0], u = limConsU_(rw[5]), e = Math.round(Number(c.e));
+        if (!(e >= 0 && e <= 100)) e = Math.round(limAbs_(rw[1], p));
+        sh2.getRange(fila, 2).setValue(p);                       // nivel en la casa = lo que dejó
+        if (p > e) {                                             // repuso: se descuenta del inventario
+          var delta = Math.round((u === 'u' ? (p - e) / 25 : (p - e)) * 100) / 100, inv0 = limConsInv_(rw[6]), inv = inv0 === null ? null : Math.max(0, Math.round((inv0 - delta) * 100) / 100);
+          sh2.getRange(fila, 4).setNumberFormat('@').setValue(limHoy_());
+          if (inv !== null) sh2.getRange(fila, 7).setNumberFormat('0.##').setValue(inv);
+          limConsMov_(String(rw[0]).trim(), 'Limpieza', -delta, inv, u, 'Encontró ' + e + ' %, dejó ' + p + ' % (salida del ' + o.salida + ')');
+        }
       });
       return limPublicoVista_(o);
     }

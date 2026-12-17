@@ -68,6 +68,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .cs .lv button[aria-pressed=true]{background:#0f1d24;border-color:#0f1d24;color:#fff}
 .cs .lv button:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
 .cs .hint{margin:0;font-size:15px;color:#5a6266}
+.cs .cr{margin:0 0 8px}.cs .ct{font-size:14px;color:#5a6266;margin:0 0 4px}.cs .cd{font-size:14px;font-weight:700;color:#1f7a4d;margin:0 0 6px}
 .st{padding:6px 16px 0;font-size:15px;color:#5a6266;min-height:24px}
 .st.bad{color:#b3261e;font-weight:600}
 .bot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2dccf;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:10}
@@ -191,10 +192,12 @@ function render(){
   });
   if(!ro&&V.consumibles.length){
     const hay=Object.keys(CD).length>0;
-    h+='<section class="area"><div class="ah" style="cursor:default"><span class="nm">Consumibles</span></div><div class="cs"><p class="hint">¿Cuánto queda de cada cosa? Tocá el nivel. Es opcional.</p>';
+    h+='<section class="area"><div class="ah" style="cursor:default"><span class="nm">Consumibles</span></div><div class="cs"><p class="hint">Marcá cómo lo encontraste y cómo lo dejaste. Es opcional.</p>';
     V.consumibles.forEach((c,i)=>{
-      const cur=CD[i]!==undefined?CD[i]:c.p;
-      h+='<div class="nm2">'+esc(c.n)+'</div><div class="lv" role="group" aria-label="'+esc(c.n)+'">'+[0,25,50,75,100].map(v=>'<button type="button" data-ci="'+i+'" data-cv="'+v+'" aria-pressed="'+(Number(cur)===v)+'">'+v+'</button>').join("")+'</div>';
+      const u=c.u==="u",s0=CD[i]||{e:Number(c.p),p:Number(c.p)},lab=v=>u?v/25:v;
+      const fila=(t,k,val)=>'<div class="cr"><div class="ct">'+t+'</div><div class="lv" role="group" aria-label="'+esc(c.n)+' '+t+'">'+[0,25,50,75,100].map(v=>'<button type="button" data-ck="'+k+'" data-ci="'+i+'" data-cv="'+v+'" aria-pressed="'+(Number(val)===v)+'">'+lab(v)+'</button>').join("")+'</div></div>';
+      const d=s0.p-s0.e,dt=d>0?'<div class="cd">Se descuentan '+(u?(d/25)+(d/25===1?" unidad":" unidades"):d+" %")+' del inventario</div>':"";
+      h+='<div class="nm2">'+esc(c.n)+'</div>'+fila("Lo encontré en","e",s0.e)+fila("Lo dejé en","p",s0.p)+dt;
     });
     h+='<div class="acts" style="padding:14px 0 0"><button class="btn pri" id="gc"'+(hay?'':' disabled')+'>Guardar consumibles</button></div></div></section>';
   }
@@ -216,7 +219,7 @@ document.addEventListener("click",function(e){
   if(ah){const i=+ah.dataset.a;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);render();return}
   const pb=e.target.closest("[data-pb]");if(pb){problemSheet(+pb.dataset.pb);return}
   const cb=e.target.closest("[data-ci]");
-  if(cb){const i=+cb.dataset.ci,v=+cb.dataset.cv,c=V.consumibles[i];if(c){if(v===Number(c.p))delete CD[i];else CD[i]=v;render()}return}
+  if(cb){const i=+cb.dataset.ci,v=+cb.dataset.cv,k=cb.dataset.ck,c=V.consumibles[i];if(c){const o=CD[i]||{e:Number(c.p),p:Number(c.p)};if(k==="e"){if(o.p===o.e)o.p=v;o.e=v;if(o.p<o.e)o.p=o.e}else{o.p=Math.max(v,o.e)}if(o.e===Number(c.p)&&o.p===Number(c.p))delete CD[i];else CD[i]=o;render()}return}
   if(e.target.closest("#gc")){guardarCons(e.target.closest("#gc"));return}
   if(e.target.closest("#gp")){problemSheet(0);return}
   if(e.target.closest("#gl")){listoSheet();return}
@@ -302,7 +305,7 @@ function problemSheet(i){
   o.querySelector("#pt").focus();
 }
 async function guardarCons(b){
-  const v=Object.keys(CD).map(i=>({n:V.consumibles[i].n,p:CD[i]}));
+  const v=Object.keys(CD).map(i=>({n:V.consumibles[i].n,e:CD[i].e,p:CD[i].p}));
   if(!v.length)return;
   b.disabled=true;b.textContent="Guardando…";
   const r=await post({tipo:"limpieza_consumibles",v:v});
