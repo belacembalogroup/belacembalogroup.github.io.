@@ -303,7 +303,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <div class="card" id="h-man" style="margin-top:16px"></div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
-      <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div><div style="margin-top:10px"><button type="button" class="chip" id="h-res">Resumen semanal · Imprimir / PDF</button></div></div>
+      <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Pendientes del proyecto</h2><div id="h-pend"><p class="muted">Cargando…</p></div></div>
     <div class="card" id="h-doc" style="margin-top:16px"></div>
@@ -1405,22 +1405,10 @@ function conPrompt(tit,txt,ph,ok,fn){
   d.querySelector("#cp-ok").onclick=function(){const b=this,v=inp.value;if(v===""||isNaN(Number(v))){d.querySelector("#cp-msg").textContent="Escribí un número.";return}
     b.disabled=true;b.textContent="Guardando…";
     new Promise(r=>r(fn(v))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;d.querySelector("#cp-msg").textContent=e.message;d.querySelector("#cp-msg").style.color="#b3261e"})}}
-function resumenImprimir(){const C=(LIMD.consumibles||[]).filter(x=>x.comprar),P=(LIMD.preventivo||[]).filter(p=>p.dias!==null&&p.dias!==undefined&&p.dias<=7).sort((a,b)=>a.dias-b.dias),dt=new Date();
-  const f=String(dt.getDate()).padStart(2,"0")+"/"+String(dt.getMonth()+1).padStart(2,"0")+"/"+dt.getFullYear(),pl=n=>n+(Math.abs(n)===1?" día":" días");
-  const cn=(v,u)=>v===null||v===undefined?"—":conNum(v,u);
-  const tb=(tit,cols,rows)=>'<h2>'+tit+'</h2><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===r.length-1&&cols.length===5?' class="b"':'')+'>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
-  let b='';
-  if(C.length)b+=tb("Consumibles para comprar ("+C.length+")",["Consumible","Inventario","Mínimo","Máximo","Comprar"],C.map(x=>[x.nombre,cn(x.inv,x.u),cn(x.min,x.u),cn(x.max,x.u),conUnid(conComprar(x))]));
-  if(P.length)b+=tb("Mantenimiento por vencer o vencido ("+P.length+")",["Tarea","Estado","Vence"],P.map(p=>[p.nombre,p.dias<0?"vencida hace "+pl(-p.dias):p.dias===0?"vence hoy":"vence en "+pl(p.dias),p.vence?limFL(p.vence):"—"]));
-  if(!b)b='<p style="font-size:14px">Todo en orden: no hay consumibles para comprar ni tareas de mantenimiento por vencer.</p>';
-  const w=window.open("","_blank");if(!w){limMsg("Permití las ventanas emergentes para imprimir.",true);return}
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Resumen semanal '+f+'</title><style>@page{size:letter portrait;margin:14mm}body{font-family:Arial,sans-serif;color:#222;font-size:13px;margin:0}h1{font:400 28px Georgia,serif;color:#a8875b;margin:0}h2{font-size:15px;margin:20px 0 6px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #888;padding:6px 8px;text-align:left}th{background:#efe7d6;font-size:11px}.b{font-weight:700;white-space:nowrap}.s{color:#555;margin:3px 0 4px;font-size:13px}</style></head><body><h1>Bela Cembalo Group</h1><p class="s">Resumen semanal de la casa · '+f+'</p>'+b+'</body></html>');
-  w.document.close();w.focus();setTimeout(()=>w.print(),300)}
 function conDescargar(btn){const t=btn.textContent;btn.disabled=true;btn.textContent="Generando…";
   limCall("limListaComprasPdf",{}).then(p=>{const bin=atob(p.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
     const url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"})),a=document.createElement("a");a.href=url;a.download=p.nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);limMsg("PDF descargado.")})
   .catch(e=>limMsg(e.message,true)).then(()=>{btn.disabled=false;btn.textContent=t})}
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#h-res"))resumenImprimir()});
 let CONP=0,CONB=Promise.resolve();
 function conBg(accion,pl,body){CONP++;CONB=CONB.then(()=>limCall(accion,pl)).then(p=>{CONP--;if(CONP===0){LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;if(body.isConnected)limDrawCon(body)}}).catch(e=>{CONP--;limMsg(e.message,true);limCargar()})}
 function conLocal(x,tipo,delta,inv,det){const dt=new Date(),p2=n=>String(n).padStart(2,"0");x.inv=inv;x.estado=inv<=0?"Sin inventario":(inv<=Number(x.min)?"Comprar":"Hay");x.comprar=x.estado!=="Hay";
