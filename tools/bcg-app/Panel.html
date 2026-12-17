@@ -1187,8 +1187,13 @@ function mantDrawPen(body){
   h+=I.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:900px"><thead><tr><th>Fecha</th><th>Área</th><th>Descripción</th><th>Prioridad</th><th>Encargado</th><th>Estado</th><th>Costo U</th><th>Nota</th><th></th></tr></thead><tbody>'+I.map(x=>
     '<tr data-f="'+x.fila+'"><td>'+esc(x.fecha)+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+limFotosInc(x)+'</td><td><span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio)+'</span></td><td>'+mantEnvHtml(x,"inc",x.id,"p")+'</td><td><select data-k="e" aria-label="Estado">'+limOpts(["Abierta","En seguimiento","Resuelta"],x.estado)+'</select></td><td><input data-k="c" value="'+esc(x.costo)+'" style="width:96px" aria-label="Costo en pesos"></td><td><input data-k="n" value="'+esc(x.nota)+'" aria-label="Nota"></td><td><button type="button" class="chip" data-k="g">Guardar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">No hay problemas pendientes.</p>';
   h+='</div><div class="card" style="margin-top:16px"><h2>Revisiones periódicas</h2>';
-  h+='<div class="tbl stk"><table style="min-width:820px"><thead><tr><th>Tarea</th><th>Cada</th><th>Última vez</th><th>Vence</th><th>Estado</th><th>Encargado</th><th></th></tr></thead><tbody>'+P.map(x=>
-    '<tr><td>'+esc(x.nombre)+'</td><td>'+x.cada+' días</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+mantPrev(x)+'</td><td>'+mantEnvHtml(x,"prev",x.nombre,"p")+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>').join("")+'</tbody></table></div></div>';
+  const GR=[["🔴 Vencidas",x=>x.dias!=null&&x.dias<0],["🟠 Esta semana (hasta 7 días)",x=>x.dias!=null&&x.dias>=0&&x.dias<=7],["🟡 Este mes (de 8 a 30 días)",x=>x.dias!=null&&x.dias>7&&x.dias<=30],["🟢 Más adelante (más de 30 días)",x=>x.dias!=null&&x.dias>30],["⚪ Sin registrar",x=>x.dias==null]];
+  const fp=x=>'<tr><td>'+esc(x.nombre)+'</td><td>'+x.cada+' días</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+mantPrev(x)+'</td><td>'+mantEnvHtml(x,"prev",x.nombre,"p")+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>';
+  let hay=false;
+  GR.forEach(g=>{const L=P.filter(g[1]).sort((u,v)=>String(u.vence||"").localeCompare(String(v.vence||""))||String(u.nombre).localeCompare(String(v.nombre)));if(!L.length)return;hay=true;
+    h+='<h3 class="mant-g" style="margin:14px 0 6px;font-size:15px">'+g[0]+' ('+L.length+')</h3><div class="tbl stk"><table style="min-width:820px"><thead><tr><th>Tarea</th><th>Cada</th><th>Última vez</th><th>Vence</th><th>Estado</th><th>Encargado</th><th></th></tr></thead><tbody>'+L.map(fp).join("")+'</tbody></table></div>'});
+  if(!hay)h+='<p class="muted">No hay revisiones cargadas.</p>';
+  h+='</div>';
   body.innerHTML=h;
   mantEnvWire(body);
   $("lim-nok").onclick=function(){const t=$("lim-nt").value.trim();if(!t){limMsg("Escribí qué pasa.",true);return}
