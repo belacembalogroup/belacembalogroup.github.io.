@@ -353,7 +353,7 @@ function limConsumibles_() {
   var v = sh.getRange(2, 1, n - 1, 7).getValues(), out = [];
   v.forEach(function (r, i) {
     if (!r[0]) return;
-    var u = limConsU_(r[5]), inv = limConsInv_(r[6]), min = limAbs_(r[2], u === 'u' ? 1 : 25), estado = 'Sin cargar';
+    var u = limConsU_(r[5]), inv = limConsInv_(r[6]), min = limAbs_(r[2], u === 'u' ? 4 : 100), estado = 'Sin cargar';
     if (inv !== null) estado = inv <= 0 ? 'Sin inventario' : (inv <= min ? 'Comprar' : 'Hay');
     out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: min, rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || ''), u: u, inv: inv, estado: estado, comprar: estado === 'Comprar' || estado === 'Sin inventario' });
   });
@@ -755,7 +755,7 @@ function limConsAgregar(a) {
   return limLock_(function () {
     var nombre = limTexto_(a.nombre, 60), sh = limHoja_('Consumibles');
     if (!nombre) return { error: 'nf', msg: 'Escribí el nombre del consumible.' };
-    var u = limConsU_(a.u), min = a.min === '' || a.min == null ? (u === 'u' ? 1 : 25) : Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 1 : 25)));
+    var u = limConsU_(a.u), min = a.min === '' || a.min == null ? (u === 'u' ? 4 : 100) : Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 4 : 100)));
     var inv = limConsInv_(a.inv);
     var n = sh.getLastRow(), existe = false;
     if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { if (String(r[0]).trim().toLowerCase() === nombre.toLowerCase()) existe = true; });
@@ -810,8 +810,10 @@ function limConsConfig(a) {
     var r = sh.getRange(fila, 1, 1, 7).getValues()[0];
     if (String(r[0]).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
     var u = a.u === '' || a.u == null ? limConsU_(r[5]) : limConsU_(a.u);
+    var uAntes = limConsU_(r[5]);
     sh.getRange(fila, 6).setNumberFormat('@').setValue(u);
-    if (a.min !== '' && a.min != null) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 1 : 25))));
+    if (a.min !== '' && a.min != null) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 4 : 100))));
+    else if (u !== uAntes) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(u === 'u' ? 4 : 100);   // al cambiar de unidad, el mínimo de inventario vuelve al predeterminado (100 % = 1 envase, o 4 unidades)
     if (a.inv !== '' && a.inv != null) {
       var inv = limConsInv_(a.inv); if (inv === null) return { error: 'nf', msg: 'El inventario tiene que ser un número.' };
       var antes = limConsInv_(r[6]);
@@ -1334,4 +1336,17 @@ function limConsMinimo25() {
     if (cambiados) rng.setValues(v);
     return { ok: true, cambiados: cambiados };
   });
+}
+
+/** Una sola vez: el mínimo ahora es de INVENTARIO. Pasa a 100 % (1 envase) los consumibles en % con mínimo 25 o 30, y a 4 los de unidades con mínimo 1, 2, 25 o 30. */
+function limConsMinimoInventario() {
+  var sh = limHoja_('Consumibles'), n = sh.getLastRow(), cambios = 0; if (n < 2) return 0;
+  var v = sh.getRange(2, 1, n - 1, 6).getValues();
+  v.forEach(function (r, i) {
+    if (!r[0]) return;
+    var u = limConsU_(r[5]), m = limAbs_(r[2], 25);
+    if (u === 'u' && (m === 1 || m === 2 || m === 25 || m === 30)) { sh.getRange(i + 2, 3).setValue(4); cambios++; }
+    else if (u !== 'u' && (m === 25 || m === 30)) { sh.getRange(i + 2, 3).setValue(100); cambios++; }
+  });
+  return cambios;
 }
