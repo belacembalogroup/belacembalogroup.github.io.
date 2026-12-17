@@ -1404,23 +1404,47 @@ function conPrompt(tit,txt,ph,ok,fn){
   const inp=d.querySelector("#cp-v");inp.focus();
   d.querySelector("#cp-ok").onclick=function(){const b=this,v=inp.value;if(v===""||isNaN(Number(v))){d.querySelector("#cp-msg").textContent="Escribí un número.";return}
     b.disabled=true;b.textContent="Guardando…";
-    Promise.resolve(fn(v)).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;d.querySelector("#cp-msg").textContent=e.message;d.querySelector("#cp-msg").style.color="#b3261e"})}}
+    new Promise(r=>r(fn(v))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;d.querySelector("#cp-msg").textContent=e.message;d.querySelector("#cp-msg").style.color="#b3261e"})}}
+let CONP=0,CONB=Promise.resolve();
+function conBg(accion,pl,body){CONP++;CONB=CONB.then(()=>limCall(accion,pl)).then(p=>{CONP--;if(CONP===0){LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;if(body.isConnected)limDrawCon(body)}}).catch(e=>{CONP--;limMsg(e.message,true);limCargar()})}
+function conLocal(x,tipo,delta,inv,det){const dt=new Date(),p2=n=>String(n).padStart(2,"0");x.inv=inv;x.estado=inv<=0?"Sin inventario":(inv<=Number(x.min)?"Comprar":"Hay");x.comprar=x.estado!=="Hay";
+  (LIMD.movs=LIMD.movs||[]).unshift({f:dt.getFullYear()+"-"+p2(dt.getMonth()+1)+"-"+p2(dt.getDate()),n:x.nombre,t:tipo,c:delta,inv:inv,u:x.u,d:det})}
+function conListaTexto(){const C=(LIMD.consumibles||[]).filter(x=>x.comprar);if(!C.length)return"";
+  return"Lista de compras · Casa Bela Cembalo\n"+C.map(x=>{const m=Number(x.min),inv=Number(x.inv)||0,falta=Math.max(0,m*2-inv);
+    const q=x.u==="u"?Math.ceil(falta)+(Math.ceil(falta)===1?" unidad":" unidades"):Math.max(1,Math.ceil(falta/100))+(Math.max(1,Math.ceil(falta/100))===1?" envase":" envases");
+    return"• "+x.nombre+": "+q}).join("\n")}
+function conLista(){const t=conListaTexto();const old=document.getElementById("cpmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";document.body.appendChild(d);
+  d.innerHTML='<div class="mod" style="max-width:420px"><h3 style="margin:0 0 4px">Lista de compras</h3><p class="muted" style="margin:0 0 10px">Cantidad sugerida: lo que falta para volver al doble del mínimo.</p>'+(t?'<textarea id="cl-t" readonly rows="'+Math.min(12,t.split("\n").length+1)+'" style="width:100%">'+esc(t)+'</textarea>':'<p>No hay nada para comprar.</p>')+'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="cl-c">Cerrar</button>'+(t?'<button type="button" class="btn" id="cl-ok">Copiar</button>':'')+'</div></div>';
+  d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#cl-c").onclick=()=>d.remove();
+  const b=d.querySelector("#cl-ok");if(b)b.onclick=()=>{copiar(t);b.textContent="Copiado ✓"}}
+function conHist(x){const M=(LIMD.movs||[]).filter(m=>m.n===x.nombre),old=document.getElementById("cpmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";document.body.appendChild(d);
+  const lim=new Date(Date.now()-30*864e5),ls=lim.getFullYear()+"-"+String(lim.getMonth()+1).padStart(2,"0")+"-"+String(lim.getDate()).padStart(2,"0");
+  const uso=M.filter(m=>m.t==="Limpieza"&&String(m.f)>=ls).reduce((s,m)=>s+Math.abs(Number(m.c)),0),comp=M.filter(m=>m.t==="Compra"&&String(m.f)>=ls).reduce((s,m)=>s+Number(m.c),0);
+  d.innerHTML='<div class="mod" style="max-width:480px"><h3 style="margin:0 0 4px">'+esc(x.nombre)+'</h3><p class="muted" style="margin:0 0 10px">Últimos 30 días: usado '+conNum(uso,x.u)+' · comprado '+conNum(comp,x.u)+'</p><div style="max-height:50vh;overflow:auto">'
+    +(M.length?M.map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos de este consumible.</p>')
+    +'</div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="ch-c">Cerrar</button></div></div>';
+  d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#ch-c").onclick=()=>d.remove()}
 function limDrawCon(body){
   const C=(LIMD.consumibles||[]).slice().sort((a,b)=>(b.comprar?1:0)-(a.comprar?1:0)),M=LIMD.movs||[],bajos=C.filter(x=>x.comprar),sin=C.filter(x=>x.estado==="Sin inventario");
   const rep=x=>x.rep?esc(/^\d{4}-/.test(x.rep)?limFL(x.rep):x.rep):"—";
   const tile=(n,t,r)=>'<div class="card" style="flex:1;min-width:120px;margin:0;text-align:center"><div style="font-size:26px;font-weight:700'+(r&&n?';color:#b3261e':'')+'">'+n+'</div><div class="muted" style="font-size:13px">'+t+'</div></div>';
   const est=x=>x.estado==="Sin inventario"?'<span class="pill p-red">Sin inventario</span>':x.estado==="Comprar"?'<span class="pill p-red">Comprar</span>':x.estado==="Hay"?'<span class="pill p-ok">Hay</span>':'<span class="pill">Sin cargar</span>';
-  body.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Inventario de consumibles</h2><button type="button" class="chip" id="con-ed">Editar</button></div>'
+  body.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Inventario de consumibles</h2><span><button type="button" class="chip" id="con-lc">Lista de compras</button> <button type="button" class="chip" id="con-ed">Editar</button></span></div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+tile(bajos.length,"Para comprar",1)+tile(sin.length,"Sin inventario",1)+tile(C.length,"Consumibles",0)+'</div>'
     +(C.length?'<div class="tbl stk"><table style="min-width:860px"><thead><tr><th>Consumible</th><th>Inventario</th><th>Mínimo</th><th>NIVEL DE LA CASA ACTUAL</th><th>Últ. reposición</th><th>Estado</th><th></th></tr></thead><tbody>'
-    +C.map((x,i)=>'<tr><td><b>'+esc(x.nombre)+'</b><div class="muted" style="font-size:12px">'+(x.u==="u"?"en unidades":"en porcentajes")+'</div></td><td><b style="font-size:17px">'+(x.inv===null||x.inv===undefined?"—":conNum(x.inv,x.u))+'</b></td><td>'+conNum(x.min,x.u)+'</td><td>'+conCasa(x)+'</td><td>'+rep(x)+'</td><td>'+est(x)+'</td><td style="white-space:nowrap"><button type="button" class="chip" data-co="'+x.fila+'">+ Compra</button> <button type="button" class="chip" data-aj="'+x.fila+'">Ajustar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No hay consumibles cargados.</p>')+'</div>'
+    +C.map((x,i)=>'<tr><td><b class="con-h" data-h="'+x.fila+'" style="cursor:pointer;text-decoration:underline dotted" title="Ver historial">'+esc(x.nombre)+'</b><div class="muted" style="font-size:12px">'+(x.u==="u"?"en unidades":"en porcentajes")+'</div></td><td><b style="font-size:17px">'+(x.inv===null||x.inv===undefined?"—":conNum(x.inv,x.u))+'</b></td><td>'+conNum(x.min,x.u)+'</td><td>'+conCasa(x)+'</td><td>'+rep(x)+'</td><td>'+est(x)+'</td><td style="white-space:nowrap"><button type="button" class="chip" data-co="'+x.fila+'">+ Compra</button> <button type="button" class="chip" data-aj="'+x.fila+'">Ajustar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No hay consumibles cargados.</p>')+'</div>'
     +'<div class="card"><h2 style="margin:0 0 6px">Movimientos</h2>'+(M.length?M.slice(0,20).map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.n)+' · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos.</p>')+'</div>';
-  $("con-ed").onclick=()=>limConEditar(body);
+  $("con-ed").onclick=()=>limConEditar(body);$("con-lc").onclick=conLista;
   const por=f=>C.find(x=>String(x.fila)===String(f));
+  body.querySelectorAll(".con-h").forEach(b=>b.onclick=()=>{const x=por(b.dataset.h);if(x)conHist(x)});
   body.querySelectorAll("button[data-co]").forEach(b=>b.onclick=()=>{const x=por(b.dataset.co);if(!x)return;
-    conPrompt("Compra de "+x.nombre,x.u==="u"?"¿Cuántas unidades compraste?":"¿Cuántos envases compraste? (cada uno suma 100 %)","Cantidad","Sumar al inventario",v=>limCall("limConsCompra",{fila:x.fila,nombre:x.nombre,cant:v}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;limDrawCon(body)}))});
+    conPrompt("Compra de "+x.nombre,x.u==="u"?"¿Cuántas unidades compraste?":"¿Cuántos envases compraste? (cada uno suma 100 %)","Cantidad","Sumar al inventario",v=>{const cant=Number(v);if(!(cant>0&&cant<=100000))throw new Error("Escribí una cantidad mayor que 0.");
+      const delta=x.u==="u"?cant:cant*100,inv=Math.round(((Number(x.inv)||0)+delta)*100)/100;conLocal(x,"Compra",delta,inv,"Compra de "+cant+(x.u==="u"?"":" (cada unidad = 100 %)"));limDrawCon(body);conBg("limConsCompra",{fila:x.fila,nombre:x.nombre,cant:v},body)})});
   body.querySelectorAll("button[data-aj]").forEach(b=>b.onclick=()=>{const x=por(b.dataset.aj);if(!x)return;
-    conPrompt("Ajustar inventario de "+x.nombre,x.u==="u"?"Escribí cuántas unidades hay en total.":"Escribí el total en % (ej. 300 = 3 envases).","Inventario","Guardar",v=>limCall("limConsConfig",{fila:x.fila,nombre:x.nombre,inv:v}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;limDrawCon(body)}))})}
+    conPrompt("Ajustar inventario de "+x.nombre,x.u==="u"?"Escribí cuántas unidades hay en total.":"Escribí el total en % (ej. 300 = 3 envases).","Inventario","Guardar",v=>{const inv=Math.max(0,Math.round(Number(v)*100)/100),antes=x.inv===null||x.inv===undefined?null:Number(x.inv);
+      if(antes===null||Math.abs(inv-antes)>0.0001)conLocal(x,"Ajuste",inv-(antes||0),inv,"Inventario corregido");else x.inv=inv;limDrawCon(body);conBg("limConsConfig",{fila:x.fila,nombre:x.nombre,inv:v},body)})})}
 function limConEditar(body){
   const old=document.getElementById("cemod");if(old)old.remove();
   const d=document.createElement("div");d.id="cemod";d.className="mod-bg";document.body.appendChild(d);
