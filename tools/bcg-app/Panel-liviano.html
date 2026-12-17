@@ -1418,7 +1418,7 @@ function limDrawCon(body){
 function limConEditar(body){
   const old=document.getElementById("cemod");if(old)old.remove();
   const d=document.createElement("div");d.id="cemod";d.className="mod-bg";document.body.appendChild(d);
-  const DU={},DM={},DI={};let AN="",AM="",AU="%",AI="";
+  const DU={},DM={},DI={};let CONQ=Promise.resolve();let AN="",AM="",AU="%",AI="";
   const cierra=()=>{d.remove();try{limDrawCon(body)}catch(e){}};
   d.onclick=e=>{if(e.target===d)cierra()};
   const draw=()=>{
@@ -1435,17 +1435,19 @@ function limConEditar(body){
     d.querySelectorAll("input[data-m]").forEach(inp=>inp.oninput=function(){DM[C[+inp.dataset.m].nombre]=inp.value});
     d.querySelectorAll("input[data-i]").forEach(inp=>inp.oninput=function(){DI[C[+inp.dataset.i].nombre]=inp.value});
     d.querySelectorAll("select[data-u]").forEach(s=>s.onchange=function(){DU[C[+s.dataset.u].nombre]=s.value});
-    d.querySelectorAll("button[data-mv]").forEach(b=>b.onclick=function(){const x=C[+b.dataset.mv];d.querySelectorAll("button[data-mv]").forEach(y=>y.disabled=true);
-      limCall("limConsMover",{fila:x.fila,nombre:x.nombre,dir:b.dataset.d}).then(p=>{LIMD.consumibles=p.consumibles;draw()}).catch(e=>{draw();msg(e.message,true)})});
+    d.querySelectorAll("button[data-mv]").forEach(b=>b.onclick=function(){const i=+b.dataset.mv,dir=+b.dataset.d,j=i+dir,x=C[i],y=C[j];if(!x||!y)return;
+      const pl={fila:x.fila,nombre:x.nombre,dir:dir};
+      const fx=x.fila;x.fila=y.fila;y.fila=fx;C[i]=y;C[j]=x;LIMD.consumibles=C;draw();
+      CONQ=CONQ.then(()=>limCall("limConsMover",pl)).catch(e=>{limCargar().then(()=>{draw();msg(e.message,true)})})});
     d.querySelectorAll("button[data-q]").forEach(b=>b.onclick=function(){
       const x=C[+b.dataset.q];
       if(b.dataset.r!=="1"){b.dataset.r="1";b.textContent="¿Seguro? Tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent="Quitar"}},4000);return}
       b.disabled=true;b.textContent="Quitando…";
-      limCall("limConsQuitar",{fila:x.fila,nombre:x.nombre}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs||LIMD.movs;delete DU[x.nombre];delete DM[x.nombre];delete DI[x.nombre];draw();d.querySelector("#ce-msg").textContent="Consumible quitado."}).catch(e=>{b.disabled=false;b.dataset.r="";b.textContent="Quitar";msg(e.message,true)})});
+      CONQ.then(()=>limCall("limConsQuitar",{fila:x.fila,nombre:x.nombre})).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs||LIMD.movs;delete DU[x.nombre];delete DM[x.nombre];delete DI[x.nombre];draw();d.querySelector("#ce-msg").textContent="Consumible quitado."}).catch(e=>{b.disabled=false;b.dataset.r="";b.textContent="Quitar";msg(e.message,true)})});
     d.querySelector("#ce-ok").onclick=function(){const b=this,n=d.querySelector("#ce-n").value.trim();
       if(!n){msg("Escribí el nombre del consumible.",true);return}
       b.disabled=true;b.textContent="Agregando…";
-      limCall("limConsAgregar",{nombre:n,u:AU,min:AM,inv:AI}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;AN="";AM="";AI="";draw();d.querySelector("#ce-msg").textContent="Consumible agregado."}).catch(e=>{b.disabled=false;b.textContent="Agregar";msg(e.message,true)})};
+      CONQ.then(()=>limCall("limConsAgregar",{nombre:n,u:AU,min:AM,inv:AI})).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;AN="";AM="";AI="";draw();d.querySelector("#ce-msg").textContent="Consumible agregado."}).catch(e=>{b.disabled=false;b.textContent="Agregar";msg(e.message,true)})};
     d.querySelector("#ce-gu").onclick=async function(){
       const b=this,tareas=[];
       C.forEach(x=>{
@@ -1456,7 +1458,7 @@ function limConEditar(body){
         if(ch)tareas.push(()=>limCall("limConsConfig",pl))});
       if(!tareas.length){msg("No hay cambios para guardar.");return}
       b.disabled=true;b.textContent="Guardando…";
-      try{for(const t of tareas)await t();await limCargar();limMsg("Inventario guardado.");cierra()}
+      try{await CONQ;for(const t of tareas)await t();await limCargar();limMsg("Inventario guardado.");cierra()}
       catch(e){b.disabled=false;b.textContent="Guardar";msg(e.message,true)}}};
   draw()}
 function drawLimHoy(){
