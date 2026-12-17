@@ -787,6 +787,18 @@ function limConsMinimo(a) {
     return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
   });
 }
+/** Consumibles: sube (dir -1) o baja (dir 1) un consumible en la lista. Intercambia las dos filas completas. */
+function limConsMover(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10), dir = parseInt(a.dir, 10) < 0 ? -1 : 1, otra = fila + dir;
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
+    if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    if (otra < 2 || otra > sh.getLastRow()) return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
+    var r1 = sh.getRange(fila, 1, 1, 7), r2 = sh.getRange(otra, 1, 1, 7), v1 = r1.getValues(), v2 = r2.getValues();
+    r1.setValues(v2); r2.setValues(v1);
+    return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
+  });
+}
 /** Consumibles: suma una compra al inventario. cant = unidades compradas (en consumibles que se cuentan en %, cada unidad vale 100 %). */
 function limConsCompra(a) {
   return limLock_(function () {
