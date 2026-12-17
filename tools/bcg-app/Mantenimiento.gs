@@ -369,7 +369,7 @@ function limConsMov_(nombre, tipo, cambio, inv, u, detalle) {
 function limConsMovs_() {
   try {
     var sh = limHoja_('Movimientos consumibles'), n = sh.getLastRow(); if (n < 2) return [];
-    var ini = Math.max(2, n - 39), v = sh.getRange(ini, 1, n - ini + 1, 7).getValues(), out = [];
+    var ini = Math.max(2, n - 299), v = sh.getRange(ini, 1, n - ini + 1, 7).getValues(), out = [];
     v.forEach(function (r) { out.push({ f: String(r[0]), n: String(r[1]), t: String(r[2]), c: limAbs_(r[3], 0), inv: r[4] === '' ? null : limAbs_(r[4], 0), u: limConsU_(r[5]), d: String(r[6] || '') }); });
     return out.reverse();
   } catch (e) { return []; }
@@ -1003,6 +1003,53 @@ function instalarDisparadorLimpieza() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'limpiezaRevisar') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('limpiezaRevisar').timeBased().everyHours(1).create();
   Logger.log('Disparador limpiezaRevisar instalado (cada hora).');
+}
+// ---------------- resumen semanal por email al dueño ----------------
+/** Arma el texto del resumen: consumibles para comprar y tareas de mantenimiento vencidas o que vencen en 7 días. Devuelve '' si no hay nada. */
+function resumenSemanalArmar_() {
+  var cons = limConsumibles_().filter(function (c) { return c.comprar; });
+  var prev = limPreventivo_().filter(function (p) { return p.dias !== null && p.dias <= 7; }).sort(function (a, b) { return a.dias - b.dias; });
+  var t = [];
+  if (cons.length) {
+    t.push('Consumibles para comprar (' + cons.length + '):');
+    cons.forEach(function (c) {
+      t.push(c.nombre + ': ' + (c.estado === 'Sin inventario' ? 'sin inventario' : 'inventario ' + c.inv + (c.u === 'u' ? ' U' : ' %')));
+    });
+    t.push('');
+  }
+  if (prev.length) {
+    t.push('Mantenimiento por vencer o vencido (' + prev.length + '):');
+    prev.forEach(function (p) {
+      t.push(p.nombre + ': ' + (p.dias < 0 ? 'vencida hace ' + (-p.dias) + (p.dias === -1 ? ' día' : ' días') : p.dias === 0 ? 'vence hoy' : 'vence en ' + p.dias + (p.dias === 1 ? ' día' : ' días')));
+    });
+    t.push('');
+  }
+  if (t.length) t.push('Abrí el panel para ver el detalle.');
+  return t.join('\n');
+}
+function resumenSemanalEnviar_(prueba) {
+  var cuerpo = resumenSemanalArmar_();
+  if (!cuerpo) {
+    if (!prueba) return 'Nada para avisar esta semana (no se envía email).';
+    cuerpo = 'Todo en orden: no hay consumibles para comprar ni tareas de mantenimiento por vencer.';
+  }
+  var asunto = (prueba ? '[PRUEBA] ' : '') + 'BCG: resumen semanal de la casa';
+  var op = { name: 'Bela Cembalo Group' };
+  try { op.htmlBody = emailAvisoHtml_({ etiqueta: 'Resumen semanal', tono: 'ambar', titulo: 'Resumen semanal de la casa', cuerpo: cuerpo }); } catch (e) { }
+  GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo, op);
+  return 'Resumen enviado a ' + Session.getEffectiveUser().getEmail();
+}
+/** Disparador de los lunes: manda el resumen solo si hay algo para avisar. */
+function resumenSemanal() {
+  try { resumenSemanalEnviar_(false); } catch (e) { Logger.log('resumenSemanal: ' + (e && e.message)); }
+}
+/** Prueba: manda el resumen AHORA al email del dueño (con [PRUEBA] en el asunto), aunque no haya nada para avisar. No instala nada. */
+function probarResumenSemanal() { return resumenSemanalEnviar_(true); }
+/** Instala el disparador: lunes 8:00 hora de Nueva York (10:00 de Montevideo, que es la zona del script). Ejecutar una sola vez, después de probar. */
+function instalarResumenSemanal() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'resumenSemanal') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('resumenSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(10).create();
+  return 'Resumen semanal instalado: lunes 8:00 hora de Nueva York.';
 }
 /** Solo lectura: muestra que limpiezas se crearian. Ejecutar para probar. */
 function probarLimpieza() {
