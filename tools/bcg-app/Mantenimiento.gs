@@ -13,19 +13,19 @@
 
 var LIM_ENC = {
   'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa', 'Guía'],
-  'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable', 'Enviada'],
-  'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota', 'Responsable', 'Enviada'],
+  'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable', 'Enviada', 'Visita'],
+  'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
   'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota'],
   'Encargadas': ['Nombre', 'Teléfono', 'Activa'],
-  'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota', 'Responsable', 'Enviada'],
+  'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
   'Encargados': ['Nombre', 'Teléfono', 'Especialidad', 'Activa']
 };
 var LIM_ESTADOS = ['Pendiente', 'En limpieza', 'Lista para inspección', 'Aprobada', 'Cancelada'];
 var LIM_LINK = 'https://belacembalogroup.com/app/limpieza/#';
 var LIM_DIAS_ADELANTE = 45;
 var LIM_DIAS_VISTA = 30;   // la pestaña Limpieza muestra hasta 30 días adelante (el servidor genera 45)
-var MANT_WA_PLANTILLA = 'mantenimiento_solicitud';   // plantilla de Meta (UTILITY, es_AR), solo texto: {{1}} nombre, {{2}} tarea, {{3}} lugar, {{4}} prioridad
-var LIM_WA_PLANTILLA = 'limpieza_solicitud';   // plantilla de Meta (UTILITY, es_AR) con botón URL «Abrir checklist» -> LIM_LINK + token
+var MANT_WA_PLANTILLA = 'mantenimiento_solicitud_v2';   // plantilla de Meta (UTILITY, es_AR) con botón «Confirmar y Presupuesto»: {{1}} nombre, {{2}} tarea, {{3}} lugar, {{4}} prioridad; botón -> /app/mantenimiento/ + token
+var LIM_WA_PLANTILLA = 'limpieza_solicitud_v2';   // plantilla de Meta (UTILITY, es_AR) con botón «Confirmar» -> /app/limpieza/confirmar/ + token: {{1}} nombre, {{2}} fecha requerida
 
 // Checklist de limpieza de Casa Bela Cembalo (sale de la guia de la casa, el inventario y la web).
 // Un toque por tarea; cada tarea trae su guia (lo que incluye) que la persona consulta sin tildar. Formato: [bloque, [[tarea, [guia...]], ...]]
@@ -240,13 +240,13 @@ function limObj_(f) {
   var r = f.v;
   return { fila: f.fila, codigo: String(r[0]), salida: limYmd_(r[1]), entra: limYmd_(r[2]), hu: +r[3] || 0, estado: String(r[4] || 'Pendiente'), token: String(r[5] || ''),
     avance: +r[6] || 0, hechas: String(r[7] || '').split(',').filter(String), tareas: limJson_(r[8], []), fotos: limJson_(r[9], []), notas: limJson_(r[10], []),
-    creada: String(r[11] || ''), lista: String(r[12] || ''), aprobada: String(r[13] || ''), carpeta: String(r[14] || ''), responsable: String(r[15] || ''), enviada: String(r[16] || '') };
+    creada: String(r[11] || ''), lista: String(r[12] || ''), aprobada: String(r[13] || ''), carpeta: String(r[14] || ''), responsable: String(r[15] || ''), enviada: String(r[16] || ''), visita: fljVis_(r[17]) };
 }
 function limEsManual_(o) { return /^LIM-M/.test(String(o && o.codigo || '')); }
 function limMotivo_(o) { var n = (o.notas || []).filter(function (x) { return x.de === 'Motivo'; })[0]; return n ? String(n.txt || '') : ''; }
 function limGuardar_(sh, o) {
   var enc = LIM_ENC['Limpiezas'], av = o.tareas.length ? Math.round(o.hechas.length * 100 / o.tareas.length) : 0; o.avance = av;
-  var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta, o.responsable || '', o.enviada || ''];
+  var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta, o.responsable || '', o.enviada || '', o.visita ? JSON.stringify(o.visita) : ''];
   sh.getRange(o.fila, 1, 1, enc.length).setNumberFormat('@').setValues([fila.map(String)]);
 }
 function limBuscarCodigo_(codigo) {
@@ -328,14 +328,14 @@ function limSincronizar_() {
 function limResumen_(o) {
   var cam = limCamas_(o.hu);
   return { codigo: o.codigo, salida: o.salida, entra: o.entra, hu: o.hu, estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length,
-    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '', enviada: limJson_(o.enviada, null), manual: limEsManual_(o), motivo: limMotivo_(o) };
+    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '', enviada: limJson_(o.enviada, null), vis: fljVisPanel_(o.visita), manual: limEsManual_(o), motivo: limMotivo_(o) };
 }
 function limIncidencias_() {
   var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return [];
   var v = sh.getRange(2, 1, n - 1, LIM_ENC['Incidencias'].length).getValues(), out = [];
   v.forEach(function (r, i) {
     if (!r[0]) return;
-    out.push({ fila: i + 2, id: String(r[0]), fecha: String(r[1]), limpieza: String(r[2]), area: String(r[3]), txt: String(r[4]), prio: String(r[5]), estado: String(r[6]), costo: String(r[7]), fotos: limJson_(r[8], []), resuelta: String(r[9]), nota: String(r[10]), resp: String(r[11] || ''), enviada: limJson_(r[12], null) });
+    out.push({ fila: i + 2, id: String(r[0]), fecha: String(r[1]), limpieza: String(r[2]), area: String(r[3]), txt: String(r[4]), prio: String(r[5]), estado: String(r[6]), costo: String(r[7]), fotos: limJson_(r[8], []), resuelta: String(r[9]), nota: String(r[10]), resp: String(r[11] || ''), enviada: limJson_(r[12], null), vis: fljVisPanel_(fljVis_(r[14])) });
   });
   return out;
 }
@@ -347,11 +347,11 @@ function limConsumibles_() {
 }
 function limPreventivo_() {
   var sh = limHoja_('Preventivo'), n = sh.getLastRow(); if (n < 2) return [];
-  var v = sh.getRange(2, 1, n - 1, 7).getValues(), out = [], hoy = limHoy_();
+  var v = sh.getRange(2, 1, n - 1, 9).getValues(), out = [], hoy = limHoy_();
   v.forEach(function (r, i) {
     if (!r[0]) return;
     var cada = limAbs_(r[1], 90), ult = limYmd_(r[2]), vence = ult ? limSumaDias_(ult, cada) : '';
-    out.push({ fila: i + 2, nombre: String(r[0]), cada: cada, ultima: ult, vence: vence, dias: vence ? limDiasEntre_(hoy, vence) : null, resp: String(r[5] || ''), enviada: limJson_(r[6], null) });
+    out.push({ fila: i + 2, nombre: String(r[0]), cada: cada, ultima: ult, vence: vence, dias: vence ? limDiasEntre_(hoy, vence) : null, resp: String(r[5] || ''), enviada: limJson_(r[6], null), vis: fljVisPanel_(fljVis_(r[8])) });
   });
   return out;
 }
@@ -496,11 +496,11 @@ function limpiezaEnviar(a) {
     if (o.enviada && !a.forzar) return { error: 'ya', msg: 'Ya se envió.', resumen: limResumen_(o) };
     var para = wa.prueba ? waProp_('WHATSAPP_PRUEBA_A') : enc.tel;
     if (!para) return { error: 'prueba', msg: 'Falta la propiedad WHATSAPP_PRUEBA_A (tu número de prueba).', resumen: limResumen_(o) };
-    var ingreso = o.entra ? limFechaLarga_(o.entra) + ' a las 16:00' + (o.entra === o.salida ? ' (¡el mismo día, urgente!)' : '') : 'Sin ingreso próximo';
-    var vars = [enc.nombre.split(/\s+/)[0], limFechaLarga_(o.salida), ingreso, o.hu ? String(o.hu) : 'Ninguno por ahora'];
+    var vars = [enc.nombre.split(/\s+/)[0], limFechaLarga_(o.salida)];
     var env = waEnviarPlantilla_(para, LIM_WA_PLANTILLA, 'es_AR', vars, o.token);
     if (!env.ok) return { error: 'meta', msg: 'No se pudo enviar el WhatsApp: ' + limTexto_(env.error, 200), resumen: limResumen_(o) };
     o.enviada = JSON.stringify({ n: enc.nombre, ts: limAhora_(), m: wa.prueba ? 'prueba' : 'real' });
+    if (!o.visita) o.visita = { e: 'Pendiente', n: enc.nombre, hist: [{ ts: limAhora_(), de: 'panel', acc: 'envió la solicitud' }] };
     limGuardar_(r.sh, o);
     return { ok: true, modo: wa.prueba ? 'prueba' : 'real', resumen: limResumen_(o) };
   });
@@ -541,13 +541,13 @@ function mantEnviar(a) {
     var inc = a.tipo === 'inc', fila = parseInt(a.fila, 10) || 0;
     var sh = limHoja_(inc ? 'Incidencias' : 'Preventivo');
     if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf' };
-    var cr = inc ? 12 : 6, ce = inc ? 13 : 7, row = sh.getRange(fila, 1, 1, ce).getValues()[0];
+    var cr = inc ? 12 : 6, ce = inc ? 13 : 7, ct = inc ? 14 : 8, cv = inc ? 15 : 9, row = sh.getRange(fila, 1, 1, cv).getValues()[0];
     if (String(row[0]) !== String(a.ref || '')) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
     if (inc && String(row[6]) === 'Resuelta') return { error: 'cerrada', msg: 'Este problema ya está resuelto.' };
     var enc = null; mantEncargados_().forEach(function (e) { if (e.fila === parseInt(a.enc, 10) && e.nombre === String(a.nombre || '').trim()) enc = e; });
     if (!enc) return { error: 'encargado', msg: 'No encontré a esa persona. Actualizá los datos.' };
     sh.getRange(fila, cr).setNumberFormat('@').setValue(limTexto_(enc.nombre, 60));
-    function res() { return { fila: fila, resp: limTexto_(enc.nombre, 60), enviada: limJson_(sh.getRange(fila, ce).getValue(), null) }; }
+    function res() { return { fila: fila, resp: limTexto_(enc.nombre, 60), enviada: limJson_(sh.getRange(fila, ce).getValue(), null), vis: fljVisPanel_(fljVis_(sh.getRange(fila, cv).getValue())) }; }
     if (!a.enviar) return { ok: true, tarea: res() };
     var wa = mantWaEstado_();
     if (!wa.activo) return { error: 'apagado', msg: 'El envío por WhatsApp de Mantenimiento está apagado (falta la propiedad WHATSAPP_MANTENIMIENTO=1). La persona quedó como responsable.', tarea: res() };
@@ -561,9 +561,12 @@ function mantEnviar(a) {
       tarea = limTexto_(row[0], 200); lugar = 'Casa';
       prio = dias == null ? 'Revisión periódica' : dias < 0 ? 'Vencida hace ' + (-dias) + (dias === -1 ? ' día' : ' días') : 'Vence en ' + dias + (dias === 1 ? ' día' : ' días');
     }
-    var env = waEnviarPlantilla_(para, MANT_WA_PLANTILLA, 'es_AR', [enc.nombre.split(/\s+/)[0], tarea || 'Tarea', lugar, prio]);
+    var tok = String(row[ct - 1] || '') || limToken_();
+    var env = waEnviarPlantilla_(para, MANT_WA_PLANTILLA, 'es_AR', [enc.nombre.split(/\s+/)[0], tarea || 'Tarea', lugar, prio], tok);
     if (!env.ok) return { error: 'meta', msg: 'No se pudo enviar el WhatsApp: ' + limTexto_(env.error, 200), tarea: res() };
     sh.getRange(fila, ce).setNumberFormat('@').setValue(JSON.stringify({ n: enc.nombre, ts: limAhora_(), m: wa.prueba ? 'prueba' : 'real' }));
+    sh.getRange(fila, ct).setNumberFormat('@').setValue(tok);
+    if (!fljVis_(row[cv - 1])) sh.getRange(fila, cv).setNumberFormat('@').setValue(JSON.stringify({ e: 'Pendiente', n: enc.nombre, hist: [{ ts: limAhora_(), de: 'panel', acc: 'envió la solicitud' }] }));
     var out = { ok: true, modo: wa.prueba ? 'prueba' : 'real', tarea: res() };
     return out;
   });
@@ -574,14 +577,14 @@ function mantEnviarGrupo(a) {
     if (cada < 1) return { error: 'nf' };
     var sh = limHoja_('Preventivo'), n = sh.getLastRow();
     if (n < 2) return { error: 'nf' };
-    var vals = sh.getRange(2, 1, n - 1, 7).getValues(), filas = [];
+    var vals = sh.getRange(2, 1, n - 1, 9).getValues(), filas = [];
     for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).trim() && limAbs_(vals[i][1], 90) === cada) filas.push({ fila: i + 2, row: vals[i] });
     if (!filas.length) return { error: 'nf' };
     var enc = null; mantEncargados_().forEach(function (e) { if (e.fila === parseInt(a.enc, 10) && e.nombre === String(a.nombre || '').trim()) enc = e; });
     if (!enc) return { error: 'encargado', msg: 'No encontré a esa persona. Actualizá los datos.' };
     filas.forEach(function (f) { sh.getRange(f.fila, 6).setNumberFormat('@').setValue(limTexto_(enc.nombre, 60)); });
     function res() {
-      return filas.map(function (f) { return { fila: f.fila, resp: limTexto_(enc.nombre, 60), enviada: limJson_(sh.getRange(f.fila, 7).getValue(), null) }; });
+      return filas.map(function (f) { return { fila: f.fila, resp: limTexto_(enc.nombre, 60), enviada: limJson_(sh.getRange(f.fila, 7).getValue(), null), vis: fljVisPanel_(fljVis_(sh.getRange(f.fila, 9).getValue())) }; });
     }
     if (!a.enviar) return { ok: true, tareas: res() };
     var wa = mantWaEstado_();
@@ -592,10 +595,15 @@ function mantEnviarGrupo(a) {
     if (!para) return { error: 'prueba', msg: 'Falta la propiedad WHATSAPP_PRUEBA_A (tu número de prueba).', tareas: res() };
     var lista = filas.map(function (f) { return limTexto_(f.row[0], 80); }).join(', ');
     var tarea = limTexto_('Revisión cada ' + cada + (cada === 1 ? ' día' : ' días') + ' (' + filas.length + '): ' + lista, 700);
-    var env = waEnviarPlantilla_(para, MANT_WA_PLANTILLA, 'es_AR', [enc.nombre.split(/\s+/)[0], tarea, 'Casa', 'Revisión periódica']);
+    var tok = '';   // el grupo comparte un solo token (el de la primera fila que ya lo tenga); si no hay, uno nuevo
+    filas.forEach(function (f) { if (!tok && String(f.row[7] || '')) tok = String(f.row[7]); });
+    if (!tok) tok = limToken_();
+    var env = waEnviarPlantilla_(para, MANT_WA_PLANTILLA, 'es_AR', [enc.nombre.split(/\s+/)[0], tarea, 'Casa', 'Revisión periódica'], tok);
     if (!env.ok) return { error: 'meta', msg: 'No se pudo enviar el WhatsApp: ' + limTexto_(env.error, 200), tareas: res() };
     var reg = JSON.stringify({ n: enc.nombre, ts: limAhora_(), m: wa.prueba ? 'prueba' : 'real' });
-    filas.forEach(function (f) { sh.getRange(f.fila, 7).setNumberFormat('@').setValue(reg); });
+    var vis0 = null; filas.forEach(function (f) { if (!vis0) vis0 = fljVis_(f.row[8]); });
+    var regVis = JSON.stringify(vis0 || { e: 'Pendiente', n: enc.nombre, hist: [{ ts: limAhora_(), de: 'panel', acc: 'envió la solicitud' }] });
+    filas.forEach(function (f) { sh.getRange(f.fila, 7).setNumberFormat('@').setValue(reg); sh.getRange(f.fila, 8, 1, 2).setNumberFormat('@').setValues([[tok, regVis]]); });
     return { ok: true, modo: wa.prueba ? 'prueba' : 'real', tareas: res() };
   });
 }
@@ -818,6 +826,7 @@ function limCarpetaLimpieza_(o) {
 /** Crea las limpiezas de las proximas salidas y avisa por email si un ingreso del dia no tiene la casa lista. */
 function limpiezaRevisar() {
   limLock_(function () { limSincronizar_(); });
+  try { limLock_(function () { fljRecordatorios_(); }); } catch (e) { Logger.log('fljRecordatorios_: ' + (e && e.message)); }
   var d = limFilasLimpiezas_(), hoy = limHoy_(), hora = parseInt(Utilities.formatDate(new Date(), limTz_(), 'H'), 10), p = PropertiesService.getScriptProperties();
   d.filas.forEach(function (f) {
     var o = limObj_(f);
@@ -839,4 +848,294 @@ function probarLimpieza() {
   var est = limEstadias_(), hoy = limHoy_();
   Logger.log('Estadias vivas: ' + est.length + ' | proximas salidas: ' + est.filter(function (s) { return s.co >= hoy; }).map(function (s) { return s.co; }).sort().slice(0, 5).join(', '));
   Logger.log('Plantilla: ' + LIM_PLANTILLA.reduce(function (n, a) { return n + a[1].length; }, 0) + ' tareas en ' + LIM_PLANTILLA.length + ' areas');
+}
+
+// ======================================================================
+// Flujo de confirmación por WhatsApp (Limpieza y Mantenimiento).
+// Documento: claude/BCG-Flujo-Confirmacion-Limpieza-Mantenimiento.md
+// APAGADO hasta que BCG META avise APPROVED de las plantillas: los envíos solo salen con WHATSAPP_LIMPIEZA=1 / WHATSAPP_MANTENIMIENTO=1
+// (y en MODO_PRUEBA solo al número WHATSAPP_PRUEBA_A). Los estados se guardan igual aunque el envío esté apagado.
+// Limpieza: columna "Visita" de Limpiezas (JSON). Mantenimiento: columnas Token y Visita de Incidencias y de Preventivo.
+// Visita = {e: estado, f: 'AAAA-MM-DD', h: 'HH:MM' o '10:00-16:00', p: pesos (solo mantenimiento), de: 'persona'|'panel', rec: '' | 'omitido' | JSON del recordatorio, hist: [...]}
+// ======================================================================
+var FLJ = {
+  limSolicitud: 'limpieza_solicitud_v2', limAprobada: 'limpieza_aprobada', limNoAprobada: 'limpieza_no_aprobada', limRecordatorio: 'limpieza_recordatorio',
+  mantSolicitud: 'mantenimiento_solicitud_v2', mantAprobada: 'mantenimiento_aprobada', mantNoAprobada: 'mantenimiento_no_aprobada',
+  mantNueva: 'mantenimiento_nueva_propuesta', mantRecordatorio: 'mantenimiento_recordatorio'
+};
+var FLJ_VENTANA = '10:00-16:00';
+var FLJ_VENTANA_TXT = '10:00 a 16:00';
+
+function fljPesos_(n) { return 'U ' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fljHoraTxt_(h) { return h === FLJ_VENTANA ? FLJ_VENTANA_TXT : String(h || ''); }
+function fljFechaOk_(f) {
+  f = String(f || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
+  var p = f.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+  if (d.getFullYear() !== +p[0] || d.getMonth() !== +p[1] - 1 || d.getDate() !== +p[2]) return false;
+  return f >= limHoy_() && f <= limSumaDias_(limHoy_(), 365);
+}
+function fljHoraOk_(h) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h || '')); }
+/** Momento de inicio (ms) de una visita en hora de Montevideo; la ventana «10:00-16:00» empieza a las 10:00. */
+function fljInicio_(f, h) {
+  var hm = String(h || '').split('-')[0]; if (!fljHoraOk_(hm)) hm = '10:00';
+  return Utilities.parseDate(f + ' ' + hm, limTz_(), 'yyyy-MM-dd HH:mm').getTime();
+}
+function fljVis_(v) {
+  var o = limJson_(v, null);
+  return (o && typeof o === 'object' && o.e) ? o : null;
+}
+function fljHist_(vis, de, acc, extra) {
+  vis.hist = (vis.hist || []).slice(-9);
+  var h = { ts: limAhora_(), de: de, acc: acc }; if (extra) for (var k in extra) h[k] = extra[k];
+  vis.hist.push(h);
+}
+/** Vista corta de la visita para el panel (sin historial largo). */
+function fljVisPanel_(vis) {
+  if (!vis) return null;
+  return { e: vis.e, f: vis.f || '', h: vis.h || '', p: vis.p || 0, de: vis.de || '', rec: vis.rec ? (vis.rec === 'omitido' ? 'omitido' : 'enviado') : '', n: vis.n || '' };
+}
+/** Manda una plantilla del flujo a una persona (por nombre). Devuelve {ok,modo} | {off:true,motivo} | {error}. En MODO_PRUEBA sale solo al número de prueba. */
+function fljEnviar_(area, nombre, plantilla, vars, token) {
+  var wa = area === 'lim' ? limWaEstado_() : mantWaEstado_();
+  if (!wa.activo) return { off: true, motivo: 'El envío por WhatsApp está apagado; el cambio quedó guardado.' };
+  var lista = area === 'lim' ? limEncargadas_() : mantEncargados_(), tel = '';
+  lista.forEach(function (e) { if (e.nombre === nombre) tel = e.tel; });
+  var para = wa.prueba ? waProp_('WHATSAPP_PRUEBA_A') : tel;
+  if (!para) return { error: wa.prueba ? 'Falta la propiedad WHATSAPP_PRUEBA_A (tu número de prueba).' : 'No encontré el teléfono de ' + nombre + '.' };
+  var env = waEnviarPlantilla_(para, plantilla, 'es_AR', vars, token);
+  if (!env.ok) return { error: 'No se pudo enviar el WhatsApp: ' + limTexto_(env.error, 200) };
+  return { ok: true, modo: wa.prueba ? 'prueba' : 'real' };
+}
+function fljPrimerNombre_(n) { return String(n || '').trim().split(/\s+/)[0] || 'Hola'; }
+function fljAviso_(env) { return env && env.off ? env.motivo : (env && env.error) ? env.error : ''; }
+
+// ---------------- Limpieza ----------------
+function fljLimEstado_(o) { return o.visita ? o.visita.e : 'Pendiente'; }
+function fljLimVista_(o) {
+  var v = o.visita, prop = v && v.f ? { fecha: v.f, hora: fljHoraTxt_(v.h) === FLJ_VENTANA_TXT ? FLJ_VENTANA : v.h } : null;
+  return { ok: true, nombre: fljPrimerNombre_(o.responsable) === 'Hola' ? '' : fljPrimerNombre_(o.responsable), salida: o.salida, fechaReq: o.salida, ventana: FLJ_VENTANA, estado: fljLimEstado_(o), propuesta: prop };
+}
+function fljLimValido_(t) {
+  if (limEspera_()) return { error: 'espera' };
+  var r = limBuscarToken_(t);
+  if (!r) { limFallo_(); return { error: 'nf' }; }
+  var o = r.o;
+  if (o.estado === 'Cancelada') return { error: 'cancelada' };
+  if (limHoy_() > limSumaDias_(o.salida, 2)) return { error: 'vencido' };
+  return { r: r };
+}
+/** GET ?tipo=limpieza_conf&t=TOKEN */
+function fljLimPublico_(t) { var v = fljLimValido_(t); return v.error ? v : fljLimVista_(v.r.o); }
+/** POST {tipo:'limpieza_confirmar', t} | {tipo:'limpieza_proponer', t, fecha, hora}  (la persona de limpieza). */
+function fljLimPost_(b) {
+  var v = fljLimValido_(b.t); if (v.error) return v;
+  return limLock_(function () {
+    var r = limBuscarToken_(b.t); if (!r) return { error: 'nf' };
+    var o = r.o, est = fljLimEstado_(o), tipo = String(b.tipo || '');
+    if (est === 'Aprobada') return { error: 'aprobada' };
+    var vis = o.visita || { e: 'Pendiente', n: o.responsable || '' };
+    if (tipo === 'limpieza_confirmar') {
+      if (est !== 'Pendiente') return { error: 'estado' };
+      vis.e = 'Aprobada'; vis.f = o.salida; vis.h = FLJ_VENTANA; vis.de = 'persona'; fljHist_(vis, 'persona', 'confirmó tal cual');
+      fljLimAprobada_(o, vis);
+      o.visita = vis; limGuardar_(r.sh, o);
+      fljLimMensajeAprobada_(o, vis);
+      limEmailDueno_('Limpieza confirmada: salida del ' + o.salida, (o.responsable || 'La persona de limpieza') + ' confirmó la limpieza de la salida del ' + o.salida + ' (ventana ' + FLJ_VENTANA_TXT + ').');
+      return fljLimVista_(o);
+    }
+    if (tipo === 'limpieza_proponer') {
+      if (!fljFechaOk_(b.fecha)) return { error: 'fecha' };
+      if (!fljHoraOk_(b.hora)) return { error: 'hora' };
+      vis.e = 'Propuesta'; vis.f = String(b.fecha); vis.h = String(b.hora); vis.de = 'persona'; vis.rec = ''; fljHist_(vis, 'persona', 'propuso', { f: vis.f, h: vis.h });
+      o.visita = vis; limGuardar_(r.sh, o);
+      limEmailDueno_('Propuesta de limpieza para aprobar', (o.responsable || 'La persona de limpieza') + ' propuso limpiar el ' + vis.f + ' a las ' + vis.h + ' (salida del ' + o.salida + '). Abrí el panel > Limpieza para aprobarla o rechazarla.');
+      return fljLimVista_(o);
+    }
+    return { error: 'tipo' };
+  });
+}
+/** Al quedar aprobada: sin recordatorio si faltan menos de 24 h para el inicio (decisión del dueño). */
+function fljLimAprobada_(o, vis) {
+  var falta = fljInicio_(vis.f, vis.h) - new Date().getTime();
+  vis.rec = falta < 24 * 3600000 ? 'omitido' : '';
+}
+function fljLimMensajeAprobada_(o, vis) {
+  return fljEnviar_('lim', o.responsable, FLJ.limAprobada, [fljPrimerNombre_(o.responsable), limFechaLarga_(vis.f), fljHoraTxt_(vis.h)], o.token);
+}
+/** Panel: aprobar o rechazar la propuesta de la persona de limpieza. */
+function limpiezaVisita(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    var o = r.o, vis = o.visita;
+    if (!vis || vis.e !== 'Propuesta') return { error: 'estado', msg: 'No hay una propuesta para responder.', resumen: limResumen_(o) };
+    var env;
+    if (a.accion === 'aprobar') {
+      vis.e = 'Aprobada'; vis.de = 'panel'; fljHist_(vis, 'panel', 'aprobó', { f: vis.f, h: vis.h }); fljLimAprobada_(o, vis);
+      o.visita = vis; limGuardar_(r.sh, o);
+      env = fljLimMensajeAprobada_(o, vis);
+    } else if (a.accion === 'rechazar') {
+      var f = vis.f, h = vis.h;
+      vis.e = 'Rechazada'; vis.de = 'panel'; vis.rec = ''; fljHist_(vis, 'panel', 'rechazó', { f: f, h: h });
+      o.visita = vis; limGuardar_(r.sh, o);
+      env = fljEnviar_('lim', o.responsable, FLJ.limNoAprobada, [fljPrimerNombre_(o.responsable), limFechaLarga_(f), fljHoraTxt_(h)], o.token);
+    } else return { error: 'tipo' };
+    var out = { ok: true, resumen: limResumen_(o) }, av = fljAviso_(env); if (av) out.aviso = av;
+    return out;
+  });
+}
+
+// ---------------- Mantenimiento ----------------
+/** Ubica una tarea de mantenimiento por token: un problema (inc) o un grupo de revisiones periódicas con el mismo token (prev). */
+function fljMantBuscar_(t) {
+  t = String(t || ''); if (!/^[A-Za-z0-9]{24}$/.test(t)) return null;
+  var si = limHoja_('Incidencias'), ni = si.getLastRow();
+  if (ni >= 2) {
+    var vi = si.getRange(2, 1, ni - 1, 15).getValues();
+    for (var i = 0; i < vi.length; i++) if (String(vi[i][13]) === t) return { kind: 'inc', sh: si, filas: [i + 2], rows: [vi[i]], cTok: 14, cVis: 15 };
+  }
+  var sp = limHoja_('Preventivo'), np = sp.getLastRow();
+  if (np >= 2) {
+    var vp = sp.getRange(2, 1, np - 1, 9).getValues(), filas = [], rows = [];
+    for (var j = 0; j < vp.length; j++) if (String(vp[j][7]) === t) { filas.push(j + 2); rows.push(vp[j]); }
+    if (filas.length) return { kind: 'prev', sh: sp, filas: filas, rows: rows, cTok: 8, cVis: 9 };
+  }
+  return null;
+}
+/** Ubica la tarea por fila (como hace el panel); en revisiones toma todas las del mismo token. */
+function fljMantPorFila_(tipo, fila, ref) {
+  var inc = tipo === 'inc', sh = limHoja_(inc ? 'Incidencias' : 'Preventivo'); fila = parseInt(fila, 10) || 0;
+  if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf' };
+  var ncol = inc ? 15 : 9, row = sh.getRange(fila, 1, 1, ncol).getValues()[0];
+  if (String(row[0]) !== String(ref || '')) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+  var tok = String(row[inc ? 13 : 7] || '');
+  if (!tok) return { error: 'estado', msg: 'Todavía no se envió esta tarea por WhatsApp.' };
+  return { b: fljMantBuscar_(tok), tok: tok };
+}
+function fljMantDatos_(b) {
+  var r0 = b.rows[0], vis = fljVis_(r0[b.cVis - 1]);
+  if (b.kind === 'inc') return { tarea: limTexto_(r0[4], 200) || 'Tarea', lugar: limTexto_(r0[3], 60) || 'General', prio: String(r0[5] || 'Media'), resp: String(r0[11] || ''), vis: vis, tok: String(r0[13]), resuelta: String(r0[6]) === 'Resuelta' };
+  var tarea, prio = 'Revisión periódica';
+  if (b.rows.length > 1) {
+    var cada = limAbs_(r0[1], 90);
+    tarea = limTexto_('Revisión cada ' + cada + (cada === 1 ? ' día' : ' días') + ' (' + b.rows.length + '): ' + b.rows.map(function (r) { return limTexto_(r[0], 80); }).join(', '), 700);
+  } else tarea = limTexto_(r0[0], 200);
+  return { tarea: tarea, lugar: 'Casa', prio: prio, resp: String(r0[5] || ''), vis: vis, tok: String(r0[7]), resuelta: false };
+}
+function fljMantGuardarVis_(b, vis) {
+  var s = JSON.stringify(vis);
+  b.filas.forEach(function (f) { b.sh.getRange(f, b.cVis).setNumberFormat('@').setValue(s); });
+  b.rows.forEach(function (r) { r[b.cVis - 1] = s; });
+}
+function fljMantVista_(d) {
+  var v = d.vis, prop = v && v.f ? { fecha: v.f, hora: v.h, presupuesto: +v.p || 0, de: v.de || 'persona' } : null;
+  return { ok: true, nombre: fljPrimerNombre_(d.resp) === 'Hola' ? '' : fljPrimerNombre_(d.resp), tarea: d.tarea, lugar: d.lugar, prioridad: d.prio, estado: v ? v.e : 'Pendiente', propuesta: prop };
+}
+function fljMantValido_(t) {
+  if (limEspera_()) return { error: 'espera' };
+  var b = fljMantBuscar_(t);
+  if (!b) { limFallo_(); return { error: 'nf' }; }
+  var d = fljMantDatos_(b);
+  if (d.resuelta) return { error: 'cancelada' };
+  return { b: b, d: d };
+}
+/** GET ?tipo=mant_conf&t=TOKEN */
+function fljMantPublico_(t) { var v = fljMantValido_(t); return v.error ? v : fljMantVista_(v.d); }
+/** POST {tipo:'mant_proponer', t, fecha, hora, presupuesto} | {tipo:'mant_aceptar', t} (acepta la contrapropuesta del panel). */
+function fljMantPost_(b0) {
+  var v = fljMantValido_(b0.t); if (v.error) return v;
+  return limLock_(function () {
+    var b = fljMantBuscar_(b0.t); if (!b) return { error: 'nf' };
+    var d = fljMantDatos_(b), vis = d.vis || { e: 'Pendiente', n: d.resp }, est = vis.e, tipo = String(b0.tipo || '');
+    if (est === 'Aprobada') return { error: 'aprobada' };
+    if (tipo === 'mant_proponer') {
+      if (est === 'Propuesta') return { error: 'estado' };
+      if (!fljFechaOk_(b0.fecha)) return { error: 'fecha' };
+      if (!fljHoraOk_(b0.hora)) return { error: 'hora' };
+      var p = Math.round(+b0.presupuesto); if (!(p >= 1 && p <= 99999999) || p !== +b0.presupuesto) return { error: 'presupuesto' };
+      vis.e = 'Propuesta'; vis.f = String(b0.fecha); vis.h = String(b0.hora); vis.p = p; vis.de = 'persona'; vis.rec = ''; fljHist_(vis, 'persona', 'propuso', { f: vis.f, h: vis.h, p: p });
+      fljMantGuardarVis_(b, vis); d.vis = vis;
+      limEmailDueno_('Propuesta de mantenimiento para aprobar', (d.resp || 'El encargado') + ' propuso para «' + d.tarea + '»: ' + vis.f + ' a las ' + vis.h + ', presupuesto ' + fljPesos_(p) + '. Abrí el panel > Mantenimiento para aprobarla, rechazarla o contraproponer.');
+      return fljMantVista_(d);
+    }
+    if (tipo === 'mant_aceptar') {
+      if (est !== 'Contrapropuesta') return { error: 'estado' };
+      vis.e = 'Aprobada'; vis.de = 'persona'; fljHist_(vis, 'persona', 'aceptó', { f: vis.f, h: vis.h, p: vis.p }); fljMantAprobada_(vis);
+      fljMantGuardarVis_(b, vis); d.vis = vis;
+      fljEnviar_('mant', d.resp, FLJ.mantAprobada, [fljPrimerNombre_(d.resp), d.tarea, limFechaLarga_(vis.f), vis.h, fljPesos_(vis.p)], null);
+      limEmailDueno_('Contrapropuesta aceptada: ' + limTexto_(d.tarea, 60), (d.resp || 'El encargado') + ' aceptó ' + vis.f + ' a las ' + vis.h + ', presupuesto ' + fljPesos_(vis.p) + '.');
+      return fljMantVista_(d);
+    }
+    return { error: 'tipo' };
+  });
+}
+function fljMantAprobada_(vis) {
+  var falta = fljInicio_(vis.f, vis.h) - new Date().getTime();
+  vis.rec = falta < 24 * 3600000 ? 'omitido' : '';
+}
+/** Panel: aprobar, rechazar o contraproponer (a.fecha, a.hora, a.pesos) la propuesta del encargado. a: {tipo:'inc'|'prev', fila, ref, accion}. */
+function mantVisita(a) {
+  return limLock_(function () {
+    var u = fljMantPorFila_(a.tipo === 'inc' ? 'inc' : 'prev', a.fila, a.ref); if (u.error) return u;
+    var b = u.b; if (!b) return { error: 'nf' };
+    var d = fljMantDatos_(b), vis = d.vis;
+    function res() { return b.filas.map(function (f, i) { var r = b.rows[i]; return { fila: f, resp: b.kind === 'inc' ? String(r[11] || '') : String(r[5] || ''), vis: fljVisPanel_(fljVis_(r[b.cVis - 1])) }; }); }
+    var env, acc = String(a.accion || '');
+    if (acc === 'aprobar' || acc === 'rechazar') {
+      if (!vis || vis.e !== 'Propuesta') return { error: 'estado', msg: 'No hay una propuesta para responder.', tareas: res() };
+      if (acc === 'aprobar') {
+        vis.e = 'Aprobada'; vis.de = 'panel'; fljHist_(vis, 'panel', 'aprobó', { f: vis.f, h: vis.h, p: vis.p }); fljMantAprobada_(vis);
+        fljMantGuardarVis_(b, vis);
+        env = fljEnviar_('mant', d.resp, FLJ.mantAprobada, [fljPrimerNombre_(d.resp), d.tarea, limFechaLarga_(vis.f), vis.h, fljPesos_(vis.p)], null);
+      } else {
+        vis.e = 'Rechazada'; vis.de = 'panel'; vis.rec = ''; fljHist_(vis, 'panel', 'rechazó', { f: vis.f, h: vis.h, p: vis.p });
+        fljMantGuardarVis_(b, vis);
+        env = fljEnviar_('mant', d.resp, FLJ.mantNoAprobada, [fljPrimerNombre_(d.resp), d.tarea], d.tok);
+      }
+    } else if (acc === 'contraproponer') {
+      if (!vis || (vis.e !== 'Propuesta' && vis.e !== 'Rechazada' && vis.e !== 'Pendiente')) return { error: 'estado', msg: 'Ahora no se puede contraproponer.', tareas: res() };
+      if (!fljFechaOk_(a.fecha)) return { error: 'fecha', msg: 'La fecha no es válida (tiene que ser de hoy en adelante).', tareas: res() };
+      if (!fljHoraOk_(a.hora)) return { error: 'hora', msg: 'La hora no es válida (HH:MM).', tareas: res() };
+      var p = Math.round(+a.pesos); if (!(p >= 1 && p <= 99999999)) return { error: 'presupuesto', msg: 'El presupuesto tiene que ser un número de pesos mayor a 0.', tareas: res() };
+      vis.e = 'Contrapropuesta'; vis.f = String(a.fecha); vis.h = String(a.hora); vis.p = p; vis.de = 'panel'; vis.rec = ''; fljHist_(vis, 'panel', 'contrapropuso', { f: vis.f, h: vis.h, p: p });
+      fljMantGuardarVis_(b, vis);
+      env = fljEnviar_('mant', d.resp, FLJ.mantNueva, [fljPrimerNombre_(d.resp), d.tarea, limFechaLarga_(vis.f), vis.h, fljPesos_(p)], d.tok);
+    } else return { error: 'tipo' };
+    var out = { ok: true, tareas: res() }, av = fljAviso_(env); if (av) out.aviso = av;
+    return out;
+  });
+}
+
+// ---------------- recordatorio 24 h antes (se llama desde el chequeo horario) ----------------
+/** Manda UNA vez el recordatorio de lo aprobado que empieza dentro de 24 h. Sin envío (apagado) no marca nada, así sale cuando se encienda. */
+function fljRecordatorios_() {
+  var ahora = new Date().getTime(), enviados = 0;
+  function marcar(vis, env) { vis.rec = JSON.stringify({ ts: limAhora_(), m: env.modo || 'prueba' }); }
+  // limpieza
+  var d = limFilasLimpiezas_();
+  d.filas.forEach(function (f) {
+    var o = limObj_(f), vis = o.visita;
+    if (!vis || vis.e !== 'Aprobada' || vis.rec || o.estado === 'Cancelada' || o.estado === 'Aprobada' || !vis.f) return;
+    var falta = fljInicio_(vis.f, vis.h) - ahora;
+    if (falta <= 0) { vis.rec = 'omitido'; o.visita = vis; limGuardar_(d.sh, o); return; }
+    if (falta > 24 * 3600000) return;
+    var env = fljEnviar_('lim', o.responsable, FLJ.limRecordatorio, [fljPrimerNombre_(o.responsable), limFechaLarga_(vis.f), fljHoraTxt_(vis.h)], o.token);
+    if (env.ok) { marcar(vis, env); o.visita = vis; limGuardar_(d.sh, o); enviados++; }
+  });
+  // mantenimiento: problemas y revisiones (un grupo se recuerda una sola vez)
+  ['Incidencias', 'Preventivo'].forEach(function (nombre) {
+    var sh = limHoja_(nombre), n = sh.getLastRow(); if (n < 2) return;
+    var inc = nombre === 'Incidencias', ncol = inc ? 15 : 9, vals = sh.getRange(2, 1, n - 1, ncol).getValues(), vistos = {};
+    vals.forEach(function (row) {
+      var tok = String(row[inc ? 13 : 7] || ''); if (!tok || vistos[tok]) return; vistos[tok] = 1;
+      var vis = fljVis_(row[ncol - 1]); if (!vis || vis.e !== 'Aprobada' || vis.rec || !vis.f) return;
+      if (inc && String(row[6]) === 'Resuelta') return;
+      var falta = fljInicio_(vis.f, vis.h) - ahora, b = fljMantBuscar_(tok); if (!b) return;
+      if (falta <= 0) { vis.rec = 'omitido'; fljMantGuardarVis_(b, vis); return; }
+      if (falta > 24 * 3600000) return;
+      var dd = fljMantDatos_(b);
+      var env = fljEnviar_('mant', dd.resp, FLJ.mantRecordatorio, [fljPrimerNombre_(dd.resp), dd.tarea, dd.lugar, limFechaLarga_(vis.f), vis.h, fljPesos_(vis.p)], null);
+      if (env.ok) { marcar(vis, env); fljMantGuardarVis_(b, vis); enviados++; }
+    });
+  });
+  return enviados;
 }
