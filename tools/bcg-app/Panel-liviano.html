@@ -73,6 +73,7 @@ tr.sel td{background:#faf3e8}tr.click{cursor:pointer}tr.click:hover td{backgroun
 .p-red{background:#c62828;color:#fff}.p-bad{background:#fbeee9;color:#7a2f1f}
 .lim-ar{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#fff}.lim-ar>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px}.lim-ar>summary::-webkit-details-marker{display:none}
 .lim-ar .lt{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid #eee7da;font-size:14px}.lim-ar .lt input{width:22px;height:22px;flex:none;margin-top:1px}.lim-ar .lt.ok span{color:var(--soft);text-decoration:line-through}
+.mant-c{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mant-c select{min-height:38px;max-width:180px}.mant-c .btn{min-height:38px;padding:0 14px}
 .lim-send{background:#1f7a4d;border-color:#1f7a4d;color:#fff;box-shadow:0 2px 6px rgba(31,122,77,.25)}.lim-send:hover{background:#186a41;border-color:#186a41}.lim-send:disabled{opacity:.5;box-shadow:none;cursor:default}.lim-send.lim-ok{background:#0f5132;border-color:#0f5132}.lim-es{min-width:190px}.lim-sent{font-size:13px}
 .lim-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.lim-f input,.lim-f select,.lim-f textarea{font:15px "Manrope",sans-serif;padding:10px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px;box-sizing:border-box}#lim-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);background:#2e7d32;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px "Manrope",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}#lim-toast.mal{background:#b3261e}#lim-toast[hidden]{display:none}.btn.lim-ok,.chip.lim-ok{background:#2e7d32;color:#fff;border-color:#2e7d32}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
@@ -184,6 +185,7 @@ main{position:relative}
     <button type="button" data-v="contratos">Contratos</button>
     <button type="button" data-v="clientes">Clientes</button>
     <button type="button" data-v="limpieza">Limpieza</button>
+    <button type="button" data-v="mantenimiento">Mantenimiento</button>
     <button type="button" data-v="resenas">Reseñas</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
     <button type="button" data-v="temporada">Reporte de temporadas</button>
@@ -249,6 +251,7 @@ main{position:relative}
     </div>
     <div class="card" id="h-solc" style="margin-top:16px" hidden><h2>Solicitudes en curso</h2><div id="h-sol"></div></div>
     <div class="card" id="h-lim" style="margin-top:16px" hidden></div>
+    <div class="card" id="h-mant" style="margin-top:16px" hidden></div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
       <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
@@ -334,11 +337,16 @@ main{position:relative}
   </section>
 
   <section id="v-limpieza" hidden>
-    <p class="muted">Limpieza profunda de cada salida, problemas de la casa, consumibles y mantenimiento preventivo. La persona de limpieza completa el checklist desde un link privado en su celular; vos lo revisás y lo aprobás.</p>
-    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="man" aria-pressed="false">Mantenimiento</button><button type="button" data-t="con" aria-pressed="false">Consumibles</button><button type="button" data-t="enc" aria-pressed="false">Encargadas</button></div>
+    <p class="muted">Limpieza profunda de cada salida y consumibles. La persona de limpieza completa el checklist desde un link privado en su celular; vos lo revisás y lo aprobás.</p>
+    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="con" aria-pressed="false">Consumibles</button><button type="button" data-t="enc" aria-pressed="false">Encargadas</button></div>
     <div class="muted" id="lim-msg" aria-live="polite" style="margin-top:8px"></div>
     <div id="lim-body" style="margin-top:12px"><p class="muted">Cargando…</p></div>
     <div class="card" id="lim-det" style="margin-top:16px" hidden></div>
+  </section>
+  <section id="v-mantenimiento" hidden>
+    <p class="muted">Problemas de la casa y revisiones periódicas. Elegí al encargado y mandale el aviso por WhatsApp desde el número de Bela Cembalo Group.</p>
+    <div class="tabs" id="mant-tabs"><button type="button" data-t="pen" aria-pressed="true">Pendientes</button><button type="button" data-t="enc" aria-pressed="false">Encargados</button><button type="button" data-t="his" aria-pressed="false">Historial</button></div>
+    <div id="mant-body" style="margin-top:12px"><p class="muted">Cargando…</p></div>
   </section>
 
   <section id="v-contratos" hidden>
@@ -404,13 +412,14 @@ const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden=false;g.textContent="Error en el panel: "+((e&&e.message)||e)}}catch(_){}}
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
-let LIMD=null,LIMBUSY=false,LIMTAB="sal",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();
+let LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();
 // views
-const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza y mantenimiento"};
+const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",mantenimiento:"Mantenimiento"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{try{sessionStorage.setItem("bcg_vista",b.dataset.v)}catch(_){}document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
 try{const v0=sessionStorage.getItem("bcg_vista"),b0=v0&&v0!=="hoy"&&TITLES[v0]?document.querySelector('nav button[data-v="'+v0+'"]'):null;if(b0){document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b0.setAttribute("aria-current","page");Object.keys(TITLES).forEach(k=>{$("v-"+k).hidden=k!==v0});$("vt").textContent=TITLES[v0];try{setActs(v0)}catch(_){}}}catch(_){}
 document.querySelectorAll("#lim-tabs button").forEach(b=>b.addEventListener("click",()=>{LIMTAB=b.dataset.t;limMsg("");drawLim()}));
+document.querySelectorAll("#mant-tabs button").forEach(b=>b.addEventListener("click",()=>{MANTTAB=b.dataset.t;limMsg("");drawMant()}));
 document.querySelectorAll("#rtabs button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("#rtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawRes();stackTables()}));
 $("q").addEventListener("input",()=>{drawCli();stackTables()});
 // errors
@@ -981,7 +990,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{limAtn(at)}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
-  try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()})}catch(e){errBanner(e)}
+  try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()});document.querySelectorAll("#h-atn a.h-gomant").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="mantenimiento"]').click()})}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   try{const sc=$("h-solc"),sb=$("h-sol");if(sc&&sb){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
     const SHP=["Contrato revisado","Contrato enviado","Contrato firmado","Seña recibida"],SHL=["Nueva","Contrato revisado · falta enviarlo","Esperando firma","Esperando seña"];
@@ -991,7 +1000,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
     sb.innerHTML=L.join("")+(L.length?'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn h-gosol" type="button" style="min-height:36px;padding:0 16px">Ir a Solicitudes →</button></div>':"");
     sb.querySelectorAll(".h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}}catch(e){errBanner("Solicitudes en curso: "+((e&&e.message)||e))}
   try{drawAP()}catch(e){errBanner(e)}
-  try{drawLimHoy();if(!LIMD&&!LIMBUSY&&mcp)limCargar()}catch(e){errBanner(e)}
+  try{drawLimHoy();drawMantHoy();if(!LIMD&&!LIMBUSY&&mcp)limCargar()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
@@ -1024,6 +1033,7 @@ async function limCargar(){
   LIMBUSY=false;
   try{drawLim()}catch(e){errBanner(e)}
   try{if(!$("v-hoy").hidden)drawHoy()}catch(e){errBanner(e)}
+  try{if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}
 }
 function drawLim(){
   const body=$("lim-body"),det=$("lim-det");if(!body)return;
@@ -1031,7 +1041,7 @@ function drawLim(){
   if(!LIMD){body.innerHTML='<p class="muted">Cargando…</p>';det.hidden=true;return}
   if(LIMD.err){body.innerHTML='<div class="alert a-bad"><b>No se pudo cargar Limpieza.</b> '+esc(LIMD.err)+'</div>';det.hidden=true;return}
   if(LIMTAB==="sal"){limTabla(body);if(LIMSEL&&(LIMD.salidas||[]).some(s=>s.codigo===LIMSEL))limAbrir(LIMSEL,true);else{LIMSEL=null;det.hidden=true}}
-  else{det.hidden=true;if(LIMTAB==="man")limDrawMan(body);else if(LIMTAB==="enc")limDrawEnc(body);else limDrawCon(body)}
+  else{det.hidden=true;if(LIMTAB==="enc")limDrawEnc(body);else limDrawCon(body)}
   stackTables()}
 function limTabla(body){
   const L=LIMD.salidas||[];
@@ -1132,24 +1142,93 @@ function limDrawEnc(body){
       if(b.dataset.r!=="1"){b.dataset.r="1";b.textContent="¿Seguro? Tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent="Borrar"}},4000);return}
       b.dataset.r="";b.textContent="Borrar";
       limBtn(b,"Borrando…","✓ Borrada",async()=>{const p=await limCall("limpiezaEncargadaBorrar",{fila:+tr.dataset.f,nombre:tr.dataset.n});limMsg("Encargada borrada.");listo(p)})}})}
-function limDrawMan(body){
-  const I=(LIMD.incidencias||[]).slice().sort((a,b)=>((a.estado==="Resuelta")-(b.estado==="Resuelta"))||((b.prio==="Urgente")-(a.prio==="Urgente"))||String(b.fecha).localeCompare(String(a.fecha)));
+function mantEnvHtml(x,tipo,ref,px){
+  const E=(LIMD&&LIMD.encargados)||[];
+  if(!E.length)return'<span class="muted">Cargá encargados en Mantenimiento › Encargados.</span>';
+  const cur=x.resp||"",fuera=cur&&!E.some(e=>e.nombre===cur);
+  return'<div class="mant-c"><select class="mant-es" data-t="'+tipo+'" data-f="'+x.fila+'" data-r="'+esc(ref)+'" aria-label="Encargado"><option value="">Elegir encargado…</option>'+E.map(e=>'<option value="'+e.fila+'"'+(e.nombre===cur?" selected":"")+'>'+esc(e.nombre)+(e.esp?' · '+esc(e.esp):'')+'</option>').join("")+'</select>'
+    +'<button type="button" class="btn lim-send mant-send" id="m-b-'+(px||"p")+tipo+x.fila+'">💬 Enviar por WhatsApp</button>'
+    +(fuera?'<span class="muted lim-sent">Responsable actual: '+esc(cur)+' (sin teléfono cargado)</span>':'')
+    +(x.enviada?'<span class="muted lim-sent">✓ Enviado a '+esc(x.enviada.n)+' · '+esc(x.enviada.ts)+(x.enviada.m==="prueba"?" (prueba)":"")+'</span>':'')+'</div>'}
+function mantAplicar(tipo,t){
+  if(!t||!LIMD)return;
+  const L=(tipo==="inc"?LIMD.incidencias:LIMD.preventivo)||[],i=L.findIndex(x=>x.fila===t.fila);
+  if(i>=0){L[i].resp=t.resp;L[i].enviada=t.enviada}}
+function mantRedraw(){try{if(!$("v-hoy").hidden)drawMantHoy();if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}}
+function mantEnvWire(root){
+  root.querySelectorAll("select.mant-es").forEach(s=>s.onchange=async()=>{
+    const e=(LIMD.encargados||[]).find(x=>String(x.fila)===s.value);if(!e)return;
+    s.disabled=true;
+    try{const p=await limCall("mantEnviar",{tipo:s.dataset.t,fila:+s.dataset.f,ref:s.dataset.r,enc:e.fila,nombre:e.nombre});mantAplicar(s.dataset.t,p.tarea);limMsg("Encargado: "+e.nombre+".");mantRedraw()}
+    catch(x){limMsg("No se pudo guardar: "+((x&&x.message)||x),true);s.disabled=false}});
+  root.querySelectorAll("button.mant-send").forEach(b=>b.onclick=()=>{
+    const s=b.parentNode.querySelector("select.mant-es"),e=(LIMD.encargados||[]).find(x=>s&&String(x.fila)===s.value);
+    if(!e){limMsg("Elegí primero al encargado.",true);return}
+    const L=(s.dataset.t==="inc"?LIMD.incidencias:LIMD.preventivo)||[],x=L.find(y=>String(y.fila)===s.dataset.f)||{};
+    if(x.enviada&&b.dataset.r!=="1"){b.dataset.r="1";b.dataset.o=b.textContent;b.textContent="Ya se envió · tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent=b.dataset.o}},4000);return}
+    if(b.dataset.r==="1"){b.dataset.r="";b.textContent=b.dataset.o}
+    const forzar=!!x.enviada;
+    limBtn(b,"Enviando…","✓ Enviado",async()=>{
+      try{const p=await limCall("mantEnviar",{tipo:s.dataset.t,fila:+s.dataset.f,ref:s.dataset.r,enc:e.fila,nombre:e.nombre,enviar:true,forzar:forzar});mantAplicar(s.dataset.t,p.tarea);limMsg(p.modo==="prueba"?"Enviado a tu número de prueba (modo prueba), no a "+e.nombre+".":"WhatsApp enviado a "+e.nombre+".");mantRedraw()}
+      catch(y){limCargar();throw y}})})}
+function mantPrev(x){return x.dias==null?'<span class="pill p-off">Sin registrar</span>':x.dias<0?'<span class="pill p-red">Vencido hace '+(-x.dias)+' día'+(x.dias===-1?'':'s')+'</span>':x.dias<=14?'<span class="pill p-warn">Vence en '+x.dias+' día'+(x.dias===1?'':'s')+'</span>':'<span class="pill p-ok">Al día</span>'}
+function drawMant(){
+  const body=$("mant-body");if(!body)return;
+  document.querySelectorAll("#mant-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===MANTTAB));
+  if(!LIMD){body.innerHTML='<p class="muted">Cargando…</p>';return}
+  if(LIMD.err){body.innerHTML='<div class="alert a-bad"><b>No se pudo cargar Mantenimiento.</b> '+esc(LIMD.err)+'</div>';return}
+  if(MANTTAB==="enc")mantDrawEnc(body);else if(MANTTAB==="his")mantDrawHis(body);else mantDrawPen(body);
+  stackTables()}
+function mantDrawPen(body){
+  const I=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta").sort((a,b)=>((b.prio==="Urgente")-(a.prio==="Urgente"))||String(b.fecha).localeCompare(String(a.fecha)));
   const P=LIMD.preventivo||[],areas=(LIMDET&&LIMDET.areas)?LIMDET.areas.map(a=>a.area):[];
   let h='<div class="card"><h2>Problemas e incidencias</h2><div class="lim-f"><input id="lim-na" list="lim-al" placeholder="Área (ej. Cocina)" aria-label="Área"><datalist id="lim-al">'+areas.map(a=>'<option value="'+esc(a)+'">').join("")+'</datalist>'
     +'<input id="lim-nt" placeholder="Qué pasa" aria-label="Descripción del problema" style="flex:1;min-width:200px"><select id="lim-np" aria-label="Prioridad">'+limOpts(["Media","Urgente","Baja"],"Media")+'</select><button type="button" class="btn" id="lim-nok">Agregar</button></div>';
-  h+=I.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:780px"><thead><tr><th>Fecha</th><th>Área</th><th>Descripción</th><th>Prioridad</th><th>Estado</th><th>Costo U</th><th>Nota</th><th></th></tr></thead><tbody>'+I.map(x=>
-    '<tr data-f="'+x.fila+'"><td>'+esc(x.fecha)+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+limFotosInc(x)+'</td><td><span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio)+'</span></td><td><select data-k="e" aria-label="Estado">'+limOpts(["Abierta","En seguimiento","Resuelta"],x.estado)+'</select></td><td><input data-k="c" value="'+esc(x.costo)+'" style="width:96px" aria-label="Costo en pesos"></td><td><input data-k="n" value="'+esc(x.nota)+'" aria-label="Nota"></td><td><button type="button" class="chip" data-k="g">Guardar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">No hay problemas registrados.</p>';
-  h+='</div><div class="card" style="margin-top:16px"><h2>Mantenimiento preventivo</h2>';
-  h+='<div class="tbl stk"><table style="min-width:640px"><thead><tr><th>Tarea</th><th>Cada</th><th>Última vez</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>'+P.map(x=>{
-    const pl=x.dias==null?'<span class="pill p-off">Sin registrar</span>':x.dias<0?'<span class="pill p-red">Vencido hace '+(-x.dias)+' día'+(x.dias===-1?'':'s')+'</span>':x.dias<=14?'<span class="pill p-warn">Vence en '+x.dias+' día'+(x.dias===1?'':'s')+'</span>':'<span class="pill p-ok">Al día</span>';
-    return'<tr><td>'+esc(x.nombre)+'</td><td>'+x.cada+' días</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+pl+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>'}).join("")+'</tbody></table></div></div>';
+  h+=I.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:900px"><thead><tr><th>Fecha</th><th>Área</th><th>Descripción</th><th>Prioridad</th><th>Encargado</th><th>Estado</th><th>Costo U</th><th>Nota</th><th></th></tr></thead><tbody>'+I.map(x=>
+    '<tr data-f="'+x.fila+'"><td>'+esc(x.fecha)+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+limFotosInc(x)+'</td><td><span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio)+'</span></td><td>'+mantEnvHtml(x,"inc",x.id,"p")+'</td><td><select data-k="e" aria-label="Estado">'+limOpts(["Abierta","En seguimiento","Resuelta"],x.estado)+'</select></td><td><input data-k="c" value="'+esc(x.costo)+'" style="width:96px" aria-label="Costo en pesos"></td><td><input data-k="n" value="'+esc(x.nota)+'" aria-label="Nota"></td><td><button type="button" class="chip" data-k="g">Guardar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">No hay problemas pendientes.</p>';
+  h+='</div><div class="card" style="margin-top:16px"><h2>Revisiones periódicas</h2>';
+  h+='<div class="tbl stk"><table style="min-width:820px"><thead><tr><th>Tarea</th><th>Cada</th><th>Última vez</th><th>Vence</th><th>Estado</th><th>Encargado</th><th></th></tr></thead><tbody>'+P.map(x=>
+    '<tr><td>'+esc(x.nombre)+'</td><td>'+x.cada+' días</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+mantPrev(x)+'</td><td>'+mantEnvHtml(x,"prev",x.nombre,"p")+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>').join("")+'</tbody></table></div></div>';
   body.innerHTML=h;
+  mantEnvWire(body);
   $("lim-nok").onclick=function(){const t=$("lim-nt").value.trim();if(!t){limMsg("Escribí qué pasa.",true);return}
     limBtn(this,"Agregando…","✓ Agregado",async()=>{await limCall("limpiezaIncidencia",{accion:"nueva",area:$("lim-na").value,txt:t,prio:$("lim-np").value,limpieza:LIMSEL||""});limMsg("Problema agregado.");await limCargar()})};
   body.querySelectorAll("button[data-k=g]").forEach(b=>b.onclick=()=>{const tr=b.closest("tr");
     limBtn(b,"Guardando…","✓ Guardado",async()=>{await limCall("limpiezaIncidencia",{accion:"estado",fila:+tr.dataset.f,estado:tr.querySelector("[data-k=e]").value,costo:tr.querySelector("[data-k=c]").value,nota:tr.querySelector("[data-k=n]").value});limMsg("Guardado.");await limCargar()})});
   body.querySelectorAll("button[data-pf]").forEach(b=>b.onclick=()=>{
     limBtn(b,"Anotando…","✓ Anotado",async()=>{await limCall("limpiezaPreventivoHecho",{fila:+b.dataset.pf});limMsg("Anotado: hecho hoy.");await limCargar()})})}
+function mantDrawHis(body){
+  const I=(LIMD.incidencias||[]).filter(x=>x.estado==="Resuelta").sort((a,b)=>String(b.resuelta||b.fecha).localeCompare(String(a.resuelta||a.fecha)));
+  const tot=I.reduce((n,x)=>n+(parseFloat(String(x.costo).replace(/[^0-9.,-]/g,"").replace(",","."))||0),0);
+  body.innerHTML='<div class="card"><h2>Historial de problemas resueltos</h2>'+(I.length?'<p class="muted" style="margin:0 0 8px">'+I.length+' resuelto'+(I.length===1?'':'s')+' · costo anotado: U '+Math.round(tot).toLocaleString("es-UY")+'</p><div class="tbl stk"><table style="min-width:700px"><thead><tr><th>Fecha</th><th>Resuelta</th><th>Área</th><th>Descripción</th><th>Encargado</th><th>Costo U</th><th>Nota</th></tr></thead><tbody>'+I.map(x=>
+    '<tr><td>'+esc(x.fecha)+'</td><td>'+esc(x.resuelta||"—")+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+limFotosInc(x)+'</td><td>'+(x.resp?esc(x.resp):'—')+'</td><td>'+esc(x.costo||"—")+'</td><td>'+esc(x.nota||"")+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted">Todavía no hay problemas resueltos.</p>')+'</div>'}
+function mantDrawEnc(body){
+  const E=LIMD.encargados||[],wa=LIMD.wam||{};
+  const est=wa.activo?(wa.prueba?"Modo prueba: los WhatsApp salen solo a tu número de prueba, no a los encargados.":"WhatsApp activo: sale directo al encargado desde el número de Bela Cembalo Group."):"Envío por WhatsApp apagado: falta la propiedad WHATSAPP_MANTENIMIENTO=1 en el script.";
+  let h='<div class="card"><h2>Encargados de mantenimiento</h2><p class="muted" style="margin:0 0 8px">Nombre, teléfono con código de país (para el WhatsApp) y especialidad. Ejemplo: +598 99 123 456.</p><div class="alert '+(wa.activo&&!wa.prueba?"a-info":"a-warn")+'">'+esc(est)+'</div>'
+    +'<div class="lim-f"><input id="m-en" maxlength="60" placeholder="Nombre" aria-label="Nombre"><input id="m-et" type="tel" placeholder="+598 99 123 456" aria-label="Teléfono con código de país"><input id="m-ee" maxlength="40" placeholder="Especialidad (plomero…)" aria-label="Especialidad"><button type="button" class="btn" id="m-eok">Agregar</button></div>';
+  h+=E.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:640px"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Especialidad</th><th></th></tr></thead><tbody>'+E.map(x=>'<tr data-f="'+x.fila+'" data-n="'+esc(x.nombre)+'"><td><input data-k="n" value="'+esc(x.nombre)+'" maxlength="60" aria-label="Nombre"></td><td><input data-k="t" type="tel" value="'+esc(x.tel)+'" aria-label="Teléfono"></td><td><input data-k="s" value="'+esc(x.esp)+'" maxlength="40" aria-label="Especialidad"></td><td><button type="button" class="chip" data-k="g">Guardar</button> <button type="button" class="chip" data-k="b">Borrar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">Todavía no cargaste encargados.</p>';
+  body.innerHTML=h+'</div>';
+  const listo=p=>{LIMD.encargados=p.encargados;mantDrawEnc(body);try{if(!$("v-hoy").hidden)drawMantHoy()}catch(e){errBanner(e)}};
+  $("m-eok").onclick=function(){
+    limBtn(this,"Agregando…","✓ Agregado",async()=>{const p=await limCall("mantEncargadoGuardar",{nombre:$("m-en").value,tel:$("m-et").value,esp:$("m-ee").value});limMsg("Encargado agregado.");listo(p)})};
+  body.querySelectorAll("tr[data-f]").forEach(tre=>{
+    tre.querySelector("[data-k=g]").onclick=function(){
+      limBtn(this,"Guardando…","✓ Guardado",async()=>{const p=await limCall("mantEncargadoGuardar",{fila:+tre.dataset.f,nombre:tre.querySelector("[data-k=n]").value,tel:tre.querySelector("[data-k=t]").value,esp:tre.querySelector("[data-k=s]").value});limMsg("Guardado.");listo(p)})};
+    tre.querySelector("[data-k=b]").onclick=function(){
+      const b=this;
+      if(b.dataset.r!=="1"){b.dataset.r="1";b.textContent="¿Seguro? Tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent="Borrar"}},4000);return}
+      b.dataset.r="";b.textContent="Borrar";
+      limBtn(b,"Borrando…","✓ Borrado",async()=>{const p=await limCall("mantEncargadoBorrar",{fila:+tre.dataset.f,nombre:tre.dataset.n});limMsg("Encargado borrado.");listo(p)})}})}
+function drawMantHoy(){
+  const c=$("h-mant");if(!c)return;
+  if(!LIMD||LIMD.err){c.hidden=true;return}
+  const I=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"&&x.prio==="Urgente"),P=(LIMD.preventivo||[]).filter(x=>x.dias!=null&&x.dias<=7).sort((a,b)=>a.dias-b.dias);
+  c.hidden=false;
+  const fila=(t,x,tipo,ref)=>'<div class="ln" style="margin:8px 0 12px"><div>'+t+'</div><div style="margin-top:6px">'+mantEnvHtml(x,tipo,ref,"h")+'</div></div>';
+  c.innerHTML='<h2>Mantenimiento</h2>'+((I.length||P.length)?I.map(x=>fila('🔧 <b>'+esc(x.txt)+'</b> · '+esc(x.area||"General")+' · <span class="pill p-red">Urgente</span>',x,"inc",x.id)).join("")+P.map(x=>fila('🗓️ <b>'+esc(x.nombre)+'</b> · '+mantPrev(x),x,"prev",x.nombre)).join(""):'<p class="muted">Nada urgente ni por vencer en los próximos 7 días.</p>')
+    +'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" id="h-mantgo" style="min-height:36px;padding:0 16px">Ir a Mantenimiento →</button></div>';
+  $("h-mantgo").onclick=()=>{document.querySelector('nav button[data-v="mantenimiento"]').click()};mantEnvWire(c)}
 function limDrawCon(body){
   const C=LIMD.consumibles||[],bajos=C.filter(x=>x.pct<=x.min);
   body.innerHTML='<div class="card"><h2>Consumibles</h2>'+(bajos.length?'<div class="alert a-bad"><b>Para comprar:</b> '+bajos.map(x=>esc(x.nombre)).join(", ")+'</div>':'<p class="muted">Nada para comprar por ahora.</p>')
@@ -1177,7 +1256,7 @@ function limAtn(at){
     if(s.entra===hoy&&s.estado!=="Aprobada"&&falta<120&&falta>-240)
       at.push(atnFijo('<div class="alert a-bad"><b>Limpieza sin aprobar</b> · hoy ingresan huéspedes a las 16:00 ('+(falta>0?'faltan '+limDur(falta):'ya pasó la hora')+') · salida del '+limF(s.salida)+' · '+esc(s.estado)+' · '+s.avance+' % · <a href="#" class="h-golim">Ir a Limpieza</a></div>'))});
   (LIMD.incidencias||[]).filter(x=>x.prio==="Urgente"&&x.estado!=="Resuelta").forEach(x=>
-    at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-golim">Ir a Limpieza</a></div>')))}
+    at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')))}
 // ---- Reporte de temporadas ----
 let TSEL=null;
 // Datos del reporte del 03/12/2026 (PDF). Temporadas cerradas: no cambian. 2027: gastos pendientes de carga.
