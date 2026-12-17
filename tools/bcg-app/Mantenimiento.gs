@@ -723,6 +723,41 @@ function limpiezaConsumible(a) {
     return { ok: true };
   });
 }
+/** Consumibles: agrega un consumible nuevo (stock 100 %, mínimo opcional, sin repetir nombre). Devuelve la lista completa. */
+function limConsAgregar(a) {
+  return limLock_(function () {
+    var nombre = limTexto_(a.nombre, 60), sh = limHoja_('Consumibles');
+    if (!nombre) return { error: 'nf', msg: 'Escribí el nombre del consumible.' };
+    var min = a.min === '' || a.min == null ? 30 : Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 30))));
+    var n = sh.getLastRow(), existe = false;
+    if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { if (String(r[0]).trim().toLowerCase() === nombre.toLowerCase()) existe = true; });
+    if (existe) return { error: 'nf', msg: 'Ese consumible ya está en la lista.' };
+    sh.getRange(n + 1, 1, 1, 5).setNumberFormat('@').setValues([[nombre, 100, min, '', '']]);
+    sh.getRange(n + 1, 2, 1, 2).setNumberFormat('0');
+    sh.getRange(n + 1, 2, 1, 2).setValues([[100, min]]);
+    return { ok: true, consumibles: limConsumibles_() };
+  });
+}
+/** Consumibles: quita un consumible (verifica que la fila siga siendo ese nombre). */
+function limConsQuitar(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
+    if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    sh.deleteRow(fila);
+    return { ok: true, consumibles: limConsumibles_() };
+  });
+}
+/** Consumibles: cambia el porcentaje mínimo (aviso de compra) de un consumible. */
+function limConsMinimo(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
+    if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    sh.getRange(fila, 3).setValue(Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 30)))));
+    return { ok: true, consumibles: limConsumibles_() };
+  });
+}
 /** Revisiones periódicas: agrega una tarea nueva a "Preventivo" (sin repetir nombre y frecuencia). Devuelve la lista completa. */
 function mantPrevAgregar(a) {
   return limLock_(function () {
@@ -773,6 +808,10 @@ function limTokenValido_(t) {
   if (limHoy_() > tope) return { error: 'vencido' };
   return { r: r };
 }
+/** Consumibles para la persona de limpieza: solo nombre y porcentaje actual (sin mínimo ni fechas). */
+function limConsPublico_() {
+  try { return limConsumibles_().map(function (c) { return { n: c.nombre, p: c.pct }; }); } catch (e) { return []; }
+}
 function limPublicoVista_(o) {
   var areas = [], idx = {}, hechas = {}, fotos = {}, cam = limCamas_(o.hu);
   o.hechas.forEach(function (k) { hechas[k] = 1; });
@@ -781,7 +820,7 @@ function limPublicoVista_(o) {
   var conGuia = o.tareas.some(function (t) { return t.g && t.g.length; });
   areas.forEach(function (a) { a.fotos = fotos[a.area] || 0; a.foto = !conGuia || LIM_AREAS_FOTO.indexOf(a.area) >= 0; });
   return { ok: true, codigo: o.codigo, salida: o.salida, entra: o.entra, huespedes: o.hu, mismoDia: !!o.entra && o.entra === o.salida, camas: cam.corto, dorm: cam.dorm,
-    estado: o.estado, manual: limEsManual_(o), motivo: limMotivo_(o), avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
+    consumibles: limConsPublico_(), estado: o.estado, manual: limEsManual_(o), motivo: limMotivo_(o), avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
 }
 /** GET ?tipo=limpieza&t=TOKEN -> estado del checklist (sin datos del huésped). */
 function limpiezaPublico_(t) {
@@ -802,7 +841,7 @@ function limFotoIncidencia_(codigo, id, url) {
   }
   return false;
 }
-/** POST JSON (texto) {tipo:'limpieza_marcar'|'limpieza_listo'|'limpieza_problema'|'limpieza_foto', t, ...} */
+/** POST JSON (texto) {tipo:'limpieza_marcar'|'limpieza_listo'|'limpieza_problema'|'limpieza_foto'|'limpieza_consumibles', t, ...} */
 function limpiezaPublicoPost_(b) {
   var v = limTokenValido_(b.t); if (v.error) return v;
   return limLock_(function () {
@@ -816,6 +855,15 @@ function limpiezaPublicoPost_(b) {
     if (tipo === 'limpieza_listo') {
       o.estado = 'Lista para inspección'; o.lista = limAhora_(); limGuardar_(r.sh, o);
       limEmailDueno_('Limpieza lista para aprobar: salida del ' + o.salida, 'La persona de limpieza marcó como lista la salida del ' + o.salida + ' (' + o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
+      return limPublicoVista_(o);
+    }
+    if (tipo === 'limpieza_consumibles') {
+      var sh2 = limHoja_('Consumibles'), n2 = sh2.getLastRow(), mapa = {};
+      if (n2 >= 2) sh2.getRange(2, 1, n2 - 1, 1).getValues().forEach(function (x, i) { mapa[String(x[0]).trim()] = i + 2; });
+      (Array.isArray(b.v) ? b.v : []).slice(0, 60).forEach(function (c) {
+        var fila = mapa[String(c && c.n || '').trim()], p = Math.round(Number(c && c.p));
+        if (fila && p >= 0 && p <= 100) sh2.getRange(fila, 2).setValue(p);
+      });
       return limPublicoVista_(o);
     }
     if (tipo === 'limpieza_problema') {

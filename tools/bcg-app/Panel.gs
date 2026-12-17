@@ -109,6 +109,9 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'limpiezaLink') out = limpiezaLink(a);
   else if (server === 'BCG' && tool === 'limpiezaIncidencia') out = limpiezaIncidencia(a);
   else if (server === 'BCG' && tool === 'limpiezaConsumible') out = limpiezaConsumible(a);
+  else if (server === 'BCG' && tool === 'limConsAgregar') out = limConsAgregar(a);
+  else if (server === 'BCG' && tool === 'limConsQuitar') out = limConsQuitar(a);
+  else if (server === 'BCG' && tool === 'limConsMinimo') out = limConsMinimo(a);
   else if (server === 'BCG' && tool === 'limpiezaPreventivoHecho') out = limpiezaPreventivoHecho(a);
   else if (server === 'BCG' && tool === 'mantPrevAgregar') out = mantPrevAgregar(a);
   else if (server === 'BCG' && tool === 'mantPrevQuitar') out = mantPrevQuitar(a);
