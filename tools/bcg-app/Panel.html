@@ -1376,48 +1376,74 @@ function drawMantHoy(){
   $("h-mantgo").onclick=()=>{document.querySelector('nav button[data-v="mantenimiento"]').click()};mantEnvWire(c)}
 function clBar(pct,min,edit){
   return'<div class="cl-lv">'+[0,25,50,75,100].map((v,n)=>{const c=Math.round(Number(pct)/25)*25===v?(Number(pct)<=Number(min)?" cl-on":" cl-ok"):"";return edit?'<button type="button" data-cv="'+v+'" class="'+c.trim()+'">'+v+'</button>':'<span class="'+c.trim()+'">'+v+'</span>'}).join("")+'</div>'}
+function conNum(v,u){const n=Math.round(Number(v)*100)/100;return u==="u"?String(n):n+" %"}
+function conCasa(x){const u=x.u==="u",lo=u?Number(x.pct)/25<=Number(x.min):Number(x.pct)<=Number(x.min),k=Math.round(Number(x.pct)/25)*25;
+  return'<div class="cl-lv" style="width:210px">'+[0,25,50,75,100].map(v=>'<span'+(k===v?' class="'+(lo?"cl-on":"cl-ok")+'"':'')+'>'+(u?v/25:v)+'</span>').join("")+'</div>'}
+function conPrompt(tit,txt,ph,ok,fn){
+  const old=document.getElementById("cpmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";document.body.appendChild(d);
+  d.innerHTML='<div class="mod" style="max-width:380px"><h3 style="margin:0 0 4px">'+esc(tit)+'</h3><p class="muted" style="margin:0 0 10px">'+esc(txt)+'</p><div id="cp-msg" class="ln" style="min-height:18px"></div><input id="cp-v" type="number" min="0" step="any" inputmode="decimal" placeholder="'+esc(ph)+'" style="width:100%"><div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="cp-c">Cancelar</button><button type="button" class="btn" id="cp-ok">'+esc(ok)+'</button></div></div>';
+  d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#cp-c").onclick=()=>d.remove();
+  const inp=d.querySelector("#cp-v");inp.focus();
+  d.querySelector("#cp-ok").onclick=function(){const b=this,v=inp.value;if(v===""||isNaN(Number(v))){d.querySelector("#cp-msg").textContent="Escribí un número.";return}
+    b.disabled=true;b.textContent="Guardando…";
+    Promise.resolve(fn(v)).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;d.querySelector("#cp-msg").textContent=e.message;d.querySelector("#cp-msg").style.color="#b3261e"})}}
 function limDrawCon(body){
-  const C=LIMD.consumibles||[],bajos=C.filter(x=>x.pct<=x.min);
+  const C=(LIMD.consumibles||[]).slice().sort((a,b)=>(b.comprar?1:0)-(a.comprar?1:0)),M=LIMD.movs||[],bajos=C.filter(x=>x.comprar),sin=C.filter(x=>x.estado==="Sin inventario");
   const rep=x=>x.rep?esc(/^\d{4}-/.test(x.rep)?limFL(x.rep):x.rep):"—";
-  body.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Consumibles</h2><button type="button" class="chip" id="con-ed">Editar</button></div>'+(bajos.length?'<div class="alert a-bad" style="margin-top:10px"><b>Para comprar:</b> '+bajos.map(x=>esc(x.nombre)).join(", ")+'</div>':'<p class="muted">Nada para comprar por ahora.</p>')
-    +(C.length?'<div class="tbl stk"><table style="min-width:620px"><thead><tr><th>Consumible</th><th>Nivel</th><th>Mínimo</th><th>Última reposición</th><th>Estado</th></tr></thead><tbody>'+C.map(x=>'<tr><td><b>'+esc(x.nombre)+'</b></td><td><div class="cl-mini'+(x.pct<=x.min?' low':'')+'" title="'+esc(x.pct)+' %">'+[1,2,3,4].map(n=>'<i'+(Math.round(Number(x.pct)/25)>=n?' class="on"':'')+'></i>').join("")+'</div><span class="muted" style="font-size:12px">'+esc(x.pct)+' %</span></td><td>'+esc(x.min)+' %</td><td>'+rep(x)+'</td><td>'+(x.pct<=x.min?'<span class="pill p-red">Comprar</span>':'<span class="pill p-ok">Hay</span>')+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No hay consumibles cargados.</p>')+'</div>';
-  $("con-ed").onclick=()=>limConEditar(body)}
+  const tile=(n,t,r)=>'<div class="card" style="flex:1;min-width:120px;margin:0;text-align:center"><div style="font-size:26px;font-weight:700'+(r&&n?';color:#b3261e':'')+'">'+n+'</div><div class="muted" style="font-size:13px">'+t+'</div></div>';
+  const est=x=>x.estado==="Sin inventario"?'<span class="pill p-red">Sin inventario</span>':x.estado==="Comprar"?'<span class="pill p-red">Comprar</span>':x.estado==="Hay"?'<span class="pill p-ok">Hay</span>':'<span class="pill">Sin cargar</span>';
+  body.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Inventario de consumibles</h2><button type="button" class="chip" id="con-ed">Editar</button></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+tile(bajos.length,"Para comprar",1)+tile(sin.length,"Sin inventario",1)+tile(C.length,"Consumibles",0)+'</div>'
+    +(C.length?'<div class="tbl stk"><table style="min-width:860px"><thead><tr><th>Consumible</th><th>Inventario</th><th>Mínimo</th><th>NIVEL DE LA CASA ACTUAL</th><th>Últ. reposición</th><th>Estado</th><th></th></tr></thead><tbody>'
+    +C.map((x,i)=>'<tr><td><b>'+esc(x.nombre)+'</b>'+(x.u==="u"?' <span class="muted" style="font-size:12px">en unidades</span>':'')+'</td><td><b style="font-size:17px">'+(x.inv===null||x.inv===undefined?"—":conNum(x.inv,x.u))+'</b></td><td>'+conNum(x.min,x.u)+'</td><td>'+conCasa(x)+'</td><td>'+rep(x)+'</td><td>'+est(x)+'</td><td style="white-space:nowrap"><button type="button" class="chip" data-co="'+x.fila+'">+ Compra</button> <button type="button" class="chip" data-aj="'+x.fila+'">Ajustar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No hay consumibles cargados.</p>')+'</div>'
+    +'<div class="card"><h2 style="margin:0 0 6px">Movimientos</h2>'+(M.length?M.slice(0,20).map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.n)+' · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos.</p>')+'</div>';
+  $("con-ed").onclick=()=>limConEditar(body);
+  const por=f=>C.find(x=>String(x.fila)===String(f));
+  body.querySelectorAll("button[data-co]").forEach(b=>b.onclick=()=>{const x=por(b.dataset.co);if(!x)return;
+    conPrompt("Compra de "+x.nombre,x.u==="u"?"¿Cuántas unidades compraste?":"¿Cuántos envases compraste? (cada uno suma 100 %)","Cantidad","Sumar al inventario",v=>limCall("limConsCompra",{fila:x.fila,nombre:x.nombre,cant:v}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;limDrawCon(body)}))});
+  body.querySelectorAll("button[data-aj]").forEach(b=>b.onclick=()=>{const x=por(b.dataset.aj);if(!x)return;
+    conPrompt("Ajustar inventario de "+x.nombre,x.u==="u"?"Escribí cuántas unidades hay en total.":"Escribí el total en % (ej. 300 = 3 envases).","Inventario","Guardar",v=>limCall("limConsConfig",{fila:x.fila,nombre:x.nombre,inv:v}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;limDrawCon(body)}))})}
 function limConEditar(body){
   const old=document.getElementById("cemod");if(old)old.remove();
   const d=document.createElement("div");d.id="cemod";d.className="mod-bg";document.body.appendChild(d);
-  const DP={},DM={};let AN="",AM="";
+  const DU={},DM={},DI={};let AN="",AM="",AU="%",AI="";
   const cierra=()=>{d.remove();try{limDrawCon(body)}catch(e){}};
   d.onclick=e=>{if(e.target===d)cierra()};
   const draw=()=>{
     const C=LIMD.consumibles||[];
-    let h='<div class="mod" style="max-width:640px;max-height:88vh;overflow:auto"><h3 style="margin:0 0 4px">Editar consumibles</h3><p class="muted" style="margin:0 0 10px">Tocá el nivel de cada uno y después «Guardar». «Mín.» es el % debajo del cual aparece «Comprar».</p><div id="ce-msg" class="ln" style="min-height:18px"></div>';
-    h+=C.length?C.map((x,i)=>{const p=DP[x.nombre]!==undefined?DP[x.nombre]:x.pct,m=DM[x.nombre]!==undefined?DM[x.nombre]:x.min;
-      return'<div class="cl-it" data-i="'+i+'"><div class="cl-h"><span><b>'+esc(x.nombre)+'</b><br><span class="muted" style="font-size:12px">Última reposición '+(x.rep?esc(/^\d{4}-/.test(x.rep)?limFL(x.rep):x.rep):"—")+' · hoy '+esc(p)+' %</span></span><span>Mín. <input type="number" min="0" max="100" step="5" value="'+esc(m)+'" data-m="'+i+'" style="width:64px" aria-label="Mínimo en porcentaje"> % <button type="button" class="chip" data-q="'+i+'">Quitar</button></span></div>'+clBar(p,m,true)+'</div>'}).join(""):'<p class="muted">No hay consumibles cargados.</p>';
-    h+='<h4 style="margin:16px 0 6px">Agregar consumible</h4><div class="lim-f"><input id="ce-n" maxlength="60" placeholder="Consumible (ej. Lavandina)" aria-label="Nombre del consumible" style="flex:1;min-width:180px" value="'+esc(AN)+'"><input id="ce-m" type="number" min="0" max="100" step="5" placeholder="Mín. % (25)" aria-label="Mínimo en porcentaje" style="width:110px" value="'+esc(AM)+'"><button type="button" class="btn" id="ce-ok">Agregar</button></div>'
+    let h='<div class="mod" style="max-width:760px;max-height:88vh;overflow:auto"><h3 style="margin:0 0 4px">Editar inventario de consumibles</h3><p class="muted" style="margin:0 0 10px">«Se cuenta en» define si se mide en % (envases: 3 = 300 %) o en unidades. El mínimo es lo que dispara «Comprar». Después tocá «Guardar».</p><div id="ce-msg" class="ln" style="min-height:18px"></div>';
+    h+=C.length?'<div class="tbl stk"><table style="min-width:640px"><thead><tr><th>Consumible</th><th>Se cuenta en</th><th>Mínimo</th><th>Inventario</th><th></th></tr></thead><tbody>'+C.map((x,i)=>{const u=DU[x.fila]!==undefined?DU[x.fila]:x.u,m=DM[x.fila]!==undefined?DM[x.fila]:x.min,v=DI[x.fila]!==undefined?DI[x.fila]:(x.inv===null||x.inv===undefined?"":x.inv);
+      return'<tr><td><b>'+esc(x.nombre)+'</b></td><td><select data-u="'+i+'" aria-label="Se cuenta en"><option value="%"'+(u==="u"?"":" selected")+'>%</option><option value="u"'+(u==="u"?" selected":"")+'>Unidades</option></select></td><td><input type="number" min="0" step="any" value="'+esc(m)+'" data-m="'+i+'" style="width:80px" aria-label="Mínimo"></td><td><input type="number" min="0" step="any" value="'+esc(v)+'" data-i="'+i+'" style="width:90px" aria-label="Inventario"></td><td><button type="button" class="chip" data-q="'+i+'">Quitar</button></td></tr>'}).join("")+'</tbody></table></div>':'<p class="muted">No hay consumibles cargados.</p>';
+    h+='<h4 style="margin:16px 0 6px">Agregar consumible</h4><div class="lim-f"><input id="ce-n" maxlength="60" placeholder="Consumible (ej. Lavandina)" aria-label="Nombre del consumible" style="flex:1;min-width:160px" value="'+esc(AN)+'"><select id="ce-u" aria-label="Se cuenta en"><option value="%"'+(AU==="u"?"":" selected")+'>%</option><option value="u"'+(AU==="u"?" selected":"")+'>Unidades</option></select><input id="ce-m" type="number" min="0" step="any" placeholder="Mín. (25)" aria-label="Mínimo" style="width:100px" value="'+esc(AM)+'"><input id="ce-i" type="number" min="0" step="any" placeholder="Inventario" aria-label="Inventario" style="width:100px" value="'+esc(AI)+'"><button type="button" class="btn" id="ce-ok">Agregar</button></div>'
       +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="ce-cerrar">Cerrar</button><button type="button" class="btn" id="ce-gu">Guardar</button></div></div>';
     d.innerHTML=h;
     const msg=(t,mal)=>{const m=d.querySelector("#ce-msg");if(m){m.textContent=t||"";m.style.color=mal?"#b3261e":""}};
     d.querySelector("#ce-cerrar").onclick=cierra;
-    d.querySelector("#ce-n").oninput=function(){AN=this.value};d.querySelector("#ce-m").oninput=function(){AM=this.value};
-    d.querySelectorAll("input[data-m]").forEach(inp=>inp.oninput=function(){DM[C[+inp.dataset.m].nombre]=inp.value});
-    d.querySelectorAll(".cl-it button[data-cv]").forEach(b=>b.onclick=function(){const i=+b.closest(".cl-it").dataset.i;DP[C[i].nombre]=+b.dataset.cv;draw()});
+    d.querySelector("#ce-n").oninput=function(){AN=this.value};d.querySelector("#ce-m").oninput=function(){AM=this.value};d.querySelector("#ce-i").oninput=function(){AI=this.value};d.querySelector("#ce-u").onchange=function(){AU=this.value};
+    d.querySelectorAll("input[data-m]").forEach(inp=>inp.oninput=function(){DM[C[+inp.dataset.m].fila]=inp.value});
+    d.querySelectorAll("input[data-i]").forEach(inp=>inp.oninput=function(){DI[C[+inp.dataset.i].fila]=inp.value});
+    d.querySelectorAll("select[data-u]").forEach(s=>s.onchange=function(){DU[C[+s.dataset.u].fila]=s.value});
     d.querySelectorAll("button[data-q]").forEach(b=>b.onclick=function(){
       const x=C[+b.dataset.q];
       if(b.dataset.r!=="1"){b.dataset.r="1";b.textContent="¿Seguro? Tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent="Quitar"}},4000);return}
       b.disabled=true;b.textContent="Quitando…";
-      limCall("limConsQuitar",{fila:x.fila,nombre:x.nombre}).then(p=>{LIMD.consumibles=p.consumibles;delete DP[x.nombre];delete DM[x.nombre];draw();d.querySelector("#ce-msg").textContent="Consumible quitado."}).catch(e=>{b.disabled=false;b.dataset.r="";b.textContent="Quitar";msg(e.message,true)})});
+      limCall("limConsQuitar",{fila:x.fila,nombre:x.nombre}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs||LIMD.movs;delete DU[x.fila];delete DM[x.fila];delete DI[x.fila];draw();d.querySelector("#ce-msg").textContent="Consumible quitado."}).catch(e=>{b.disabled=false;b.dataset.r="";b.textContent="Quitar";msg(e.message,true)})});
     d.querySelector("#ce-ok").onclick=function(){const b=this,n=d.querySelector("#ce-n").value.trim();
       if(!n){msg("Escribí el nombre del consumible.",true);return}
       b.disabled=true;b.textContent="Agregando…";
-      limCall("limConsAgregar",{nombre:n,min:d.querySelector("#ce-m").value}).then(p=>{LIMD.consumibles=p.consumibles;AN="";AM="";draw();d.querySelector("#ce-msg").textContent="Consumible agregado."}).catch(e=>{b.disabled=false;b.textContent="Agregar";msg(e.message,true)})};
+      limCall("limConsAgregar",{nombre:n,u:AU,min:AM,inv:AI}).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;AN="";AM="";AI="";draw();d.querySelector("#ce-msg").textContent="Consumible agregado."}).catch(e=>{b.disabled=false;b.textContent="Agregar";msg(e.message,true)})};
     d.querySelector("#ce-gu").onclick=async function(){
       const b=this,tareas=[];
       C.forEach(x=>{
-        if(DP[x.nombre]!==undefined&&DP[x.nombre]!==x.pct)tareas.push(()=>limCall("limpiezaConsumible",{fila:x.fila,pct:DP[x.nombre],repuesto:DP[x.nombre]===100}));
-        if(DM[x.nombre]!==undefined&&String(DM[x.nombre])!==""&&Number(DM[x.nombre])!==x.min)tareas.push(()=>limCall("limConsMinimo",{fila:x.fila,nombre:x.nombre,min:DM[x.nombre]}))});
+        const u=DU[x.fila],m=DM[x.fila],v=DI[x.fila],pl={fila:x.fila,nombre:x.nombre};let ch=0;
+        if(u!==undefined&&u!==x.u){pl.u=u;ch=1}
+        if(m!==undefined&&String(m)!==""&&Number(m)!==Number(x.min)){pl.min=m;ch=1}
+        if(v!==undefined&&String(v)!==""&&Number(v)!==Number(x.inv)){pl.inv=v;ch=1}
+        if(ch)tareas.push(()=>limCall("limConsConfig",pl))});
       if(!tareas.length){msg("No hay cambios para guardar.");return}
       b.disabled=true;b.textContent="Guardando…";
-      try{for(const t of tareas)await t();await limCargar();limMsg("Consumibles guardados.");cierra()}
+      try{for(const t of tareas)await t();await limCargar();limMsg("Inventario guardado.");cierra()}
       catch(e){b.disabled=false;b.textContent="Guardar";msg(e.message,true)}}};
   draw()}
 function drawLimHoy(){
@@ -1425,7 +1451,7 @@ function drawLimHoy(){
   if(!LIMD){c.hidden=true;return}
   if(LIMD.err){c.hidden=false;c.innerHTML='<h2>Limpieza de salidas</h2><p class="muted">No disponible por ahora: '+esc(LIMD.err)+'</p>';return}
   const hoy=LIMD.hoy,P=(LIMD.salidas||[]).filter(s=>s.salida>=hoy&&s.salida<=limSum(hoy,7)&&s.estado!=="Aprobada");
-  const urg=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"),bajos=(LIMD.consumibles||[]).filter(x=>x.pct<=x.min);
+  const urg=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"),bajos=(LIMD.consumibles||[]).filter(x=>x.comprar);
   if(!P.length){c.hidden=true;return}
   c.hidden=false;
   c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:8px 0 12px"><div><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+(s.manual?' · 🧹 Manual'+(s.motivo?' · '+esc(s.motivo):''):' · ingresan '+(s.entra?limF(s.entra):'sin fecha'))+' · '+limPill(s.estado)+' · '+s.avance+' %</div><div class="lim-f" style="margin-top:6px">'+limEnvHtml(s,"h")+'</div></div>').join(""):'<p class="muted">No hay salidas en los próximos 7 días.</p>')
