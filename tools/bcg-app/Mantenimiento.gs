@@ -242,6 +242,8 @@ function limObj_(f) {
     avance: +r[6] || 0, hechas: String(r[7] || '').split(',').filter(String), tareas: limJson_(r[8], []), fotos: limJson_(r[9], []), notas: limJson_(r[10], []),
     creada: String(r[11] || ''), lista: String(r[12] || ''), aprobada: String(r[13] || ''), carpeta: String(r[14] || ''), responsable: String(r[15] || ''), enviada: String(r[16] || '') };
 }
+function limEsManual_(o) { return /^LIM-M/.test(String(o && o.codigo || '')); }
+function limMotivo_(o) { var n = (o.notas || []).filter(function (x) { return x.de === 'Motivo'; })[0]; return n ? String(n.txt || '') : ''; }
 function limGuardar_(sh, o) {
   var enc = LIM_ENC['Limpiezas'], av = o.tareas.length ? Math.round(o.hechas.length * 100 / o.tareas.length) : 0; o.avance = av;
   var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta, o.responsable || '', o.enviada || ''];
@@ -289,7 +291,7 @@ function limEstadias_() {
 function limSincronizar_() {
   var est = limEstadias_(), hoy = limHoy_(), lim = limSumaDias_(hoy, LIM_DIAS_ADELANTE);
   var d = limFilasLimpiezas_(), por = {};
-  d.filas.forEach(function (f) { por[limYmd_(f.v[1])] = f; });
+  d.filas.forEach(function (f) { if (!/^LIM-M/.test(String(f.v[0]))) por[limYmd_(f.v[1])] = f; });
   var plantilla = null, creadas = 0, tz = limTz_();
   var salidas = {};
   est.forEach(function (s) { if (s.co >= hoy && s.co <= lim) salidas[s.co] = s; });
@@ -317,7 +319,7 @@ function limSincronizar_() {
   // salidas que ya no existen (reserva cancelada): marcar Cancelada si no empezaron
   d.filas.forEach(function (f) {
     var o = limObj_(f);
-    if (o.salida >= hoy && !salidas[o.salida] && (o.estado === 'Pendiente')) { o.estado = 'Cancelada'; limGuardar_(d.sh, o); }
+    if (!limEsManual_(o) && o.salida >= hoy && !salidas[o.salida] && (o.estado === 'Pendiente')) { o.estado = 'Cancelada'; limGuardar_(d.sh, o); }
   });
   return creadas;
 }
@@ -326,7 +328,7 @@ function limSincronizar_() {
 function limResumen_(o) {
   var cam = limCamas_(o.hu);
   return { codigo: o.codigo, salida: o.salida, entra: o.entra, hu: o.hu, estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length,
-    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '', enviada: limJson_(o.enviada, null) };
+    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '', enviada: limJson_(o.enviada, null), manual: limEsManual_(o), motivo: limMotivo_(o) };
 }
 function limIncidencias_() {
   var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return [];
@@ -401,6 +403,19 @@ function limpiezaListo(a) {
     r.o.estado = 'Lista para inspección'; r.o.lista = limAhora_(); limGuardar_(r.sh, r.o);
     limEmailDueno_('Limpieza lista para aprobar: salida del ' + r.o.salida, 'La limpieza de la salida del ' + r.o.salida + ' quedó lista para inspección (' + r.o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
     return { ok: true, resumen: limResumen_(r.o) };
+  });
+}
+/** Limpieza no programada (manual): fecha, motivo y responsable opcional. El sincronizador no la toca. */
+function limpiezaManual(a) {
+  return limLock_(function () {
+    var fecha = limYmd_(a.fecha), hoy = limHoy_();
+    if (!fecha || fecha < limSumaDias_(hoy, -14) || fecha > limSumaDias_(hoy, LIM_DIAS_VISTA)) return { error: 'fecha', msg: 'Elegí una fecha entre 14 días atrás y 30 días adelante.' };
+    var motivo = limTexto_(a.motivo, 100);
+    var sh = limHoja_('Limpiezas'), plantilla = limPlantillaActiva_();
+    var o = { fila: sh.getLastRow() + 1, codigo: 'LIM-M' + Utilities.formatDate(new Date(), limTz_(), 'yyMMddHHmmss'), salida: fecha, entra: '', hu: 0, estado: 'Pendiente', token: limToken_(), avance: 0, hechas: [],
+      tareas: limTareasDe_(plantilla), fotos: [], notas: motivo ? [{ ts: limAhora_(), de: 'Motivo', txt: motivo }] : [], creada: limAhora_(), lista: '', aprobada: '', carpeta: '', responsable: limTexto_(a.responsable, 60), enviada: '' };
+    limGuardar_(sh, o);
+    return { ok: true, resumen: limResumen_(o) };
   });
 }
 function limpiezaResponsable(a) {
@@ -629,7 +644,7 @@ function limReporteHtml_(o, h) {
   var f = function (a, b) { return '<tr><td class="k">' + limEsc_(a) + '</td><td>' + limEsc_(b) + '</td></tr>'; };
   var x = '<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:12px;color:#222}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:3px}table{border-collapse:collapse;width:100%}td{padding:3px 6px;vertical-align:top}td.k{width:34%;color:#555}li{margin:2px 0}.m{color:#666}</style></head><body>';
   x += '<h1>Reporte de limpieza</h1><div class="m">Casa Bela Cembalo - Atlántida · ' + limEsc_(o.codigo) + '</div>';
-  x += '<h2>Datos</h2><table>' + f('Salida', limFechaLarga_(o.salida)) + f('Huésped que salió', h && h.cod ? (h.nombre ? h.nombre + ' · ' : '') + h.cod : 'Sin huésped registrado')
+  x += '<h2>Datos</h2><table>' + (limEsManual_(o) ? f('Tipo', 'Limpieza no programada' + (limMotivo_(o) ? ': ' + limMotivo_(o) : '')) + f('Fecha', limFechaLarga_(o.salida)) : f('Salida', limFechaLarga_(o.salida)) + f('Huésped que salió', h && h.cod ? (h.nombre ? h.nombre + ' · ' : '') + h.cod : 'Sin huésped registrado'))
     + f('Responsable', o.responsable || 'Sin asignar') + f('Próximo ingreso', o.entra ? limFechaLarga_(o.entra) + ' a las 16:00' + (o.hu ? ' · ' + o.hu + ' huésped' + (o.hu === 1 ? '' : 'es') : '') : 'Sin ingreso próximo registrado')
     + f('Huéspedes a atender', cam.texto) + f('Estado', o.estado) + f('Lista para inspección', o.lista || '-') + f('Aprobada', o.aprobada || '-')
     + f('Tareas hechas', o.hechas.length + ' de ' + o.tareas.length + ' (' + o.avance + ' %)') + f('Fotos', String(o.fotos.length)) + '</table>';
@@ -641,7 +656,7 @@ function limReporteHtml_(o, h) {
   return x + '</body></html>';
 }
 function limReporte_(o) {
-  var h = limHuespedSalida_(o.salida), d = limCarpetaReporte_(h), nombre = 'Reporte limpieza salida ' + limFechaLarga_(o.salida) + '.pdf';
+  var h = limEsManual_(o) ? null : limHuespedSalida_(o.salida), d = limCarpetaReporte_(h), nombre = 'Reporte limpieza salida ' + limFechaLarga_(o.salida) + '.pdf';
   var pdf = Utilities.newBlob(limReporteHtml_(o, h), 'text/html', 'reporte.html').getAs('application/pdf').setName(nombre);
   var it = d.carpeta.getFilesByName(nombre); while (it.hasNext()) it.next().setTrashed(true);
   var file = d.carpeta.createFile(pdf);
@@ -722,7 +737,7 @@ function limPublicoVista_(o) {
   var conGuia = o.tareas.some(function (t) { return t.g && t.g.length; });
   areas.forEach(function (a) { a.fotos = fotos[a.area] || 0; a.foto = !conGuia || LIM_AREAS_FOTO.indexOf(a.area) >= 0; });
   return { ok: true, codigo: o.codigo, salida: o.salida, entra: o.entra, huespedes: o.hu, mismoDia: !!o.entra && o.entra === o.salida, camas: cam.corto, dorm: cam.dorm,
-    estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
+    estado: o.estado, manual: limEsManual_(o), motivo: limMotivo_(o), avance: o.avance, total: o.tareas.length, hechas: o.hechas.length, areas: areas, bloqueada: o.estado === 'Aprobada', notas: o.notas.filter(function (n) { return n.de === 'Propietario'; }).slice(-3) };
 }
 /** GET ?tipo=limpieza&t=TOKEN -> estado del checklist (sin datos del huésped). */
 function limpiezaPublico_(t) {

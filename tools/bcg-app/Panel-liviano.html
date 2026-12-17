@@ -1043,13 +1043,16 @@ function drawLim(){
   if(LIMTAB==="sal"){limTabla(body);if(LIMSEL&&(LIMD.salidas||[]).some(s=>s.codigo===LIMSEL))limAbrir(LIMSEL,true);else{LIMSEL=null;det.hidden=true}}
   else{det.hidden=true;if(LIMTAB==="enc")limDrawEnc(body);else limDrawCon(body)}
   stackTables()}
+function limNuevaHtml(){const h=ymd(today);return'<div class="lim-f"><button type="button" class="btn" id="lim-new">+ Agregar limpieza</button></div><div class="lim-f" id="lim-newbox" hidden><label class="muted">Fecha <input type="date" id="lim-nf" value="'+h+'" style="min-height:40px;padding:0 10px;border:1px solid #d6c9b3;border-radius:10px"></label><input type="text" id="lim-nm" maxlength="100" placeholder="Motivo (ej: limpieza a fondo antes de obra)" aria-label="Motivo" style="flex:1;min-width:200px;min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><input type="text" id="lim-nr" maxlength="60" placeholder="Responsable (opcional)" aria-label="Responsable" style="min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><button type="button" class="btn" id="lim-nok">Crear limpieza</button></div>'}
+function limNuevaWire(body){const b=$("lim-new");if(!b)return;b.onclick=()=>{$("lim-newbox").hidden=!$("lim-newbox").hidden};
+  $("lim-nok").onclick=function(){limBtn(this,"Creando…","✓ Limpieza creada",async()=>{const f=$("lim-nf").value;if(!f)throw new Error("Elegí una fecha.");const p=await limCall("limpiezaManual",{fecha:f,motivo:$("lim-nm").value,responsable:$("lim-nr").value});limMsg("Limpieza creada para el "+limFL(f)+".");await limCargar();if(p&&p.resumen)limAbrir(p.resumen.codigo)})}}
 function limTabla(body){
   const L=LIMD.salidas||[];
-  if(!L.length){body.innerHTML='<p class="muted">No hay salidas en los próximos 30 días. Las limpiezas se crean solas.</p>';return}
-  body.innerHTML='<div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Salida</th><th>Ingresa</th><th>Huéspedes a atender</th><th>Responsable</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+L.map(s=>
-    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.entra?limF(s.entra)+' · 16:00':'Sin ingreso próximo')+'</td><td>'+esc(s.camas)+'</td><td>'+(s.responsable?esc(s.responsable):'<span class="muted">Sin asignar</span>')+(s.enviada?' <span class="pill p-ok">WhatsApp ✓</span>':'')+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
+  if(!L.length){body.innerHTML=limNuevaHtml()+'<p class="muted">No hay salidas en los próximos 30 días. Las limpiezas se crean solas.</p>';limNuevaWire(body);return}
+  body.innerHTML=limNuevaHtml()+'<div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Salida</th><th>Ingresa</th><th>Huéspedes a atender</th><th>Responsable</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+L.map(s=>
+    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.manual?' <span class="pill p-info">Manual</span>':'')+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.manual?(s.motivo?esc(s.motivo):'Limpieza no programada'):(s.entra?limF(s.entra)+' · 16:00':'Sin ingreso próximo'))+'</td><td>'+esc(s.camas)+'</td><td>'+(s.responsable?esc(s.responsable):'<span class="muted">Sin asignar</span>')+(s.enviada?' <span class="pill p-ok">WhatsApp ✓</span>':'')+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
   body.querySelectorAll("tr[data-c]").forEach(tr=>tr.onclick=()=>limAbrir(tr.dataset.c));
-  stackTables()}
+  limNuevaWire(body);stackTables()}
 async function limAbrir(codigo,quieto){
   LIMSEL=codigo;
   document.querySelectorAll("#lim-body tr[data-c]").forEach(t=>t.classList.toggle("sel",t.dataset.c===codigo));
@@ -1070,8 +1073,8 @@ function limDrawDet(d){
       +a.tareas.map(t=>'<label class="lt'+(t.ok?" ok":"")+'"><input type="checkbox" data-id="'+esc(t.id)+'"'+(t.ok?" checked":"")+(blq?" disabled":"")+'><span>'+esc(t.t)+'</span></label>').join("")
       +(fs.length?'<div class="lt" style="gap:14px;flex-wrap:wrap">'+fs.map((f,i)=>/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(f.url||"")?'<a href="'+esc(f.url)+'" target="_blank" rel="noopener">Foto '+(i+1)+'</a>':"").join("")+'</div>':"")+'</details>'}).join("");
   const inc=(d.incidencias||[]).map(x=>'<div class="ln">'+(x.prio==="Urgente"?'<span class="pill p-red">Urgente</span> ':'')+'<b>'+esc(x.area||"General")+'</b> · '+esc(x.txt)+limFotosInc(x)+' · <span class="muted">'+esc(x.estado)+'</span></div>').join("");
-  det.innerHTML='<h2>Salida del '+limFL(r.salida)+(r.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</h2>'
-    +'<p class="muted" style="margin:0 0 6px">'+(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00':'Sin ingreso próximo registrado')+' · '+esc(r.camas)+'</p>'
+  det.innerHTML='<h2>'+(r.manual?'Limpieza no programada del ':'Salida del ')+limFL(r.salida)+(r.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</h2>'
+    +'<p class="muted" style="margin:0 0 6px">'+(r.manual?(r.motivo?'Motivo: '+esc(r.motivo):'Sin motivo indicado'):(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00':'Sin ingreso próximo registrado')+' · '+esc(r.camas))+'</p>'
     +'<p style="margin:4px 0">'+limPill(r.estado)+' <b>'+r.avance+' %</b> · '+r.hechas+' de '+r.total+' tareas · '+(r.fotos||0)+' foto(s)'+(r.lista?' · lista el '+esc(r.lista):'')+(r.aprobada?' · aprobada el '+esc(r.aprobada):'')+'</p>'
     +'<div class="pbar" style="margin:6px 0 10px"><i style="width:'+r.avance+'%"></i></div>'
     +'<div class="lim-f">'+limEnvHtml(r,"d")+'</div>'
@@ -1255,7 +1258,7 @@ function drawLimHoy(){
   const urg=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"),bajos=(LIMD.consumibles||[]).filter(x=>x.pct<=x.min);
   if(!P.length){c.hidden=true;return}
   c.hidden=false;
-  c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:8px 0 12px"><div><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+' · ingresan '+(s.entra?limF(s.entra):'sin fecha')+' · '+limPill(s.estado)+' · '+s.avance+' %</div><div class="lim-f" style="margin-top:6px">'+limEnvHtml(s,"h")+'</div></div>').join(""):'<p class="muted">No hay salidas en los próximos 7 días.</p>')
+  c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:8px 0 12px"><div><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+(s.manual?' · 🧹 Manual'+(s.motivo?' · '+esc(s.motivo):''):' · ingresan '+(s.entra?limF(s.entra):'sin fecha'))+' · '+limPill(s.estado)+' · '+s.avance+' %</div><div class="lim-f" style="margin-top:6px">'+limEnvHtml(s,"h")+'</div></div>').join(""):'<p class="muted">No hay salidas en los próximos 7 días.</p>')
     +'<div class="ln muted" style="margin-top:8px">Problemas abiertos: '+urg.length+(urg.filter(x=>x.prio==="Urgente").length?' ('+urg.filter(x=>x.prio==="Urgente").length+' urgente'+(urg.filter(x=>x.prio==="Urgente").length===1?'':'s')+')':'')+' · Consumibles para comprar: '+bajos.length+'</div>'
     +'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" id="h-limgo" style="min-height:36px;padding:0 16px">Ir a Limpieza →</button></div>';
   $("h-limgo").onclick=()=>{document.querySelector('nav button[data-v="limpieza"]').click()};limEnvWire(c)}

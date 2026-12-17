@@ -156,8 +156,9 @@ function render(){
   else if(listo)h+='<div class="ok-msg">Ya avisaste que está lista. El propietario la va a revisar.</div>';
   if(V.mismoDia&&!ro)h+='<div class="alert" role="alert">Hoy entran huéspedes: limpieza urgente</div>';
   if(nota&&nota.txt&&!ro)h+='<div class="note"><b>Nota del propietario</b><p>'+esc(nota.txt)+'</p></div>';
-  h+='<div class="card"><div class="h1"><h1>Salida del '+esc(fmt(V.salida))+'</h1><span class="badge '+badgeCls(V.estado)+'">'+esc(V.estado||"Pendiente")+'</span></div>';
-  if(V.entra){h+='<p class="line"><b>Ingresan el '+esc(fmt(V.entra))+' a las 16:00</b>'+(V.huespedes?'<small>'+esc(V.huespedes)+(Number(V.huespedes)===1?' huésped':' huéspedes')+'</small>':'')+'</p>';
+  h+='<div class="card"><div class="h1"><h1>'+(V.manual?'Limpieza del ':'Salida del ')+esc(fmt(V.salida))+'</h1><span class="badge '+badgeCls(V.estado)+'">'+esc(V.estado||"Pendiente")+'</span></div>';
+  if(V.manual){h+='<p class="line"><b>'+(V.motivo?esc(V.motivo):'Limpieza no programada')+'</b></p>'}
+  else if(V.entra){h+='<p class="line"><b>Ingresan el '+esc(fmt(V.entra))+' a las 16:00</b>'+(V.huespedes?'<small>'+esc(V.huespedes)+(Number(V.huespedes)===1?' huésped':' huéspedes')+'</small>':'')+'</p>';
     if(V.camas)h+='<p class="line">'+esc(V.camas)+'</p>'}
   else h+='<p class="line"><b>Sin ingreso próximo</b></p>';
   h+='<div class="pt line"><span>Avance</span><span>'+s.h+' de '+s.t+' · '+s.p+' %</span></div>';
