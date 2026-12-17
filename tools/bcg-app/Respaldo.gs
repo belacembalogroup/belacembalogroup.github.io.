@@ -66,9 +66,11 @@ function respaldoSemanal() {
     vigiaOk_('respaldo');
   } catch (e) {
     vigiaError_('respaldo', e && e.message || e);
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: fallo el respaldo semanal',
-      'No se pudo copiar una planilla a Drive.\n\nDetalle: ' + String(e && e.message || e) +
-      '\n\nPodes volver a probar ejecutando respaldoSemanal desde Apps Script.');
+    var rsCuerpo = 'No se pudo copiar una planilla a Drive.\n\nDetalle: ' + String(e && e.message || e) +
+      '\n\nPodes volver a probar ejecutando respaldoSemanal desde Apps Script.';
+    var rsOp = {};
+    try { rsOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Falló', tono: 'rojo', titulo: 'Falló el respaldo semanal', cuerpo: rsCuerpo }); } catch (_) {}
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: fallo el respaldo semanal', rsCuerpo, rsOp);
   }
 }
 

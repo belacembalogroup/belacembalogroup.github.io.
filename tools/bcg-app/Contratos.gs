@@ -1145,7 +1145,10 @@ function cancelarPublico_(cod, verif) {
         '3) La solicitud pasó a Solicitudes → Archivadas.'];
     }
     if (notas.length) { cuerpo.push('', 'ATENCIÓN, revisar a mano:'); notas.forEach(function (n) { cuerpo.push('- ' + n); }); }
-    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), (c.conSena ? 'Cancelación desde Mis reservas: ' : 'Solicitud cancelada desde Mis reservas: ') + j.nombre + ' (' + c.cod + ')', cuerpo.join('\n'), { name: 'BCG Panel' });
+    var cnAsunto = (c.conSena ? 'Cancelación desde Mis reservas: ' : 'Solicitud cancelada desde Mis reservas: ') + j.nombre + ' (' + c.cod + ')';
+    var cnOp = { name: 'BCG Panel' };
+    try { cnOp.htmlBody = emailAvisoHtml_({ etiqueta: c.conSena ? 'Reserva cancelada' : 'Solicitud cancelada', tono: 'rojo', titulo: cnAsunto, cuerpo: cuerpo.join('\n') }); } catch (_) {}
+    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), cnAsunto, cuerpo.join('\n'), cnOp);
   } catch (e) {}
   return { ok: true, conSena: c.conSena, aDevolver: dv.aDevolver || 0, retencion: dv.retencion || 0, pct: Math.round((dv.pct || 0) * 100), plazo: dv.aDevolver > 0 ? (dv.plazo || '') : '' };
 }

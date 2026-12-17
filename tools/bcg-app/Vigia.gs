@@ -97,10 +97,12 @@ function vigia() {
   var p = PropertiesService.getScriptProperties();
   var hoy = Utilities.formatDate(ahora, 'America/Montevideo', 'yyyy-MM-dd');
   if (p.getProperty('VIGIA_AVISO') === hoy) return 'Hay problemas, ya se aviso hoy';
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + problemas.length + ' tarea(s) automatica(s) con problemas',
-    problemas.join('\n\n') +
+  var vgCuerpo = problemas.join('\n\n') +
     '\n\nQue hacer: abri Apps Script (proyecto BCG App) > Ejecuciones y mira la ultima corrida de esa funcion. Si no entendes el error, copiaselo a Claude en la charla del proyecto.' +
-    '\n\n(Este aviso llega como maximo una vez por dia mientras el problema siga.)');
+    '\n\n(Este aviso llega como maximo una vez por dia mientras el problema siga.)';
+  var vgOp = {};
+  try { vgOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Atención', tono: 'rojo', titulo: problemas.length + ' tarea(s) automática(s) con problemas', cuerpo: vgCuerpo }); } catch (_) {}
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + problemas.length + ' tarea(s) automatica(s) con problemas', vgCuerpo, vgOp);
   p.setProperty('VIGIA_AVISO', hoy);
   return 'Aviso enviado';
 }
@@ -117,7 +119,9 @@ function instalarVigia() {
 /** Para probar a mano: manda UN mail de prueba con el estado actual (no cambia nada). */
 function pruebaVigia() {
   var problemas = vigiaProblemas_(new Date());
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: prueba del vigia',
-    problemas.length ? 'Problemas ahora:\n\n' + problemas.join('\n\n') : 'Prueba del vigia: todas las tareas automaticas estan en orden.');
+  var pvCuerpo = problemas.length ? 'Problemas ahora:\n\n' + problemas.join('\n\n') : 'Prueba del vigia: todas las tareas automaticas estan en orden.';
+  var pvOp = {};
+  try { pvOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Prueba', tono: problemas.length ? 'rojo' : 'verde', titulo: 'Prueba del vigía', cuerpo: pvCuerpo }); } catch (_) {}
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: prueba del vigia', pvCuerpo, pvOp);
   return problemas.length ? problemas.length + ' problema(s) en el mail de prueba' : 'Todo en orden (mail de prueba enviado)';
 }

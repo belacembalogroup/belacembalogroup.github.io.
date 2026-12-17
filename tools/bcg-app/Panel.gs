@@ -419,8 +419,10 @@ function tipoCambioActualizar() {
     return 'Actualizado hasta ' + u.m + '/' + u.a;
   } catch (e) {
     vigiaError_('tipocambio', e.message);
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: no se pudo actualizar el tipo de cambio',
-      'El panel sigue usando el ultimo valor cargado.\n\n' + e.message + '\n\nSi INALE cambio el archivo, avisale a Claude en la charla del proyecto.');
+    var tcCuerpo = 'El panel sigue usando el ultimo valor cargado.\n\n' + e.message + '\n\nSi INALE cambio el archivo, avisale a Claude en la charla del proyecto.';
+    var tcOp = {};
+    try { tcOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Atención', tono: 'ambar', titulo: 'No se pudo actualizar el tipo de cambio', cuerpo: tcCuerpo }); } catch (_) {}
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: no se pudo actualizar el tipo de cambio', tcCuerpo, tcOp);
     throw e;
   }
 }
