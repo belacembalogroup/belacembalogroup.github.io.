@@ -1232,6 +1232,7 @@ function drawMantHoy(){
   const c=$("h-mant");if(!c)return;
   if(!LIMD||LIMD.err){c.hidden=true;return}
   const I=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"&&x.prio==="Urgente"),P=(LIMD.preventivo||[]).filter(x=>x.dias!=null&&x.dias<=15).sort((a,b)=>a.dias-b.dias);
+  if(!I.length&&!P.length){c.hidden=true;return}
   c.hidden=false;
   const fila=(t,x,tipo,ref)=>'<div class="ln" style="margin:8px 0 12px"><div>'+t+'</div><div style="margin-top:6px">'+mantEnvHtml(x,tipo,ref,"h")+'</div></div>';
   c.innerHTML='<h2>Mantenimiento</h2>'+((I.length||P.length)?I.map(x=>fila('🔧 <b>'+esc(x.txt)+'</b> · '+esc(x.area||"General")+' · <span class="pill p-red">Urgente</span>',x,"inc",x.id)).join("")+P.map(x=>fila('🗓️ <b>'+esc(x.nombre)+'</b> · '+mantPrev(x),x,"prev",x.nombre)).join(""):'<p class="muted">Nada urgente ni por vencer en los próximos 15 días.</p>')
@@ -1250,8 +1251,9 @@ function drawLimHoy(){
   const c=$("h-lim");if(!c)return;
   if(!LIMD){c.hidden=true;return}
   if(LIMD.err){c.hidden=false;c.innerHTML='<h2>Limpieza de salidas</h2><p class="muted">No disponible por ahora: '+esc(LIMD.err)+'</p>';return}
-  const hoy=LIMD.hoy,P=(LIMD.salidas||[]).filter(s=>s.salida>=hoy&&s.salida<=limSum(hoy,7));
+  const hoy=LIMD.hoy,P=(LIMD.salidas||[]).filter(s=>s.salida>=hoy&&s.salida<=limSum(hoy,7)&&s.estado!=="Aprobada");
   const urg=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"),bajos=(LIMD.consumibles||[]).filter(x=>x.pct<=x.min);
+  if(!P.length){c.hidden=true;return}
   c.hidden=false;
   c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:8px 0 12px"><div><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+' · ingresan '+(s.entra?limF(s.entra):'sin fecha')+' · '+limPill(s.estado)+' · '+s.avance+' %</div><div class="lim-f" style="margin-top:6px">'+limEnvHtml(s,"h")+'</div></div>').join(""):'<p class="muted">No hay salidas en los próximos 7 días.</p>')
     +'<div class="ln muted" style="margin-top:8px">Problemas abiertos: '+urg.length+(urg.filter(x=>x.prio==="Urgente").length?' ('+urg.filter(x=>x.prio==="Urgente").length+' urgente'+(urg.filter(x=>x.prio==="Urgente").length===1?'':'s')+')':'')+' · Consumibles para comprar: '+bajos.length+'</div>'
