@@ -75,7 +75,7 @@ tr.sel td{background:#faf3e8}tr.click{cursor:pointer}tr.click:hover td{backgroun
 .lim-ar .lt{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid #eee7da;font-size:14px}.lim-ar .lt input{width:22px;height:22px;flex:none;margin-top:1px}.lim-ar .lt.ok span{color:var(--soft);text-decoration:line-through}
 .mant-c{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mant-c select{min-height:38px;max-width:180px}.mant-c .btn{min-height:38px;padding:0 14px}
 .lim-send{background:#1f7a4d;border-color:#1f7a4d;color:#fff;box-shadow:0 2px 6px rgba(31,122,77,.25)}.lim-send:hover{background:#186a41;border-color:#186a41}.lim-send:disabled{opacity:.5;box-shadow:none;cursor:default}.lim-send.lim-ok{background:#0f5132;border-color:#0f5132}.lim-es{min-width:190px}.lim-sent{font-size:13px}
-.lim-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.lim-f input,.lim-f select,.lim-f textarea{font:15px "Manrope",sans-serif;padding:10px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px;box-sizing:border-box}#lim-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);background:#2e7d32;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px "Manrope",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}#lim-toast.mal{background:#b3261e}#lim-toast[hidden]{display:none}.btn.lim-ok,.chip.lim-ok{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.lim-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.lim-f input,.lim-f select,.lim-f textarea{font:15px "Manrope",sans-serif;padding:10px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px;box-sizing:border-box}#lim-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);background:#1f7a4d;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px "Manrope",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}#lim-toast.mal{background:#b3261e}#lim-toast[hidden]{display:none}.btn.lim-ok,.chip.lim-ok{background:#1f7a4d;color:#fff;border-color:#1f7a4d}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
 .tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;font:600 14px "Manrope",sans-serif;cursor:pointer;color:var(--ink)}
 .tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -129,13 +129,13 @@ input,select,textarea{font-size:16px}.chip,.sact button{min-height:44px}.tabs bu
 #hola{position:absolute;top:8px;right:14px;z-index:5;align-items:center;gap:6px;background:#000;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
 main{position:relative}
 @media(max-width:640px){main{padding-top:40px}#hola{top:10px;right:12px}}
-#pin{position:fixed;inset:0;z-index:9999;background:#1F2A33;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff}
+#pin{position:fixed;inset:0;z-index:9999;background:#081014;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff}
 #pin .box{text-align:center;max-width:420px;width:100%}
 #pin img{width:300px;max-width:85%;height:auto;margin-bottom:36px}
 #pin p{margin:0 0 24px;color:rgba(255,255,255,.7);font-size:15px}
 #pin input{width:100%;max-width:340px;box-sizing:border-box;font-size:28px;letter-spacing:.4em;text-align:center;padding:10px 0 10px .4em;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;margin-bottom:20px}
 #pin input:focus{outline:2px solid #e2694f;border-color:transparent}
-#pin button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 40px;border:0;border-radius:999px;background:#fff;color:#1F2A33;font-weight:600;font-size:16px;cursor:pointer}
+#pin button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 40px;border:0;border-radius:999px;background:#fff;color:#081014;font-weight:600;font-size:16px;cursor:pointer}
 #pin button:hover{background:#e2694f;color:#fff}
 #pin button:disabled{opacity:.6}
 #pin .err{color:#ff9d8a;font-size:13px;margin:16px 0 0;min-height:18px}
@@ -169,7 +169,28 @@ main{position:relative}
 #modo{position:absolute;top:38px;right:14px;z-index:5;align-items:center;gap:6px;background:#fff;color:#1f2a30;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
 #modo i{width:9px;height:9px;border-radius:50%;background:#2e9b5b;display:inline-block}#modo.t i{background:#d93025}
 @media(max-width:640px){#modo{top:38px;right:12px}main{padding-top:64px}}
-.vis{margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vis-t{font-size:13px}.vis-b,.vis-cb{display:flex;flex-wrap:wrap;gap:6px;width:100%}.vis-cb input{min-height:40px;padding:0 10px;border:1px solid #d6c9b3;border-radius:10px}.vis-cb input[type=number]{width:110px}</style>
+.vis{margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vis-t{font-size:13px}.vis-b,.vis-cb{display:flex;flex-wrap:wrap;gap:6px;width:100%}.vis-cb input{min-height:40px;padding:0 10px;border:1px solid #d6c9b3;border-radius:10px}.vis-cb input[type=number]{width:110px}
+/* ---- Apariencia unificada (ventanas, campos, botones) ---- */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]),select,textarea){font:15px "Manrope",sans-serif;color:var(--ink);padding:10px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px;box-sizing:border-box}
+:where(textarea){min-height:0;line-height:1.45}
+:where(input,select,textarea):focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(15,29,36,.08)}
+:where(button,.btn,a,summary):focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.btn,.chip,.tabs button{transition:background .15s,border-color .15s,box-shadow .15s}
+.btn:disabled,.chip:disabled{opacity:.45;cursor:default}
+.tabs button:not([aria-pressed=true]):hover,.chip:not(.sd):not(.sn):not(:disabled):hover{border-color:var(--ink)}
+.card,.kpi,.scard{box-shadow:0 1px 2px rgba(15,29,36,.04)}
+.mod-bg{position:fixed;inset:0;background:rgba(15,29,36,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.mod{background:#fff;border:1px solid var(--line);border-radius:20px;width:100%;padding:22px 24px;color:var(--ink);max-height:90vh;overflow:auto;box-shadow:0 16px 48px rgba(15,29,36,.22)}
+.mod h3{font:500 28px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 10px}
+.mod label:not(.ln){font-size:12px;font-weight:600;color:var(--soft)}
+.mod :where(input:not([type=checkbox]):not([type=radio]),select,textarea){width:100%}
+.mod button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;color:var(--ink);font:600 14px "Manrope",sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.mod button:hover{border-color:var(--ink)}
+.mod button[id$="-ok"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.mod button[id$="-ok"]:hover{background:#26414f}
+.mod button:disabled{opacity:.45;cursor:default}
+.mod iframe{border:1px solid var(--line)!important;border-radius:12px!important}
+</style>
 </head>
 <body>
 <div id="pin"><form class="box" id="pinf" autocomplete="off"><img src="https://belacembalogroup.com/logo-bela-cembalo-group-vertical-blanco.svg" alt="Bela Cembalo Group" onerror="this.style.display='none'"><p>Ingresá tu código de 8 dígitos</p><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-label="Código de 8 dígitos"><button type="submit" id="pinb">Entrar</button><div class="err" id="pine" role="alert"></div><small>Acceso privado.</small></form></div>
@@ -538,8 +559,8 @@ ${dead?devLn(s):`<div class="chips">${chips}</div>`}
 function abrirCancelar(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
   const d=document.createElement("div");d.id="envmod";
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
-  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  d.className="mod-bg";
+  d.innerHTML=`<div class="mod" style="max-width:460px">
   <h3 style="margin:0 0 8px">Cancelar reserva</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
   <div id="cn-msg" class="ln" style="margin-top:10px">Se marca como cancelada en Mis reservas y pasa al archivo. No se enviarán más avisos.<br><br><b>Cancelar y avisar:</b> el huésped recibe un mensaje de cancelación (sin montos, remite al contrato).<br><b>Cancelar sin avisar:</b> no se le escribe nada.<br><br>Después, anulá el contrato en Zoho. La devolución se calcula según el contrato y queda como pendiente.</div>
   <label class="ln" style="display:block;margin-top:10px"><input type="checkbox" id="cn-nos"> Cancelamos nosotros (se devuelve el 100 %, sin retención)</label>
@@ -570,9 +591,9 @@ const devLn=s=>{const m=devNum(s.dev);if(m===null)return"";
 function abrirDevolucion(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
   const d=document.createElement("div");d.id="envmod";
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  d.className="mod-bg";
   const hecha=!!s.devFecha,dis=hecha?" disabled":"";
-  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:480px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  d.innerHTML=`<div class="mod" style="max-width:480px">
   <h3 style="margin:0 0 8px">Devolución · reserva cancelada</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
   <div id="dv-msg" class="ln" style="margin-top:10px">Calculando…</div>
   <label class="ln" style="display:block;margin-top:10px"><input type="checkbox" id="dv-n"${dis}> Cancelamos nosotros (se devuelve el 100 %, sin retención)</label>
@@ -621,17 +642,17 @@ const usdF=n=>"US$ "+n.toFixed(2).replace(".",",");
 function abrirEnvio(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
   const d=document.createElement("div");d.id="envmod";
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  d.className="mod-bg";
   const idi=idiomaCod(s.idioma),falta=!s.mail||!s.tel;
-  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  d.innerHTML=`<div class="mod" style="max-width:460px">
   <h3 style="margin:0 0 8px">Enviar contrato</h3>
   <div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.mail||"sin email")} · ${esc(s.tel||"sin teléfono")}</div>
   <div class="ln">${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noches · ${esc(s.hu)} huésped(es)</div>
   <div class="ln muted">${esc(s.precio||"Sin precio en la solicitud")}</div>
   <label style="display:block;margin:12px 0 4px">Precio de la estadía (US$, sin limpieza)</label>
-  <input id="env-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px">
+  <input id="env-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}">
   <label style="display:block;margin:10px 0 4px">Idioma del contrato</label>
-  <select id="env-idi" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select>
+  <select id="env-idi"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select>
   <div id="env-calc" class="ln muted" style="margin-top:10px"></div>
   <div id="env-msg" class="ln" style="margin-top:8px">${falta?"⚠ Falta el email o el teléfono: completalos en la hoja antes de enviar.":""}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" id="env-no">Cancelar</button><button type="button" id="env-ok"${falta?" disabled":""}>Enviar contrato</button></div></div>`;
@@ -654,8 +675,8 @@ function abrirEnvio(row){const s=SO.find(x=>x.row===row);if(!s)return;
 function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
   const d=document.createElement("div");d.id="envmod";
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
-  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  d.className="mod-bg";
+  d.innerHTML=`<div class="mod" style="max-width:460px">
   <h3 style="margin:0 0 8px">Contrato firmado</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
   <div id="fi-msg" class="ln" style="margin-top:10px">Revisando en Zoho…</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" id="fi-no">Cerrar</button><button type="button" id="fi-ok" hidden>Marcar como firmado</button></div></div>`;
@@ -674,8 +695,8 @@ function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
 function abrirPaso(row,tool,titulo,col){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
   const d=document.createElement("div");d.id="envmod";
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
-  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#111;max-height:90vh;overflow:auto">
+  d.className="mod-bg";
+  d.innerHTML=`<div class="mod" style="max-width:460px">
   <h3 style="margin:0 0 8px">${esc(titulo)}</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
   <div id="rc-msg" class="ln" style="margin-top:10px">Revisando…</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" id="rc-no">Cerrar</button></div></div>`;
@@ -698,13 +719,13 @@ const abrirDevuelto=row=>abrirPaso(row,"depositoDevuelto","Depósito devuelto",9
 function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
   const old=document.getElementById("envmod");if(old)old.remove();
   const d=document.createElement("div");d.id="envmod";
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
+  d.className="mod-bg";
   const idi=idiomaCod(s.idioma);
-  d.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:760px;width:100%;padding:20px;color:#111;max-height:92vh;overflow:auto">
+  d.innerHTML=`<div class="mod" style="max-width:760px">
   <h3 style="margin:0 0 8px">Revisar contrato</h3>
   <div class="ln"><b>${esc(s.nombre)}</b> · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noches · ${esc(s.hu)} huésped(es)</div>
-  <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><label>Estadía (US$, sin limpieza)</label><input id="vp-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"></div>
-  <div style="flex:1;min-width:160px"><label>Idioma</label><select id="vp-idi" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select></div></div>
+  <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><label>Estadía (US$, sin limpieza)</label><input id="vp-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}"></div>
+  <div style="flex:1;min-width:160px"><label>Idioma</label><select id="vp-idi"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select></div></div>
   <div id="vp-msg" class="ln" style="margin-top:8px">Armando la vista previa…</div>
   <iframe id="vp-fr" style="width:100%;height:55vh;border:1px solid #ccc;border-radius:8px;margin-top:8px;background:#fff"></iframe>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button type="button" id="vp-no">Cerrar</button><button type="button" id="vp-pdf">Guardar PDF en Drive</button><button type="button" id="vp-ok">Marcar como revisada</button></div></div>`;
@@ -807,7 +828,7 @@ function stackTables(){document.querySelectorAll(".tbl.stk table").forEach(t=>{c
 /* ===== Edición de Pendientes y avisos propios; posponer avisos ===== */
 let AVP=null;const APSES=new Set();let PEDIT=false,AEDIT=false;
 const LROW=r=>[r[0]?"'"+r[0]:"",r[1]||"",r[2]?"'"+String(r[2]).replace(/^'/,""):""];
-const EDS='flex:1;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff';
+const EDS='flex:1;min-width:0;min-height:40px;padding:6px 10px;border:1px solid #d6c9b3;border-radius:10px;font:inherit;background:#fff';
 const EBS='min-width:44px;min-height:40px;padding:0 8px;flex:none';
 async function listaGuardar(pre,desde,filas){await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range:pre+"!A"+desde+":C"+(desde+filas.length-1),values:filas.map(LROW)});try{await mcp.invalidate("Google Sheets")}catch(_){}}
 function listaOps(pre,arr,redraw,msgEl){
@@ -904,7 +925,8 @@ let RVW=null,RAB=null;
 const resLink=c=>"https:\/\/belacembalogroup.com/app/mis-reservas/#"+encodeURIComponent(c);
 const resTxt=(l,n,c)=>({es:`Hola ${n}, ¡gracias por tu estadía en Casa Bela Cembalo! Si tenés un minuto, tu reseña nos ayuda muchísimo: ${resLink(c)}`,en:`Hi ${n}, thank you for staying at Casa Bela Cembalo! If you have a minute, your review helps us a lot: ${resLink(c)}`,pt:`Olá ${n}, obrigado pela sua estadia na Casa Bela Cembalo! Se tiver um minuto, sua avaliação nos ajuda muito: ${resLink(c)}`})[l];
 const resRsp=(l,n)=>({es:`Hola ${n}, ¡muchas gracias por tu reseña y por elegir Casa Bela Cembalo! Nos alegra que hayas disfrutado de tu estadía. Las puertas quedan abiertas para tu próxima visita.`,en:`Hi ${n}, thank you so much for your review and for choosing Casa Bela Cembalo! We're glad you enjoyed your stay. The doors are always open for your next visit.`,pt:`Olá ${n}, muito obrigado pela sua avaliação e por escolher a Casa Bela Cembalo! Ficamos felizes que tenha aproveitado a estadia. As portas estão sempre abertas para a sua próxima visita.`})[l];
-function copiar(t){try{navigator.clipboard.writeText(t).then(()=>{},()=>window.prompt("Copiá el mensaje:",t))}catch(_){window.prompt("Copiá el mensaje:",t)}}
+function copiarManual(t){const o=document.getElementById("cpmod");if(o)o.remove();const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";d.innerHTML='<div class="mod" style="max-width:460px"><h3>Copiá el mensaje</h3><textarea id="cp-t" rows="6" readonly></textarea><div class="acts" style="justify-content:flex-end;margin-top:14px"><button type="button" id="cp-no">Cerrar</button></div></div>';document.body.appendChild(d);const x=d.querySelector("#cp-t");x.value=t;x.focus();x.select();d.querySelector("#cp-no").onclick=()=>d.remove()}
+ function copiar(t){try{navigator.clipboard.writeText(t).then(()=>{},()=>copiarManual(t))}catch(_){copiarManual(t)}}
 // ---- Avisos vistos (pestaña «Avisos vistos»: A Clave, B Fecha). Un aviso automático marcado queda oculto mientras no cambie su causa; al desmarcar vuelve. ----
 let VISTOS=null;const ASES=new Set();
 async function avisoMarcar(k,on){
@@ -930,7 +952,7 @@ function drawWA(){const b=$("h-wa");if(!b)return;
   b.innerHTML='<h2>WhatsApp recibidos ('+WAM.length+')</h2>'+(WANOTE?'<p class="muted">'+esc(WANOTE)+'</p>':'')+(WAAV.length?'<p style="margin:6px 0"><b>Solicitudes por WhatsApp con problema (avisale al huésped a mano):</b></p><ul class="list">'+WAAV.map(a=>'<li><span>'+esc(a.nombre||"-")+' · '+esc(a.tel||"-")+' · <span class="muted">'+esc(a.fecha)+'</span><br>'+esc(a.estado)+': '+esc(a.detalle)+'</span></li>').join("")+'</ul>':'')+'<ul class="list">'+WAM.map((m,i)=>{const ok=m.restan>0,tr=!!m.idioma&&m.idioma!=="es"&&!!m.es;
     const cuerpo=tr?esc(m.es)+' <span class="muted">(Lenguaje original: '+esc(iname(m.idioma).replace(/^./,c=>c.toUpperCase()))+')</span>':esc(m.texto)+(m.terr?'<br><span class="muted">No se pudo traducir: '+esc(m.terr)+'</span>':"");
     return '<li style="flex-direction:column;align-items:stretch"><div><b>'+esc(m.nombre||m.tel)+'</b> · '+esc(m.tel)+' · <span class="muted">'+esc(m.fecha)+'</span><br>'+cuerpo+'</div>'
-    +(ok?'<textarea data-wt="'+i+'" rows="2" maxlength="900" placeholder="'+(tr?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px;font:inherit;padding:8px;border:1px solid #d8cfbf;border-radius:8px;box-sizing:border-box"></textarea>':'')
+    +(ok?'<textarea data-wt="'+i+'" rows="2" maxlength="900" placeholder="'+(tr?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px"></textarea>':'')
         +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">'+(ok?'<button type="button" class="btn" data-ws="'+i+'">'+(tr?'Traducir y enviar':'Enviar respuesta')+'</button>':'')+'<button type="button" class="btn" data-wa="'+i+'">Marcar leído</button><span class="muted" data-wr="'+i+'">'+(ok?'Quedan '+Math.floor(m.restan)+' h para responder':'Pasaron más de 24 h: respondé desde el celular.')+'</span></div></li>'}).join("")+'</ul>';
   const trOk=m=>!!m.idioma&&m.idioma!=="es"&&!!m.es;
   b.querySelectorAll("textarea[data-wt]").forEach(t=>{const m=WAM[+t.dataset.wt];t.value=WADR[m.id]||"";t.oninput=()=>{WADR[m.id]=t.value;const sb=b.querySelector('button[data-ws="'+t.dataset.wt+'"]');if(sb&&sb.dataset.c){delete sb.dataset.c;sb.textContent="Enviar respuesta"}}});
@@ -1017,7 +1039,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
 function limF(s){const p=String(s||"").split("-");return p.length===3?p[2]+"/"+p[1]:""}
 function limFL(s){const p=String(s||"").split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:""}
 function limErr(c){return({nf:"no se encontró",aprobada:"la limpieza ya está aprobada",fallo:"falló, probá de nuevo",espera:"muchos intentos, esperá unos minutos",vacio:"falta el texto"})[c]||c}
-function limMsg(t,mal){const m=$("lim-msg");if(m){m.textContent=t||"";m.style.color=mal?"#b3261e":""}let x=$("lim-toast");if(!x){x=document.createElement("div");x.id="lim-toast";x.setAttribute("role","status");document.body.appendChild(x)}clearTimeout(limMsg.t);if(!t){x.hidden=true;return}x.textContent=t;x.className=mal?"mal":"";x.hidden=false;limMsg.t=setTimeout(()=>{x.hidden=true},4000)}
+function limMsg(t,mal){const m=$("lim-msg");if(m){m.textContent=t||"";m.style.color=mal?"#b3261e":""}let x=$("lim-toast");if(!x){x=document.createElement("div");x.id="lim-toast";x.setAttribute("role","status");document.body.appendChild(x)}clearTimeout(limMsg.t);if(!t){x.hidden=true;return}x.textContent=t;x.className=mal?"mal":"";x.hidden=false;limMsg.t=setTimeout(()=>{x.hidden=true},mal?7000:4000)}
 async function limBtn(b,busy,ok,fn){const id=b.id,t0=b.textContent;b.disabled=true;b.textContent=busy;let bien=false;try{await fn();bien=true}catch(e){limMsg("No se pudo completar: "+((e&&e.message)||e),true);errBanner(e)}if(!bien){b.disabled=false;b.textContent=t0;return}await new Promise(r=>setTimeout(r,250));const n=(id&&$(id))||b;if(n===b)b.disabled=false;n.textContent=ok;n.classList.add("lim-ok");setTimeout(()=>{n.textContent=t0;n.classList.remove("lim-ok")},2000)}
 async function limCall(tool,args){
   if(!mcp)throw new Error("Abrí este panel desde claude.ai.");
@@ -1690,8 +1712,8 @@ async function loadZoho(){if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" cla
   }catch(err){$("zbody").innerHTML=`<tr><td colspan="5" class="muted">${esc(why(err))}</td></tr>`}}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-vc]");if(!b)return;const w=window.open("","_blank");const t=b.textContent;b.disabled=true;b.textContent="Abriendo…";
   try{const r=await mcp.callTool("BCG","verContrato",{codigo:b.dataset.vc});const p=pj(r.payload)||{};
-    if(p.ok&&p.url){if(w)w.location=p.url;else b.outerHTML=`<a href="${p.url}" target="_blank" rel="noopener">Abrir</a>`}else{if(w)w.close();alert(p.error||"No se pudo abrir el contrato.")}
-  }catch(err){if(w)w.close();alert(why(err))}b.disabled=false;b.textContent=t});
+    if(p.ok&&p.url){if(w)w.location=p.url;else b.outerHTML=`<a href="${p.url}" target="_blank" rel="noopener">Abrir</a>`}else{if(w)w.close();limMsg(p.error||"No se pudo abrir el contrato.",true)}
+  }catch(err){if(w)w.close();limMsg(why(err),true)}b.disabled=false;b.textContent=t});
 async function loadRev(fresh){const box=$("rvlist");if(!mcp){box.innerHTML='<p class="muted">Abrí este panel desde claude.ai.</p>';return}
   try{if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
     const v=await get("'Hoja 1'!A1:K400",RESENAS);const rows=v.slice(1).map((r,i)=>({row:i+2,f:r[0]||"",cod:r[1]||"",n:r[2]||"",p:r[3]||"",s:+r[4]||0,t:r[5]||"",show:/^s/i.test(r[7]||""),m:r[8]||"",st:r[9]||"Pendiente"})).filter(r=>r.cod);
