@@ -1079,10 +1079,11 @@ function limDrawDet(d){
     +'<div class="pbar" style="margin:6px 0 10px"><i style="width:'+r.avance+'%"></i></div>'
     +'<div class="lim-f">'+limEnvHtml(r,"d")+'</div>'
     +'<div class="lim-f"><button type="button" class="btn" id="lim-cp">Copiar link</button><button type="button" class="btn" id="lim-rn">Renovar link</button>'
-    +'<button type="button" class="btn" id="lim-ap"'+(blq?" disabled":"")+'>Aprobar limpieza</button><button type="button" class="btn" id="lim-dv">Devolver a limpieza</button></div>'
+    +'<button type="button" class="btn" id="lim-ap"'+(blq?" disabled":"")+'>Aprobar limpieza</button><button type="button" class="btn" id="lim-dv">Devolver a limpieza</button>'+(r.manual?'<button type="button" class="btn" id="lim-del">Borrar limpieza</button>':'')+'</div>'
     +'<p class="muted" style="margin:6px 0 0">El link es privado, sin datos del huésped, y vence 2 días después del siguiente ingreso. Al aprobar queda en solo lectura. Si renovás el link, el anterior deja de funcionar.</p>'
     +(r.estado==="Aprobada"&&/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(r.reporte||"")?'<p style="margin:6px 0 0"><a href="'+esc(r.reporte)+'" target="_blank" rel="noopener">Ver reporte de limpieza (PDF)</a></p>':'')
     +'<div class="lim-f" id="lim-dvbox" hidden><textarea id="lim-dvn" rows="2" placeholder="Qué falta o qué hay que repetir (opcional)" style="flex:1;min-width:220px" aria-label="Nota para la persona de limpieza"></textarea><button type="button" class="btn" id="lim-dvok">Devolver</button></div>'
+    +(r.manual?'<div class="lim-f" id="lim-delbox" hidden><span class="muted">¿Seguro? Se borra esta limpieza y su link deja de funcionar.</span><button type="button" class="btn" id="lim-delok">Sí, borrar</button><button type="button" class="btn" id="lim-delno">No</button></div>':'')
     +(inc?'<h3 style="font:700 15px Manrope,sans-serif;margin:14px 0 4px">Problemas de esta limpieza</h3>'+inc:'')
     +'<div style="margin-top:12px">'+areas+'</div>';
   det.querySelectorAll("details.lim-ar").forEach(x=>x.addEventListener("toggle",()=>{if(x.open)LIMOPEN.add(x.dataset.a);else LIMOPEN.delete(x.dataset.a)}));
@@ -1097,6 +1098,8 @@ function limDrawDet(d){
   $("lim-rn").onclick=function(){limBtn(this,"Renovando…","✓ Link nuevo",async()=>{await limCall("limpiezaLink",{codigo:r.codigo,renovar:true});limMsg("Link nuevo creado. El anterior ya no sirve: mandale el nuevo.");await limAbrir(r.codigo,true)})};
   $("lim-ap").onclick=function(){limBtn(this,"Aprobando…","✓ Limpieza aprobada",async()=>{const p=await limCall("limpiezaAprobar",{codigo:r.codigo});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg("Limpieza aprobada. "+(p.reporte?"Reporte guardado en «"+p.reporte.donde+"». ":"")+"El link quedó en solo lectura.");await limAbrir(r.codigo,true);limCargar()})};
   $("lim-dv").onclick=()=>{$("lim-dvbox").hidden=!$("lim-dvbox").hidden};
+  if($("lim-del")){$("lim-del").onclick=()=>{$("lim-delbox").hidden=!$("lim-delbox").hidden};$("lim-delno").onclick=()=>{$("lim-delbox").hidden=true};
+    $("lim-delok").onclick=function(){limBtn(this,"Borrando…","✓ Borrada",async()=>{await limCall("limpiezaBorrar",{codigo:r.codigo});limMsg("Limpieza borrada.");LIMSEL=null;LIMDET=null;$("lim-det").hidden=true;await limCargar()})}}
   $("lim-dvok").onclick=function(){limBtn(this,"Devolviendo…","✓ Limpieza devuelta",async()=>{const p=await limCall("limpiezaDevolver",{codigo:r.codigo,nota:$("lim-dvn").value});limAplicar(p.resumen);limMsg("Limpieza devuelta. La persona ve tu nota en el link.");await limAbrir(r.codigo,true);limCargar()})}}
 function limFotosInc(x){return(x.fotos||[]).filter(f=>/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(f.url||"")).map((f,i)=>' · <a href="'+esc(f.url)+'" target="_blank" rel="noopener">Foto '+(i+1)+'</a>').join("")}
 function limOpts(l,v){return l.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join("")}
