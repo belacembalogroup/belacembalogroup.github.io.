@@ -115,6 +115,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'limConsCompra') out = limConsCompra(a);
   else if (server === 'BCG' && tool === 'limConsConfig') out = limConsConfig(a);
   else if (server === 'BCG' && tool === 'limConsMover') out = limConsMover(a);
+  else if (server === 'BCG' && tool === 'limListaComprasPdf') out = limListaComprasPdf(a);
   else if (server === 'BCG' && tool === 'limpiezaPreventivoHecho') out = limpiezaPreventivoHecho(a);
   else if (server === 'BCG' && tool === 'mantPrevAgregar') out = mantPrevAgregar(a);
   else if (server === 'BCG' && tool === 'mantPrevQuitar') out = mantPrevQuitar(a);
@@ -142,7 +143,7 @@ function bridge(server, tool, argsJson, token) {
 var CACHE_HOJAS_SEG = 90;
 function esEscritura_(server, tool) {
   if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
-  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir', 'limpiezaLista', 'limpiezaDetalle', 'carpetasReservas'].indexOf(tool) < 0;
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir', 'limpiezaLista', 'limpiezaDetalle', 'carpetasReservas', 'limListaComprasPdf'].indexOf(tool) < 0;
   return false;
 }
 // Carpetas de reservas en Drive (nombre -> link) para la columna "Ver archivos" de Reservas. Solo lee; guarda 2 min.
