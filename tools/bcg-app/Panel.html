@@ -413,7 +413,7 @@ function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
 
-let LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();
+let LIMCACHED=false,LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();try{const c=JSON.parse(sessionStorage.getItem("bcg_limcache")||"null");if(c&&c.d&&!c.d.err&&Date.now()-c.t<21600000){LIMD=c.d;LIMCACHED=true}}catch(_){}
 // views
 const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",mantenimiento:"Mantenimiento"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{try{sessionStorage.setItem("bcg_vista",b.dataset.v)}catch(_){}document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
@@ -1001,7 +1001,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
     sb.innerHTML=L.join("")+(L.length?'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn h-gosol" type="button" style="min-height:36px;padding:0 16px">Ir a Solicitudes →</button></div>':"");
     sb.querySelectorAll(".h-gosol").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="solicitudes"]').click()})}}catch(e){errBanner("Solicitudes en curso: "+((e&&e.message)||e))}
   try{drawAP()}catch(e){errBanner(e)}
-  try{drawLimHoy();drawMantHoy();if(!LIMD&&!LIMBUSY&&mcp)limCargar()}catch(e){errBanner(e)}
+  try{drawLimHoy();drawMantHoy();if((!LIMD||LIMCACHED)&&!LIMBUSY&&mcp)limCargar()}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("a.h-gorev").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="resenas"]').click()});
   try{document.querySelectorAll("a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{document.querySelectorAll("a.h-gocli2").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="clientes"]').click();selC=a.dataset.cid;drawCli();drawDet();stackTables()})}catch(e){errBanner(e)}
@@ -1031,7 +1031,7 @@ async function limCargar(){
   if(!mcp)return;
   LIMBUSY=true;
   try{LIMD=await limCall("limpiezaLista",{})}catch(e){LIMD={err:(e&&e.message)||String(e)}}
-  LIMBUSY=false;
+  LIMBUSY=false;LIMCACHED=false;try{if(LIMD&&!LIMD.err)sessionStorage.setItem("bcg_limcache",JSON.stringify({t:Date.now(),d:LIMD}))}catch(_){}
   try{drawLim()}catch(e){errBanner(e)}
   try{if(!$("v-hoy").hidden)drawHoy()}catch(e){errBanner(e)}
   try{if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}
