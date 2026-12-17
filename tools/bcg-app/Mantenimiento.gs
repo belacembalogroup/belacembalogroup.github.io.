@@ -14,15 +14,17 @@
 var LIM_ENC = {
   'Limpieza plantilla': ['ID', 'Área', 'Orden', 'Tarea', 'Activa', 'Guía'],
   'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable', 'Enviada'],
-  'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota'],
+  'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota', 'Responsable', 'Enviada'],
   'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota'],
   'Encargadas': ['Nombre', 'Teléfono', 'Activa'],
-  'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota']
+  'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota', 'Responsable', 'Enviada'],
+  'Encargados': ['Nombre', 'Teléfono', 'Especialidad', 'Activa']
 };
 var LIM_ESTADOS = ['Pendiente', 'En limpieza', 'Lista para inspección', 'Aprobada', 'Cancelada'];
 var LIM_LINK = 'https://belacembalogroup.com/app/limpieza/#';
 var LIM_DIAS_ADELANTE = 45;
 var LIM_DIAS_VISTA = 30;   // la pestaña Limpieza muestra hasta 30 días adelante (el servidor genera 45)
+var MANT_WA_PLANTILLA = 'mantenimiento_solicitud';   // plantilla de Meta (UTILITY, es_AR), solo texto: {{1}} nombre, {{2}} tarea, {{3}} lugar, {{4}} prioridad
 var LIM_WA_PLANTILLA = 'limpieza_solicitud';   // plantilla de Meta (UTILITY, es_AR) con botón URL «Abrir checklist» -> LIM_LINK + token
 
 // Checklist de limpieza de Casa Bela Cembalo (sale de la guia de la casa, el inventario y la web).
@@ -331,7 +333,7 @@ function limIncidencias_() {
   var v = sh.getRange(2, 1, n - 1, LIM_ENC['Incidencias'].length).getValues(), out = [];
   v.forEach(function (r, i) {
     if (!r[0]) return;
-    out.push({ fila: i + 2, id: String(r[0]), fecha: String(r[1]), limpieza: String(r[2]), area: String(r[3]), txt: String(r[4]), prio: String(r[5]), estado: String(r[6]), costo: String(r[7]), fotos: limJson_(r[8], []), resuelta: String(r[9]), nota: String(r[10]) });
+    out.push({ fila: i + 2, id: String(r[0]), fecha: String(r[1]), limpieza: String(r[2]), area: String(r[3]), txt: String(r[4]), prio: String(r[5]), estado: String(r[6]), costo: String(r[7]), fotos: limJson_(r[8], []), resuelta: String(r[9]), nota: String(r[10]), resp: String(r[11] || ''), enviada: limJson_(r[12], null) });
   });
   return out;
 }
@@ -343,11 +345,11 @@ function limConsumibles_() {
 }
 function limPreventivo_() {
   var sh = limHoja_('Preventivo'), n = sh.getLastRow(); if (n < 2) return [];
-  var v = sh.getRange(2, 1, n - 1, 5).getValues(), out = [], hoy = limHoy_();
+  var v = sh.getRange(2, 1, n - 1, 7).getValues(), out = [], hoy = limHoy_();
   v.forEach(function (r, i) {
     if (!r[0]) return;
     var cada = limAbs_(r[1], 90), ult = limYmd_(r[2]), vence = ult ? limSumaDias_(ult, cada) : '';
-    out.push({ fila: i + 2, nombre: String(r[0]), cada: cada, ultima: ult, vence: vence, dias: vence ? limDiasEntre_(hoy, vence) : null });
+    out.push({ fila: i + 2, nombre: String(r[0]), cada: cada, ultima: ult, vence: vence, dias: vence ? limDiasEntre_(hoy, vence) : null, resp: String(r[5] || ''), enviada: limJson_(r[6], null) });
   });
   return out;
 }
@@ -364,7 +366,7 @@ function limpiezaLista(a) {
     var d = limFilasLimpiezas_(), hoy = limHoy_(), sal = [];
     d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado !== 'Cancelada' && (o.salida >= limSumaDias_(hoy, -14)) && o.salida <= limSumaDias_(hoy, LIM_DIAS_VISTA)) sal.push(limResumen_(o)); });
     sal.sort(function (x, y) { return x.salida < y.salida ? -1 : 1; });
-    return { ok: true, hoy: hoy, salidas: sal, incidencias: limIncidencias_(), consumibles: limConsumibles_(), preventivo: limPreventivo_(), encargadas: limEncargadas_(), wa: limWaEstado_() };
+    return { ok: true, hoy: hoy, salidas: sal, incidencias: limIncidencias_(), consumibles: limConsumibles_(), preventivo: limPreventivo_(), encargadas: limEncargadas_(), wa: limWaEstado_(), encargados: mantEncargados_(), wam: mantWaEstado_() };
   });
 }
 function limpiezaDetalle(a) {
@@ -477,6 +479,69 @@ function limpiezaEnviar(a) {
     o.enviada = JSON.stringify({ n: enc.nombre, ts: limAhora_(), m: wa.prueba ? 'prueba' : 'real' });
     limGuardar_(r.sh, o);
     return { ok: true, modo: wa.prueba ? 'prueba' : 'real', resumen: limResumen_(o) };
+  });
+}
+// ---------------- mantenimiento: encargados y envío por WhatsApp ----------------
+function mantEncargados_() {
+  var sh = limHoja_('Encargados'), n = sh.getLastRow(); if (n < 2) return [];
+  var v = sh.getRange(2, 1, n - 1, 4).getValues(), out = [];
+  v.forEach(function (r, i) { if (String(r[0]).trim() && !/^no$/i.test(String(r[3] || '').trim())) out.push({ fila: i + 2, nombre: String(r[0]).trim(), tel: String(r[1]).trim(), esp: String(r[2] || '').trim() }); });
+  return out;
+}
+function mantWaEstado_() {
+  return { activo: waProp_('WHATSAPP_MANTENIMIENTO') === '1', prueba: waProp_('MODO_PRUEBA') !== '0' };
+}
+function mantEncargadoGuardar(a) {
+  return limLock_(function () {
+    var nombre = limTexto_(a.nombre, 60), tel = limTelNormal_(a.tel), esp = limTexto_(a.esp, 40);
+    if (!nombre) return { error: 'nombre', msg: 'Escribí el nombre.' };
+    if (!tel) return { error: 'tel', msg: 'Escribí el teléfono con el código de país, por ejemplo +598 99 123 456 (sin 0 al principio).' };
+    var sh = limHoja_('Encargados'), fila = parseInt(a.fila, 10) || 0;
+    if (fila) { if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf' }; } else fila = sh.getLastRow() + 1;
+    sh.getRange(fila, 1, 1, 4).setNumberFormat('@').setValues([[nombre, tel, esp, 'Sí']]);
+    return { ok: true, encargados: mantEncargados_() };
+  });
+}
+function mantEncargadoBorrar(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Encargados'), fila = parseInt(a.fila, 10) || 0;
+    if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf' };
+    if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    sh.deleteRow(fila);
+    return { ok: true, encargados: mantEncargados_() };
+  });
+}
+/** Elige al encargado de un problema (tipo 'inc') o de una revisión periódica (tipo 'prev') y, con enviar, le manda el WhatsApp. En MODO_PRUEBA sale solo al número de prueba del dueño. */
+function mantEnviar(a) {
+  return limLock_(function () {
+    var inc = a.tipo === 'inc', fila = parseInt(a.fila, 10) || 0;
+    var sh = limHoja_(inc ? 'Incidencias' : 'Preventivo');
+    if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf' };
+    var cr = inc ? 12 : 6, ce = inc ? 13 : 7, row = sh.getRange(fila, 1, 1, ce).getValues()[0];
+    if (String(row[0]) !== String(a.ref || '')) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    if (inc && String(row[6]) === 'Resuelta') return { error: 'cerrada', msg: 'Este problema ya está resuelto.' };
+    var enc = null; mantEncargados_().forEach(function (e) { if (e.fila === parseInt(a.enc, 10) && e.nombre === String(a.nombre || '').trim()) enc = e; });
+    if (!enc) return { error: 'encargado', msg: 'No encontré a esa persona. Actualizá los datos.' };
+    sh.getRange(fila, cr).setNumberFormat('@').setValue(limTexto_(enc.nombre, 60));
+    function res() { return { fila: fila, resp: limTexto_(enc.nombre, 60), enviada: limJson_(sh.getRange(fila, ce).getValue(), null) }; }
+    if (!a.enviar) return { ok: true, tarea: res() };
+    var wa = mantWaEstado_();
+    if (!wa.activo) return { error: 'apagado', msg: 'El envío por WhatsApp de Mantenimiento está apagado (falta la propiedad WHATSAPP_MANTENIMIENTO=1). La persona quedó como responsable.', tarea: res() };
+    if (limJson_(row[ce - 1], null) && !a.forzar) return { error: 'ya', msg: 'Ya se envió.', tarea: res() };
+    var para = wa.prueba ? waProp_('WHATSAPP_PRUEBA_A') : enc.tel;
+    if (!para) return { error: 'prueba', msg: 'Falta la propiedad WHATSAPP_PRUEBA_A (tu número de prueba).', tarea: res() };
+    var tarea, lugar, prio;
+    if (inc) { tarea = limTexto_(row[4], 200); lugar = limTexto_(row[3], 60) || 'General'; prio = String(row[5] || 'Media'); }
+    else {
+      var cada = limAbs_(row[1], 90), ult = limYmd_(row[2]), vence = ult ? limSumaDias_(ult, cada) : '', dias = vence ? limDiasEntre_(limHoy_(), vence) : null;
+      tarea = limTexto_(row[0], 200); lugar = 'Casa';
+      prio = dias == null ? 'Revisión periódica' : dias < 0 ? 'Vencida hace ' + (-dias) + (dias === -1 ? ' día' : ' días') : 'Vence en ' + dias + (dias === 1 ? ' día' : ' días');
+    }
+    var env = waEnviarPlantilla_(para, MANT_WA_PLANTILLA, 'es_AR', [enc.nombre.split(/\s+/)[0], tarea || 'Tarea', lugar, prio]);
+    if (!env.ok) return { error: 'meta', msg: 'No se pudo enviar el WhatsApp: ' + limTexto_(env.error, 200), tarea: res() };
+    sh.getRange(fila, ce).setNumberFormat('@').setValue(JSON.stringify({ n: enc.nombre, ts: limAhora_(), m: wa.prueba ? 'prueba' : 'real' }));
+    var out = { ok: true, modo: wa.prueba ? 'prueba' : 'real', tarea: res() };
+    return out;
   });
 }
 function limpiezaAprobar(a) {
@@ -667,7 +732,7 @@ function limpiezaPublicoPost_(b) {
       var txt = limTexto_(b.txt, 500); if (!txt) return { error: 'vacio' };
       var urg = b.prio === 'Urgente', sh = limHoja_('Incidencias'), id = 'INC-' + Utilities.formatDate(new Date(), limTz_(), 'yyMMddHHmmss');
       sh.getRange(sh.getLastRow() + 1, 1, 1, 11).setNumberFormat('@').setValues([[id, limHoy_(), o.codigo, limTexto_(b.area, 60), txt, urg ? 'Urgente' : 'Media', 'Abierta', '', '[]', '', '']]);
-      if (urg) limEmailDueno_('Problema URGENTE en la casa', 'Área: ' + limTexto_(b.area, 60) + '\n' + txt + '\n\nSalida del ' + o.salida + '. Abrí el panel > Limpieza > Mantenimiento.');
+      if (urg) limEmailDueno_('Problema URGENTE en la casa', 'Área: ' + limTexto_(b.area, 60) + '\n' + txt + '\n\nSalida del ' + o.salida + '. Abrí el panel > Mantenimiento.');
       return { ok: true, id: id };
     }
     if (tipo === 'limpieza_foto') {

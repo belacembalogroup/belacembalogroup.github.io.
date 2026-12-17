@@ -106,6 +106,9 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'limpiezaEncargadaGuardar') out = limpiezaEncargadaGuardar(a);
   else if (server === 'BCG' && tool === 'limpiezaEncargadaBorrar') out = limpiezaEncargadaBorrar(a);
   else if (server === 'BCG' && tool === 'limpiezaEnviar') out = limpiezaEnviar(a);
+  else if (server === 'BCG' && tool === 'mantEncargadoGuardar') out = mantEncargadoGuardar(a);
+  else if (server === 'BCG' && tool === 'mantEncargadoBorrar') out = mantEncargadoBorrar(a);
+  else if (server === 'BCG' && tool === 'mantEnviar') out = mantEnviar(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
