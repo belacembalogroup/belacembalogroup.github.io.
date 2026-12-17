@@ -723,6 +723,31 @@ function limpiezaConsumible(a) {
     return { ok: true };
   });
 }
+/** Revisiones periódicas: agrega una tarea nueva a "Preventivo" (sin repetir nombre y frecuencia). Devuelve la lista completa. */
+function mantPrevAgregar(a) {
+  return limLock_(function () {
+    var nombre = limTexto_(a.nombre, 80), cada = parseInt(a.cada, 10) || 0;
+    if (!nombre) return { error: 'nf', msg: 'Escribí el nombre de la tarea.' };
+    if (cada < 1 || cada > 730) return { error: 'nf', msg: 'Escribí cada cuántos días (entre 1 y 730).' };
+    var sh = limHoja_('Preventivo'), n = sh.getLastRow();
+    if (n > 1) {
+      var v = sh.getRange(2, 1, n - 1, 2).getValues();
+      for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim().toLowerCase() === nombre.toLowerCase() && limAbs_(v[i][1], 90) === cada) return { error: 'nf', msg: 'Esa tarea ya está en la lista cada ' + cada + ' días.' };
+    }
+    sh.getRange(n + 1, 1, 1, 5).setNumberFormat('@').setValues([[nombre, cada, '', '', 'Sin registrar']]);
+    return { ok: true, preventivo: limPreventivo_() };
+  });
+}
+/** Revisiones periódicas: quita una tarea de "Preventivo". Verifica el nombre por si la lista cambió de lugar. */
+function mantPrevQuitar(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Preventivo'), fila = parseInt(a.fila, 10) || 0;
+    if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf', msg: 'No encontré esa tarea. Actualizá los datos.' };
+    if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    sh.deleteRow(fila);
+    return { ok: true, preventivo: limPreventivo_() };
+  });
+}
 function limpiezaPreventivoHecho(a) {
   return limLock_(function () {
     var sh = limHoja_('Preventivo'), fila = parseInt(a.fila, 10);
