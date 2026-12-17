@@ -1027,6 +1027,22 @@ function resumenSemanalArmar_() {
   if (t.length) t.push('Abrí el panel para ver el detalle.');
   return t.join('\n');
 }
+/** PDF del resumen (mismo diseño simple que el botón «Imprimir / PDF» del panel). */
+function resumenSemanalPdf_(cuerpo) {
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var f = limHoy_().split('-'), fecha = f[2] + '/' + f[1] + '/' + f[0];
+  var html = '<html><body style="font-family:Arial,sans-serif;color:#222;font-size:13px"><h1 style="font-family:Georgia,serif;font-weight:normal;color:#a8875b;margin:0">Bela Cembalo Group</h1>' +
+    '<p style="margin:2px 0 18px;color:#666">Resumen semanal de la casa · ' + fecha + '</p>';
+  String(cuerpo).split('\n').forEach(function (l) {
+    if (!l.trim()) return;
+    var m = /^([^:]{1,60}):\s+(.+)$/.exec(l);
+    if (/:$/.test(l)) html += '<h3 style="margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px">' + esc(l.slice(0, -1)) + '</h3>';
+    else if (m) html += '<p style="margin:3px 0"><b>' + esc(m[1]) + '</b> — ' + esc(m[2]) + '</p>';
+    else html += '<p style="margin:10px 0;color:#666">' + esc(l) + '</p>';
+  });
+  html += '</body></html>';
+  return Utilities.newBlob(html, 'text/html', 'resumen.html').getAs('application/pdf').setName('Resumen-semanal-' + limHoy_() + '.pdf');
+}
 function resumenSemanalEnviar_(prueba) {
   var cuerpo = resumenSemanalArmar_();
   if (!cuerpo) {
@@ -1035,6 +1051,7 @@ function resumenSemanalEnviar_(prueba) {
   }
   var asunto = (prueba ? '[PRUEBA] ' : '') + 'BCG: resumen semanal de la casa';
   var op = { name: 'Bela Cembalo Group' };
+  try { op.attachments = [resumenSemanalPdf_(cuerpo)]; } catch (e) { Logger.log('resumenSemanalPdf_: ' + (e && e.message)); }
   try { op.htmlBody = emailAvisoHtml_({ etiqueta: 'Resumen semanal', tono: 'ambar', titulo: 'Resumen semanal de la casa', cuerpo: cuerpo }); } catch (e) { }
   GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo, op);
   return 'Resumen enviado a ' + Session.getEffectiveUser().getEmail();
