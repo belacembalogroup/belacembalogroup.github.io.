@@ -1018,6 +1018,18 @@ function drawManHoy(){const c=$("h-man");if(!c||!ST)return;
     const P=(LIMD.preventivo||[]).filter(x=>x.dias===1);
     if(P.length)h+='<div class="ln"><b>Mantenimiento que vence:</b> '+P.map(x=>esc(x.nombre)).join(", ")+'</div>'}
   c.innerHTML=h;c.hidden=false}
+function tabAviso(n){try{
+  if(!window.__tav)window.__tav={prev:null,t0:Date.now(),tit:document.title,ico:null};
+  const T=window.__tav;
+  document.title=(n>0?"("+n+") ":"")+T.tit;
+  let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}
+  if(T.ico===null)T.ico=l.getAttribute("href")||"";
+  if(n>0){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");x.fillStyle="#0f1d24";x.beginPath();x.arc(32,32,30,0,7);x.fill();x.fillStyle="#fff";x.font="bold 34px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("B",32,34);x.fillStyle="#d93025";x.beginPath();x.arc(48,16,14,0,7);x.fill();l.href=c.toDataURL("image/png")}
+  else if(T.ico)l.href=T.ico;else l.removeAttribute("href");
+  if(T.prev!==null&&n>T.prev&&Date.now()-T.t0>20000&&document.visibilityState==="hidden"){
+    try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=window.__tac||(window.__tac=new A());const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(.12,a.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.5);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.55)}}catch(e){}
+  }
+  T.prev=n}catch(e){}}
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
   const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
@@ -1057,7 +1069,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
     if(pp.length){const ds=pp.map(x=>String(x[0])).sort();at.push(atnItem("precios|"+pp.length+"|"+ds[0]+"|"+ds[ds.length-1],`<div class="alert a-info"><b>Precios de Airbnb para aplicar</b> · ${pp.length} día${pp.length>1?"s":""} (${esc(ds[0])} a ${esc(ds[ds.length-1])}) cargados desde capturas, sin publicar en la web · pedile a Claude «aplicar precios»</div>`))}}catch(e){errBanner(e)}
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{limAtn(at)}catch(e){errBanner(e)}
-  const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';
+  const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';tabAviso(atx.length);
   try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()});document.querySelectorAll("#h-atn a.h-gomant").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="mantenimiento"]').click()})}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   try{const sc=$("h-solc"),sb=$("h-sol");if(sc&&sb){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
