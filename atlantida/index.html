@@ -198,6 +198,8 @@ button:disabled:hover{border-color:var(--line)}
 .wafab{display:none}
 @media(max-width:860px){.wafab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px 0 16px;border-radius:999px;background:#1f7a4d;color:#fff;font:600 15px "Manrope",sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.28)}.wafab svg{width:22px;height:22px}footer.band{padding-bottom:88px}}
 body.lbopen .wafab{display:none}
+.share{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:0;border:0;background:none;color:var(--ink);font:600 14px "Manrope",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.share:hover{color:var(--sun)}.share[hidden]{display:none}#sharemsg{font-size:13px;color:var(--soft);margin-left:6px}
+.calfail{grid-column:1/-1;padding:28px 20px;border:1px dashed var(--line);border-radius:14px;text-align:center}.calfail p{margin:0 0 10px;color:var(--soft)}.calfail p:first-child{color:var(--ink);font-weight:600}
 .promobox{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:var(--sun);color:#fff}
 .promobox .big{font:500 36px/1 "Cormorant Garamond",Georgia,serif;color:#fff;white-space:nowrap}
 .promobox p{margin:0;font:500 14px/1.35 "Manrope",sans-serif;color:#fff}
@@ -390,6 +392,7 @@ footer b small{font:300 11px/1 "Manrope",sans-serif;letter-spacing:.5em;margin-r
           <div><small>Salida</small><b id="co">Elegí fecha</b></div>
         </div>
         <p class="nights" id="nn">Todavía no elegiste fechas.</p>
+        <button type="button" class="share" id="share" hidden>Copiar link con estas fechas</button><span id="sharemsg" aria-live="polite"></span>
         <div class="quote" id="quote" hidden></div>
         <label for="fname">Nombre y apellido</label>
         <input id="fname" autocomplete="name" required>
@@ -488,15 +491,16 @@ const I18N={"Email": {"en": "Email", "pt": "E-mail"}, "Completá un email válid
 const LOC={es:"es-UY",en:"en-US",pt:"pt-BR"};
 let LANG=(()=>{let l="";try{l=localStorage.getItem("cbc_lang")||""}catch(_){}if(!l){const n=(navigator.language||"es").slice(0,2);l=n==="en"?"en":n==="pt"?"pt":"es"}return l})();
 const T=s=>LANG==="es"?s:((I18N[s]&&I18N[s][LANG])||s);
-Object.assign(I18N,{"Fin de semana":{en:"Weekend",pt:"Fim de semana"},"Feriado":{en:"Holiday",pt:"Feriado"},"de 5 en Airbnb · 18 reseñas":{en:"out of 5 on Airbnb · 18 reviews",pt:"de 5 no Airbnb · 18 avaliações"},"Estadía mínima:":{en:"Minimum stay:",pt:"Estadia mínima:"},"Desde":{en:"From",pt:"A partir de"},"por noche":{en:"per night",pt:"por noite"},"10% de descuento incluido":{en:"10% discount included",pt:"10% de desconto incluído"},"Promedio por noche":{en:"Average per night",pt:"Média por noite"},"WhatsApp":{en:"WhatsApp",pt:"WhatsApp"}});
+Object.assign(I18N,{"Fin de semana":{en:"Weekend",pt:"Fim de semana"},"Feriado":{en:"Holiday",pt:"Feriado"},"de 5 en Airbnb · 18 reseñas":{en:"out of 5 on Airbnb · 18 reviews",pt:"de 5 no Airbnb · 18 avaliações"},"Estadía mínima:":{en:"Minimum stay:",pt:"Estadia mínima:"},"Desde":{en:"From",pt:"A partir de"},"por noche":{en:"per night",pt:"por noite"},"10% de descuento incluido":{en:"10% discount included",pt:"10% de desconto incluído"},"Promedio por noche":{en:"Average per night",pt:"Média por noite"},"WhatsApp":{en:"WhatsApp",pt:"WhatsApp"},"Copiar link con estas fechas":{en:"Copy link with these dates",pt:"Copiar link com estas datas"},"Link copiado":{en:"Link copied",pt:"Link copiado"},"No pudimos cargar el calendario ahora.":{en:"We couldn't load the calendar right now.",pt:"Não conseguimos carregar o calendário agora."},"Escribinos por WhatsApp y te confirmamos la disponibilidad.":{en:"Message us on WhatsApp and we'll confirm availability.",pt:"Escreva pelo WhatsApp e confirmamos a disponibilidade."}});
 const ORIG=new WeakMap();
 const applyStatic=()=>{document.documentElement.lang=LANG;
-  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("script,#msgtxt,#months,#strip,#tabs,#lbcap,#upd,#nn,#ci,#co,#err,#revs,#revdir,#faq,#quote")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("script,#msgtxt,#months,#strip,#tabs,#lbcap,#upd,#nn,#sharemsg,#ci,#co,#err,#revs,#revdir,#faq,#quote")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   let n;while(n=w.nextNode()){if(!ORIG.has(n))ORIG.set(n,n.nodeValue);const o=ORIG.get(n),k=o.trim();if(!k)continue;n.nodeValue=o.replace(k,T(k))}
   document.querySelectorAll("[placeholder],[aria-label],img[alt]").forEach(el=>{["placeholder","aria-label","alt"].forEach(a=>{if(!el.hasAttribute(a))return;const key="data-o-"+a;if(!el.hasAttribute(key))el.setAttribute(key,el.getAttribute(a));el.setAttribute(a,T(el.getAttribute(key)))})});
   document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===LANG));
   
 };
+const CALFAIL=!window.CBC_CAL;
 const CAL=window.CBC_CAL||{updated:"2026-11-24",busy:[]};
 const UPDATED=CAL.updated;
 const BUSY=CAL.busy;
@@ -564,6 +568,7 @@ function month(m){
 function render(){
   const m2=new Date(view.getFullYear(),view.getMonth()+1,1);
   $("months").innerHTML=month(view)+(m2<=lastM?month(m2):"");
+  if(CALFAIL){$("months").innerHTML=`<div class="calfail"><p>${T("No pudimos cargar el calendario ahora.")}</p><p>${T("Escribinos por WhatsApp y te confirmamos la disponibilidad.")}</p><a class="btn" href="${($("wafab")||{}).href||"https://wa.me/14108414952"}" target="_blank" rel="noopener">WhatsApp</a></div>`}
   $("prev").disabled=view<=first;
   $("next").disabled=m2>=lastM;
   $("ci").textContent=ci?fmt(ci):T("Elegí fecha");
@@ -573,6 +578,7 @@ function render(){
   {const fr=$("from"),td=key(new Date());let mn=null;for(const k in PR.airbnb){if(k>td&&k<=LAST&&!busy.has(k)){const v=dprice(k);if(v&&(mn===null||v<mn))mn=v}}
    if(fr){if(mn&&!(ci&&co)){fr.hidden=false;fr.innerHTML=T("Desde")+" <b>US$ "+mn+"</b> "+T("por noche")+" · "+T("10% de descuento incluido")}else fr.hidden=true}
    const fb=$("wafab");if(fb){const H={es:"Hola, quiero consultar disponibilidad en Casa Bela Cembalo, Atlántida",en:"Hi, I'd like to check availability at Casa Bela Cembalo, Atlántida",pt:"Olá, quero consultar a disponibilidade na Casa Bela Cembalo, Atlántida"}[LANG]||"";const D=ci&&co?{es:` del ${ci} al ${co}`,en:` from ${ci} to ${co}`,pt:` de ${ci} a ${co}`}[LANG]:"";fb.href="https://wa.me/14108414952?text="+encodeURIComponent(H+D+".")}}
+  {const sb=$("share");if(sb)sb.hidden=!(ci&&co)}
   const q=$("quote");
   if(ci&&co){const r=quote(ci,co);q.hidden=false;
     q.innerHTML=r?`<div><span>${r.n} ${r.n===1?T("noche"):T("noches")}</span><span>${usd(r.base)}</span></div><div class="dsc"><span>${T("Descuento reserva directa (10%)")}</span><span>−${usd(r.disc)}</span></div><div><span>${T("Limpieza")}</span><span>${usd(CLEAN)}</span></div><div class="avg"><span>${T("Promedio por noche")}</span><span>${usd(Math.round(r.net/r.n))}</span></div><div class="tot"><span>${T("Total")}</span><span>${usd(r.total)}</span></div><div class="sen"><span>${T("Seña al reservar (50%)")}</span><span>${usd(r.sena)}</span></div><p>${T("Precio estimado; se confirma al responder tu solicitud. El depósito de garantía (20%, reembolsable) se informa aparte.")}</p>`
@@ -660,6 +666,12 @@ const drawFaq=()=>{const el=document.getElementById("faq");if(!el)return;const e
 drawFaq();
 applyStatic();
 document.querySelectorAll(".langs button").forEach(b=>b.addEventListener("click",()=>{LANG=b.dataset.l;try{localStorage.setItem("cbc_lang",LANG)}catch(_){}applyStatic();drawUpd();drawTabs();drawStrip();drawRevs();drawFaq();render()}));
+try{const u=new URLSearchParams(location.search),a=u.get("in"),b=u.get("out"),ok=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||"");
+ if(!CALFAIL&&ok(a)&&ok(b)&&a>key(new Date())&&b>a&&b<=LAST&&freeRange(a,b)&&Math.round((parse(b)-parse(a))/864e5)>=minFor(a)){ci=a;co=b;view=new Date(parse(a).getFullYear(),parse(a).getMonth(),1);if(view<first)view=new Date(first);setTimeout(()=>{const d=$("disponibilidad");if(d)d.scrollIntoView({behavior:"smooth",block:"start"})},400)}}catch(_){}
+$("share").addEventListener("click",()=>{if(!ci||!co)return;const url=location.origin+location.pathname+"?in="+ci+"&out="+co+"#disponibilidad",m=$("sharemsg");
+ const done=()=>{m.textContent=T("Link copiado");setTimeout(()=>{m.textContent=""},2500)};
+ const fb=()=>{try{const t=document.createElement("textarea");t.value=url;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();done()}catch(_){m.textContent=url}};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,fb);else fb()}catch(_){fb()}});
 render();
 }
 </script>

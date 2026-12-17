@@ -8,18 +8,20 @@
 <meta name="theme-color" content="#0f1d24">
 <title>Mantenimiento · Casa Bela Cembalo</title>
 <link rel="icon" href="/atlantida/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}
 html{background:#f5f0e8;-webkit-text-size-adjust:100%}
-body{margin:0;color:#0f1d24;font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+body{margin:0;color:#0f1d24;font:18px/1.45 "Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
-.top{background:#0f1d24;color:#fff;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top))}
-.top b{display:block;font:600 20px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.01em}
-.top span{display:block;font-size:14px;opacity:.75;margin-top:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#081014;color:#fff;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top))}
+.top img{display:block;width:150px;height:auto}
+.top span{display:block;font-size:14px;opacity:.8;text-align:right}
 main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .card{background:#fff;border:1px solid #e2dccf;border-radius:18px;padding:16px 18px;margin-bottom:12px}
 .h1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
-.h1 h1{margin:0;font:600 26px/1.15 Georgia,"Times New Roman",serif}
+.h1 h1{margin:0;font:600 32px/1.1 "Cormorant Garamond",Georgia,"Times New Roman",serif}
 .badge{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;background:#ece4d6;white-space:nowrap}
 .badge.en{background:#fde9c8}.badge.li{background:#d9ecf7}.badge.ap{background:#d5efd9}
 .line{margin:8px 0 0}
@@ -67,7 +69,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .bot .btn.sm{flex:0 0 auto;padding:0 16px}
 .ov{position:fixed;inset:0;background:rgba(15,29,36,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
-.sheet h2{margin:0 0 10px;font:600 24px/1.15 Georgia,"Times New Roman",serif}
+.sheet h2{margin:0 0 10px;font:600 29px/1.1 "Cormorant Garamond",Georgia,"Times New Roman",serif}
 .sheet p{margin:0 0 12px}
 .sheet label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
 .sheet select,.sheet textarea{width:100%;font-size:18px;border:2px solid #c9c0ad;border-radius:12px;padding:12px;background:#fff}
@@ -78,13 +80,13 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .sheet .row{display:flex;gap:10px;margin-top:16px}
 .sheet .err{color:#b3261e;font-weight:600;min-height:22px;margin:8px 0 0}
 .msg{max-width:640px;margin:40px auto;padding:0 18px;text-align:center}
-.msg h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 10px}
+.msg h1{font:600 32px/1.1 "Cormorant Garamond",Georgia,"Times New Roman",serif;margin:0 0 10px}
 .msg p{margin:0 0 16px;color:#3b464b}
 .toast{position:fixed;left:14px;right:14px;bottom:calc(100px + env(safe-area-inset-bottom));max-width:612px;margin:0 auto;background:#0f1d24;color:#fff;border-radius:14px;padding:14px 16px;font-weight:600;z-index:30;box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .toast.bad{background:#b3261e}
 [hidden]{display:none!important}
 
-.big{font:600 24px/1.2 Georgia,"Times New Roman",serif;margin:6px 0 2px}
+.big{font:600 29px/1.1 "Cormorant Garamond",Georgia,"Times New Roman",serif;margin:6px 0 2px}
 .kv{margin:10px 0 0}.kv small{display:block;color:#5a6266;font-size:14px;letter-spacing:.03em;text-transform:uppercase}
 .kv b{display:block;font-size:20px;overflow-wrap:anywhere}
 .fm label{display:block;font-weight:700;font-size:15px;margin:14px 0 4px}
@@ -97,7 +99,7 @@ a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
 </style>
 </head>
 <body style="padding-bottom:calc(24px + env(safe-area-inset-bottom))">
-<div class="top"><b>Casa Bela Cembalo</b><span>Mantenimiento</span></div>
+<div class="top"><img src="/atlantida/logo-oficial.svg" alt="Casa Bela Cembalo"><span>Mantenimiento</span></div>
 <div id="app"><div class="msg"><p>Cargando…</p></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script>
