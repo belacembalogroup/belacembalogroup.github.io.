@@ -199,6 +199,15 @@ main{position:relative}
 .vf:hover,.asb:not(:disabled):hover,.chip.sn:not(:disabled):hover,.tabs button[aria-pressed=true]:hover,.mod button[id$="-ok"]:not(:disabled):hover,.ajb.p:hover,.dac .go:not(:disabled):hover{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 nav button:hover{background:#fff;color:#081014}
 }
+
+/* ---- Modo oscuro y etiqueta de actualización ---- */
+.dmb{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);font:600 14px "Manrope",sans-serif;transition:background .15s,color .15s}
+.dmb:hover{background:#fff;color:#081014}.dmb:focus-visible{outline:2px solid var(--sun)}.dmb svg{width:18px;height:18px}
+html.dark{filter:invert(.92) hue-rotate(180deg);background:#fff}
+html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.od,html.dark .cd.ob,html.dark .kpi.rojo,html.dark .p-red,html.dark .vf,html.dark .lim-send,html.dark #lim-toast,html.dark #hola{filter:invert(.92) hue-rotate(180deg)}
+#upd{align-self:center;font-size:13px;color:var(--soft)}
+@media(max-width:640px){.dmb{min-height:36px;padding:0 14px;align-self:center}#upd{display:none}}
+@media print{html.dark,html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.od,html.dark .cd.ob,html.dark .kpi.rojo,html.dark .p-red,html.dark .vf{filter:none!important}.dmb,#upd{display:none!important}}
 </style>
 </head>
 <body>
@@ -227,12 +236,13 @@ nav button:hover{background:#fff;color:#081014}
     <a href="https://www.instagram.com/casabelacembalo.uy/" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg></a>
     <a href="https://www.facebook.com/profile.php?id=61596632025563" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8.5h2.5V5H14c-2.2 0-3.5 1.5-3.5 3.6V11H8v3.5h2.5V21H14v-6.5h2.4l.6-3.5H14V9.2c0-.5.2-.7 1-.7z"/></svg></a>
   </div>
+  <button type="button" id="dm" class="dmb" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Modo oscuro</span></button>
   <div class="firma"><b>Bela Cembalo Group</b>Panel v<span id="pver">1.0</span><br>Diseñado por Ezequiel Cembalo</div>
 </aside>
 <main>
   <div id="phead" class="onlyprint"></div>
   <div class="gsrow"><div class="gs"><input type="search" id="gs" placeholder="Buscar huésped, código o fecha (ej. 14/12)" aria-label="Buscar en todo el panel" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div><button type="button" class="asb" id="as-open" aria-label="Abrir el asistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="t">Asistente</span></button></div>
-  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bver" type="button">Abrir en PDF</button><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
+  <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bver" type="button">Abrir en PDF</button><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><span id="upd"></span><button class="btn" id="reload" type="button">Actualizar datos</button></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-resumen" hidden>
@@ -282,6 +292,8 @@ nav button:hover{background:#fff;color:#081014}
     <div class="card" id="h-solc" style="margin-top:16px" hidden><h2>Solicitudes en curso</h2><div id="h-sol"></div></div>
     <div class="card" id="h-lim" style="margin-top:16px" hidden></div>
     <div class="card" id="h-mant" style="margin-top:16px" hidden></div>
+    <div class="card" id="h-cobp" style="margin-top:16px" hidden></div>
+    <div class="card" id="h-man" style="margin-top:16px"></div>
     <div class="grid2" style="margin-top:16px;align-items:start">
       <div class="card"><h2>Próximos 7 días</h2><ul class="list" id="h-prox"><li class="muted">Cargando…</li></ul></div>
       <div class="card"><h2>Necesita tu atención</h2><div id="h-ap"></div><div id="h-atn"><p class="muted">Cargando…</p></div><div id="h-rut" style="margin-top:6px"></div></div>
@@ -442,6 +454,9 @@ const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden=false;g.textContent="Error en el panel: "+((e&&e.message)||e)}}catch(_){}}
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
+function aplicarOscuro(on){document.documentElement.classList.toggle("dark",on);const b=document.getElementById("dm");if(b){b.setAttribute("aria-pressed",on?"true":"false");const t=b.querySelector("span");if(t)t.textContent=on?"Modo claro":"Modo oscuro"}}
+try{aplicarOscuro(localStorage.getItem("bcg_dark")==="1")}catch(_){}
+document.getElementById("dm").addEventListener("click",()=>{const on=!document.documentElement.classList.contains("dark");aplicarOscuro(on);try{localStorage.setItem("bcg_dark",on?"1":"0")}catch(_){}});
 
 let LIMCACHED=false,LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();try{const c=JSON.parse(sessionStorage.getItem("bcg_limcache")||"null");if(c&&c.d&&!c.d.err&&Date.now()-c.t<21600000){LIMD=c.d;LIMCACHED=true}}catch(_){}
 // views
@@ -500,7 +515,8 @@ async function loadAll(fresh,auto){
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawCobPend,drawManHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  try{$("upd").textContent="Actualizado "+new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"})}catch(_){}
 }
 
 let EXTRA=false;
@@ -982,6 +998,26 @@ function drawSync(){const el=$("h-sync");if(!el)return;
   const cuando=min<1?"recién":min<60?"hace "+min+" min":min<1440?"hace "+Math.round(min/60)+" h":"hace "+Math.round(min/1440)+" días";
   const cls=fail||min>30?"p-off":"p-ok",txt=fail?"Falló":min>30?"Atrasada":"Al día";
   el.innerHTML=`<p style="margin:0 0 8px"><span class="pill ${cls}">${txt}</span></p><div class="ln"><b>Última sincronización:</b> ${cuando}</div>`+(fail?`<div class="ln muted">${esc(errP.slice(1).join("|"))}</div>`:"")+'<div class="ln muted">Lee los mails de Airbnb cada 5 minutos y actualiza Estadias y los calendarios del panel y de la web.</div>'}
+function drawCobPend(){const c=$("h-cobp");if(!c)return;
+  const R=[];(SO||[]).filter(s=>!s.dup&&!s.desc&&s.ci&&s.co&&!isArch(s)).forEach(s=>{const k=stageNow(s);if((k>=1&&k<=3)||k===8){const t=montosLn(s,k);if(t)R.push({s,t})}});
+  R.sort((a,b)=>a.s.ci-b.s.ci);
+  if(!R.length){c.hidden=true;return}
+  c.hidden=false;
+  c.innerHTML='<h2>Cobros pendientes · reservas directas</h2>'+R.map(({s,t})=>'<div class="ln" style="margin:8px 0 12px"><div><b>'+esc(s.nombre)+'</b> · llega '+esc(fd(s.ci))+pruebaTag(s)+'</div><div class="muted">'+esc(t)+'</div></div>').join("")+'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" id="h-cobgo" style="min-height:36px;padding:0 16px">Ir a Solicitudes →</button></div>';
+  $("h-cobgo").onclick=()=>{document.querySelector('nav button[data-v="solicitudes"]').click()}}
+function drawManHoy(){const c=$("h-man");if(!c||!ST)return;
+  const m=new Date(today);m.setDate(m.getDate()+1);const ms=ymd(m);
+  const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
+  const ll=live.filter(s=>ymd(s.ci)===ms),sa=live.filter(s=>ymd(s.co)===ms);
+  const f=s=>esc(s.name)+(s.g?" · "+esc(s.g)+" huésped"+(s.g==1?"":"es"):"")+" · "+chan(s);
+  let h='<h2>Mañana · '+esc(fd(m))+'</h2>';
+  h+='<div class="ln"><b>Llegadas:</b> '+(ll.length?ll.map(f).join(" | "):"ninguna")+'</div>';
+  h+='<div class="ln"><b>Salidas:</b> '+(sa.length?sa.map(f).join(" | "):"ninguna")+'</div>';
+  if(LIMD&&!LIMD.err){const L=(LIMD.salidas||[]).filter(s=>s.salida===ms);
+    h+='<div class="ln"><b>Limpieza:</b> '+(L.length?L.map(s=>limPill(s.estado)+' '+s.avance+' %').join(" · "):"sin limpieza programada")+'</div>';
+    const P=(LIMD.preventivo||[]).filter(x=>x.dias===1);
+    if(P.length)h+='<div class="ln"><b>Mantenimiento que vence:</b> '+P.map(x=>esc(x.nombre)).join(", ")+'</div>'}
+  c.innerHTML=h;c.hidden=false}
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
   const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
@@ -1085,7 +1121,7 @@ async function limCargar(){
   try{LIMD=await limCall("limpiezaLista",{})}catch(e){LIMD={err:(e&&e.message)||String(e)}}
   LIMBUSY=false;LIMCACHED=false;try{if(LIMD&&!LIMD.err)sessionStorage.setItem("bcg_limcache",JSON.stringify({t:Date.now(),d:LIMD}))}catch(_){}
   try{drawLim()}catch(e){errBanner(e)}
-  try{if(!$("v-hoy").hidden)drawHoy()}catch(e){errBanner(e)}
+  try{if(!$("v-hoy").hidden){drawHoy();drawManHoy()}}catch(e){errBanner(e)}
   try{if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}
 }
 function drawLim(){
