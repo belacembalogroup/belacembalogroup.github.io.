@@ -418,6 +418,15 @@ function limpiezaManual(a) {
     return { ok: true, resumen: limResumen_(o) };
   });
 }
+/** Borra una limpieza no programada (solo las manuales, código LIM-M…). El link público deja de funcionar. */
+function limpiezaBorrar(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    if (!limEsManual_(r.o)) return { error: 'noManual', msg: 'Solo se pueden borrar las limpiezas no programadas.' };
+    r.sh.deleteRow(r.o.fila);
+    return { ok: true };
+  });
+}
 function limpiezaResponsable(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
