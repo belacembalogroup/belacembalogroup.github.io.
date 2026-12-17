@@ -73,6 +73,7 @@ tr.sel td{background:#faf3e8}tr.click{cursor:pointer}tr.click:hover td{backgroun
 .p-red{background:#c62828;color:#fff}.p-bad{background:#fbeee9;color:#7a2f1f}
 .lim-ar{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#fff}.lim-ar>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px}.lim-ar>summary::-webkit-details-marker{display:none}
 .lim-ar .lt{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid #eee7da;font-size:14px}.lim-ar .lt input{width:22px;height:22px;flex:none;margin-top:1px}.lim-ar .lt.ok span{color:var(--soft);text-decoration:line-through}
+.lim-send{background:#1f7a4d;border-color:#1f7a4d;color:#fff;box-shadow:0 2px 6px rgba(31,122,77,.25)}.lim-send:hover{background:#186a41;border-color:#186a41}.lim-send:disabled{opacity:.5;box-shadow:none;cursor:default}.lim-send.lim-ok{background:#0f5132;border-color:#0f5132}.lim-es{min-width:190px}.lim-sent{font-size:13px}
 .lim-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.lim-f input,.lim-f select,.lim-f textarea{font:15px "Manrope",sans-serif;padding:10px 12px;border:1px solid #d6c9b3;border-radius:12px;background:#fff;min-height:44px;box-sizing:border-box}#lim-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);background:#2e7d32;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px "Manrope",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}#lim-toast.mal{background:#b3261e}#lim-toast[hidden]{display:none}.btn.lim-ok,.chip.lim-ok{background:#2e7d32;color:#fff;border-color:#2e7d32}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
 .tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #d6c9b3;background:#fff;font:600 14px "Manrope",sans-serif;cursor:pointer;color:var(--ink)}
@@ -334,7 +335,7 @@ main{position:relative}
 
   <section id="v-limpieza" hidden>
     <p class="muted">Limpieza profunda de cada salida, problemas de la casa, consumibles y mantenimiento preventivo. La persona de limpieza completa el checklist desde un link privado en su celular; vos lo revisás y lo aprobás.</p>
-    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="man" aria-pressed="false">Mantenimiento</button><button type="button" data-t="con" aria-pressed="false">Consumibles</button></div>
+    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="man" aria-pressed="false">Mantenimiento</button><button type="button" data-t="con" aria-pressed="false">Consumibles</button><button type="button" data-t="enc" aria-pressed="false">Encargadas</button></div>
     <div class="muted" id="lim-msg" aria-live="polite" style="margin-top:8px"></div>
     <div id="lim-body" style="margin-top:12px"><p class="muted">Cargando…</p></div>
     <div class="card" id="lim-det" style="margin-top:16px" hidden></div>
@@ -1011,7 +1012,7 @@ async function limBtn(b,busy,ok,fn){const id=b.id,t0=b.textContent;b.disabled=tr
 async function limCall(tool,args){
   if(!mcp)throw new Error("Abrí este panel desde claude.ai.");
   const r=await mcp.callTool("BCG",tool,args||{});const p=pj(r.payload)||{};
-  if(p.error)throw new Error("Limpieza: "+limErr(p.error));
+  if(p.error)throw new Error(p.msg||"Limpieza: "+limErr(p.error));
   return p}
 function limPill(e){const m={"Pendiente":"p-off","En limpieza":"p-warn","Lista para inspección":"p-info","Aprobada":"p-ok"};return'<span class="pill '+(m[e]||"p-off")+'">'+esc(e==="Lista para inspección"?"Para aprobar":e)+'</span>'}
 function limMinMvd(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Montevideo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const g=t=>+(p.find(x=>x.type===t)||{value:0}).value;return g("hour")*60+g("minute")}
@@ -1030,13 +1031,13 @@ function drawLim(){
   if(!LIMD){body.innerHTML='<p class="muted">Cargando…</p>';det.hidden=true;return}
   if(LIMD.err){body.innerHTML='<div class="alert a-bad"><b>No se pudo cargar Limpieza.</b> '+esc(LIMD.err)+'</div>';det.hidden=true;return}
   if(LIMTAB==="sal"){limTabla(body);if(LIMSEL&&(LIMD.salidas||[]).some(s=>s.codigo===LIMSEL))limAbrir(LIMSEL,true);else{LIMSEL=null;det.hidden=true}}
-  else{det.hidden=true;if(LIMTAB==="man")limDrawMan(body);else limDrawCon(body)}
+  else{det.hidden=true;if(LIMTAB==="man")limDrawMan(body);else if(LIMTAB==="enc")limDrawEnc(body);else limDrawCon(body)}
   stackTables()}
 function limTabla(body){
   const L=LIMD.salidas||[];
-  if(!L.length){body.innerHTML='<p class="muted">No hay salidas próximas. Las limpiezas de los próximos 45 días se crean solas.</p>';return}
+  if(!L.length){body.innerHTML='<p class="muted">No hay salidas en los próximos 30 días. Las limpiezas se crean solas.</p>';return}
   body.innerHTML='<div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Salida</th><th>Ingresa</th><th>Huéspedes a atender</th><th>Responsable</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+L.map(s=>
-    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.entra?limF(s.entra)+' · 16:00':'Sin ingreso próximo')+'</td><td>'+esc(s.camas)+'</td><td>'+(s.responsable?esc(s.responsable):'<span class="muted">Sin asignar</span>')+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
+    '<tr class="click'+(s.codigo===LIMSEL?" sel":"")+'" data-c="'+esc(s.codigo)+'"><td><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</td><td>'+(s.entra?limF(s.entra)+' · 16:00':'Sin ingreso próximo')+'</td><td>'+esc(s.camas)+'</td><td>'+(s.responsable?esc(s.responsable):'<span class="muted">Sin asignar</span>')+(s.enviada?' <span class="pill p-ok">WhatsApp ✓</span>':'')+'</td><td><div class="pbar"><i style="width:'+s.avance+'%"></i></div><small class="muted">'+s.hechas+' de '+s.total+' · '+s.avance+' %</small></td><td>'+limPill(s.estado)+'</td></tr>').join("")+'</tbody></table></div>';
   body.querySelectorAll("tr[data-c]").forEach(tr=>tr.onclick=()=>limAbrir(tr.dataset.c));
   stackTables()}
 async function limAbrir(codigo,quieto){
@@ -1059,13 +1060,12 @@ function limDrawDet(d){
       +a.tareas.map(t=>'<label class="lt'+(t.ok?" ok":"")+'"><input type="checkbox" data-id="'+esc(t.id)+'"'+(t.ok?" checked":"")+(blq?" disabled":"")+'><span>'+esc(t.t)+'</span></label>').join("")
       +(fs.length?'<div class="lt" style="gap:14px;flex-wrap:wrap">'+fs.map((f,i)=>/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(f.url||"")?'<a href="'+esc(f.url)+'" target="_blank" rel="noopener">Foto '+(i+1)+'</a>':"").join("")+'</div>':"")+'</details>'}).join("");
   const inc=(d.incidencias||[]).map(x=>'<div class="ln">'+(x.prio==="Urgente"?'<span class="pill p-red">Urgente</span> ':'')+'<b>'+esc(x.area||"General")+'</b> · '+esc(x.txt)+limFotosInc(x)+' · <span class="muted">'+esc(x.estado)+'</span></div>').join("");
-  const wa='https:\/\/wa.me\/?text='+encodeURIComponent("Hola, este es el link de la limpieza de la salida del "+limFL(r.salida)+": "+d.link);
   det.innerHTML='<h2>Salida del '+limFL(r.salida)+(r.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</h2>'
     +'<p class="muted" style="margin:0 0 6px">'+(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00':'Sin ingreso próximo registrado')+' · '+esc(r.camas)+'</p>'
     +'<p style="margin:4px 0">'+limPill(r.estado)+' <b>'+r.avance+' %</b> · '+r.hechas+' de '+r.total+' tareas · '+(r.fotos||0)+' foto(s)'+(r.lista?' · lista el '+esc(r.lista):'')+(r.aprobada?' · aprobada el '+esc(r.aprobada):'')+'</p>'
     +'<div class="pbar" style="margin:6px 0 10px"><i style="width:'+r.avance+'%"></i></div>'
-    +'<div class="lim-f"><input id="lim-rs" value="'+esc(r.responsable||"")+'" maxlength="60" placeholder="Responsable de la limpieza" aria-label="Responsable de la limpieza" style="flex:1;min-width:200px"><button type="button" class="btn" id="lim-rsg">Guardar responsable</button></div>'
-    +'<div class="lim-f"><button type="button" class="btn" id="lim-cp">Copiar link</button><a class="btn" id="lim-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a><button type="button" class="btn" id="lim-rn">Renovar link</button>'
+    +'<div class="lim-f">'+limEnvHtml(r,"d")+'</div>'
+    +'<div class="lim-f"><button type="button" class="btn" id="lim-cp">Copiar link</button><button type="button" class="btn" id="lim-rn">Renovar link</button>'
     +'<button type="button" class="btn" id="lim-ap"'+(blq?" disabled":"")+'>Aprobar limpieza</button><button type="button" class="btn" id="lim-dv">Devolver a limpieza</button></div>'
     +'<p class="muted" style="margin:6px 0 0">El link es privado, sin datos del huésped, y vence 2 días después del siguiente ingreso. Al aprobar queda en solo lectura. Si renovás el link, el anterior deja de funcionar.</p>'
     +(r.estado==="Aprobada"&&/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(r.reporte||"")?'<p style="margin:6px 0 0"><a href="'+esc(r.reporte)+'" target="_blank" rel="noopener">Ver reporte de limpieza (PDF)</a></p>':'')
@@ -1080,14 +1080,58 @@ function limDrawDet(d){
       limAplicar(p.resumen);if(LIMDET&&LIMDET.resumen.codigo===r.codigo)limDrawDet(LIMDET)}
     catch(e){c.checked=!on;c.disabled=false;errBanner(e)}});
   $("lim-cp").onclick=()=>{copiar(d.link);limMsg("Link copiado.");const b=$("lim-cp"),t0=b.textContent;b.textContent="✓ Link copiado";b.classList.add("lim-ok");setTimeout(()=>{b.textContent=t0;b.classList.remove("lim-ok")},2000)};
-  $("lim-wa").addEventListener("click",()=>limMsg("Abriendo WhatsApp…"));
-  $("lim-rsg").onclick=function(){limBtn(this,"Guardando…","✓ Guardado",async()=>{const p=await limCall("limpiezaResponsable",{codigo:r.codigo,nombre:$("lim-rs").value});limAplicar(p.resumen);limMsg("Responsable guardado.")})};
+  limEnvWire(det);
   $("lim-rn").onclick=function(){limBtn(this,"Renovando…","✓ Link nuevo",async()=>{await limCall("limpiezaLink",{codigo:r.codigo,renovar:true});limMsg("Link nuevo creado. El anterior ya no sirve: mandale el nuevo.");await limAbrir(r.codigo,true)})};
   $("lim-ap").onclick=function(){limBtn(this,"Aprobando…","✓ Limpieza aprobada",async()=>{const p=await limCall("limpiezaAprobar",{codigo:r.codigo});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg("Limpieza aprobada. "+(p.reporte?"Reporte guardado en «"+p.reporte.donde+"». ":"")+"El link quedó en solo lectura.");await limAbrir(r.codigo,true);limCargar()})};
   $("lim-dv").onclick=()=>{$("lim-dvbox").hidden=!$("lim-dvbox").hidden};
   $("lim-dvok").onclick=function(){limBtn(this,"Devolviendo…","✓ Limpieza devuelta",async()=>{const p=await limCall("limpiezaDevolver",{codigo:r.codigo,nota:$("lim-dvn").value});limAplicar(p.resumen);limMsg("Limpieza devuelta. La persona ve tu nota en el link.");await limAbrir(r.codigo,true);limCargar()})}}
 function limFotosInc(x){return(x.fotos||[]).filter(f=>/^https:\/\/(drive|docs)\.google\.com\/[^\s]/.test(f.url||"")).map((f,i)=>' · <a href="'+esc(f.url)+'" target="_blank" rel="noopener">Foto '+(i+1)+'</a>').join("")}
 function limOpts(l,v){return l.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join("")}
+function limSum(y,n){const p=String(y).split("-"),d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n));return d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2)+"-"+("0"+d.getUTCDate()).slice(-2)}
+function limEnvHtml(r,px){
+  const E=(LIMD&&LIMD.encargadas)||[];
+  if(r.estado==="Aprobada"||r.estado==="Cancelada")return r.responsable?'<span class="muted">Responsable: '+esc(r.responsable)+'</span>':'';
+  if(!E.length)return'<span class="muted">Cargá a las encargadas en Limpieza › Encargadas.</span>';
+  const cur=r.responsable||"",fuera=cur&&!E.some(e=>e.nombre===cur);
+  return'<select class="lim-es" data-c="'+esc(r.codigo)+'" aria-label="Encargada de la limpieza"><option value="">Elegir encargada…</option>'+E.map(e=>'<option value="'+e.fila+'"'+(e.nombre===cur?" selected":"")+'>'+esc(e.nombre)+'</option>').join("")+'</select>'
+    +'<button type="button" class="btn lim-send" id="'+px+'-b-'+esc(r.codigo)+'" data-c="'+esc(r.codigo)+'">💬 Enviar por WhatsApp</button>'
+    +(fuera?'<span class="muted lim-sent">Responsable actual: '+esc(cur)+' (sin teléfono cargado)</span>':'')
+    +(r.enviada?'<span class="muted lim-sent">✓ Enviado a '+esc(r.enviada.n)+' · '+esc(r.enviada.ts)+(r.enviada.m==="prueba"?" (prueba)":"")+'</span>':'')}
+function limEnvRedraw(){try{if(!$("v-hoy").hidden)drawLimHoy();if(LIMTAB==="sal"&&LIMDET&&LIMDET.resumen&&LIMDET.resumen.codigo===LIMSEL&&!$("lim-det").hidden)limDrawDet(LIMDET)}catch(e){errBanner(e)}}
+function limEnvWire(root){
+  root.querySelectorAll("select.lim-es").forEach(s=>s.onchange=async()=>{
+    const c=s.dataset.c,e=(LIMD.encargadas||[]).find(x=>String(x.fila)===s.value);if(!e)return;
+    s.disabled=true;
+    try{const p=await limCall("limpiezaEnviar",{codigo:c,fila:e.fila,nombre:e.nombre});limAplicar(p.resumen);limMsg("Responsable: "+e.nombre+".");limEnvRedraw()}
+    catch(x){limMsg("No se pudo guardar: "+((x&&x.message)||x),true);s.disabled=false}});
+  root.querySelectorAll("button.lim-send").forEach(b=>b.onclick=()=>{
+    const c=b.dataset.c,s=root.querySelector('select[data-c="'+c+'"]'),e=(LIMD.encargadas||[]).find(x=>s&&String(x.fila)===s.value);
+    if(!e){limMsg("Elegí primero a la encargada.",true);return}
+    const r=(LIMD.salidas||[]).find(x=>x.codigo===c)||{};
+    if(r.enviada&&b.dataset.r!=="1"){b.dataset.r="1";b.dataset.o=b.textContent;b.textContent="Ya se envió · tocá otra vez para reenviar";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent=b.dataset.o}},4000);return}
+    if(b.dataset.r==="1"){b.dataset.r="";b.textContent=b.dataset.o}
+    const forzar=!!r.enviada;
+    limBtn(b,"Enviando…","✓ Enviado",async()=>{
+      try{const p=await limCall("limpiezaEnviar",{codigo:c,fila:e.fila,nombre:e.nombre,enviar:true,forzar:forzar});limAplicar(p.resumen);limMsg(p.modo==="prueba"?"Enviado a tu número de prueba (modo prueba), no a "+e.nombre+".":"WhatsApp enviado a "+e.nombre+".");limEnvRedraw()}
+      catch(x){limCargar();throw x}})})}
+function limDrawEnc(body){
+  const E=LIMD.encargadas||[],wa=LIMD.wa||{};
+  const est=wa.activo?(wa.prueba?"Modo prueba: los WhatsApp salen solo a tu número de prueba, no a las encargadas.":"WhatsApp activo: sale directo a la encargada desde el número de Bela Cembalo Group."):"Envío por WhatsApp apagado: falta la propiedad WHATSAPP_LIMPIEZA=1 en el script.";
+  let h='<div class="card"><h2>Encargadas de limpieza</h2><p class="muted" style="margin:0 0 8px">Nombre y teléfono con código de país, para mandar el WhatsApp. Ejemplo: +598 99 123 456.</p><div class="alert '+(wa.activo&&!wa.prueba?"a-info":"a-warn")+'">'+esc(est)+'</div>'
+    +'<div class="lim-f"><input id="lim-en" maxlength="60" placeholder="Nombre" aria-label="Nombre"><input id="lim-et" type="tel" placeholder="+598 99 123 456" aria-label="Teléfono con código de país"><button type="button" class="btn" id="lim-eok">Agregar</button></div>';
+  h+=E.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:560px"><thead><tr><th>Nombre</th><th>Teléfono</th><th></th></tr></thead><tbody>'+E.map(x=>'<tr data-f="'+x.fila+'" data-n="'+esc(x.nombre)+'"><td><input data-k="n" value="'+esc(x.nombre)+'" maxlength="60" aria-label="Nombre"></td><td><input data-k="t" type="tel" value="'+esc(x.tel)+'" aria-label="Teléfono"></td><td><button type="button" class="chip" data-k="g">Guardar</button> <button type="button" class="chip" data-k="b">Borrar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">Todavía no cargaste encargadas.</p>';
+  body.innerHTML=h+'</div>';
+  const listo=p=>{LIMD.encargadas=p.encargadas;limDrawEnc(body);try{if(!$("v-hoy").hidden)drawLimHoy()}catch(e){errBanner(e)}};
+  $("lim-eok").onclick=function(){
+    limBtn(this,"Agregando…","✓ Agregada",async()=>{const p=await limCall("limpiezaEncargadaGuardar",{nombre:$("lim-en").value,tel:$("lim-et").value});limMsg("Encargada agregada.");listo(p)})};
+  body.querySelectorAll("tr[data-f]").forEach(tr=>{
+    tr.querySelector("[data-k=g]").onclick=function(){
+      limBtn(this,"Guardando…","✓ Guardado",async()=>{const p=await limCall("limpiezaEncargadaGuardar",{fila:+tr.dataset.f,nombre:tr.querySelector("[data-k=n]").value,tel:tr.querySelector("[data-k=t]").value});limMsg("Guardado.");listo(p)})};
+    tr.querySelector("[data-k=b]").onclick=function(){
+      const b=this;
+      if(b.dataset.r!=="1"){b.dataset.r="1";b.textContent="¿Seguro? Tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent="Borrar"}},4000);return}
+      b.dataset.r="";b.textContent="Borrar";
+      limBtn(b,"Borrando…","✓ Borrada",async()=>{const p=await limCall("limpiezaEncargadaBorrar",{fila:+tr.dataset.f,nombre:tr.dataset.n});limMsg("Encargada borrada.");listo(p)})}})}
 function limDrawMan(body){
   const I=(LIMD.incidencias||[]).slice().sort((a,b)=>((a.estado==="Resuelta")-(b.estado==="Resuelta"))||((b.prio==="Urgente")-(a.prio==="Urgente"))||String(b.fecha).localeCompare(String(a.fecha)));
   const P=LIMD.preventivo||[],areas=(LIMDET&&LIMDET.areas)?LIMDET.areas.map(a=>a.area):[];
@@ -1119,13 +1163,13 @@ function drawLimHoy(){
   const c=$("h-lim");if(!c)return;
   if(!LIMD){c.hidden=true;return}
   if(LIMD.err){c.hidden=false;c.innerHTML='<h2>Limpieza de salidas</h2><p class="muted">No disponible por ahora: '+esc(LIMD.err)+'</p>';return}
-  const hoy=LIMD.hoy,P=(LIMD.salidas||[]).filter(s=>s.salida>=hoy).slice(0,3);
+  const hoy=LIMD.hoy,P=(LIMD.salidas||[]).filter(s=>s.salida>=hoy&&s.salida<=limSum(hoy,7));
   const urg=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"),bajos=(LIMD.consumibles||[]).filter(x=>x.pct<=x.min);
   c.hidden=false;
-  c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:6px 0"><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+' · ingresan '+(s.entra?limF(s.entra):'sin fecha')+' · '+limPill(s.estado)+' · '+s.avance+' %</div>').join(""):'<p class="muted">No hay salidas próximas.</p>')
+  c.innerHTML='<h2>Limpieza de salidas</h2>'+(P.length?P.map(s=>'<div class="ln" style="margin:8px 0 12px"><div><b>'+limF(s.salida)+'</b>'+(s.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+' · ingresan '+(s.entra?limF(s.entra):'sin fecha')+' · '+limPill(s.estado)+' · '+s.avance+' %</div><div class="lim-f" style="margin-top:6px">'+limEnvHtml(s,"h")+'</div></div>').join(""):'<p class="muted">No hay salidas en los próximos 7 días.</p>')
     +'<div class="ln muted" style="margin-top:8px">Problemas abiertos: '+urg.length+(urg.filter(x=>x.prio==="Urgente").length?' ('+urg.filter(x=>x.prio==="Urgente").length+' urgente'+(urg.filter(x=>x.prio==="Urgente").length===1?'':'s')+')':'')+' · Consumibles para comprar: '+bajos.length+'</div>'
     +'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" id="h-limgo" style="min-height:36px;padding:0 16px">Ir a Limpieza →</button></div>';
-  $("h-limgo").onclick=()=>{document.querySelector('nav button[data-v="limpieza"]').click()}}
+  $("h-limgo").onclick=()=>{document.querySelector('nav button[data-v="limpieza"]').click()};limEnvWire(c)}
 function limAtn(at){
   if(!LIMD||LIMD.err)return;
   const hoy=LIMD.hoy,m=limMinMvd(),falta=960-m;
