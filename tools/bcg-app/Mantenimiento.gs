@@ -353,7 +353,7 @@ function limConsumibles_() {
   var v = sh.getRange(2, 1, n - 1, 7).getValues(), out = [];
   v.forEach(function (r, i) {
     if (!r[0]) return;
-    var u = limConsU_(r[5]), inv = limConsInv_(r[6]), min = limAbs_(r[2], u === 'u' ? 4 : 25), estado = 'Sin cargar';
+    var u = limConsU_(r[5]), inv = limConsInv_(r[6]), min = limAbs_(r[2], u === 'u' ? 2 : 25), estado = 'Sin cargar';
     if (inv !== null) estado = inv <= 0 ? 'Sin inventario' : (inv <= min ? 'Comprar' : 'Hay');
     out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: min, rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || ''), u: u, inv: inv, estado: estado, comprar: estado === 'Comprar' || estado === 'Sin inventario' });
   });
@@ -755,7 +755,7 @@ function limConsAgregar(a) {
   return limLock_(function () {
     var nombre = limTexto_(a.nombre, 60), sh = limHoja_('Consumibles');
     if (!nombre) return { error: 'nf', msg: 'Escribí el nombre del consumible.' };
-    var u = limConsU_(a.u), min = a.min === '' || a.min == null ? (u === 'u' ? 4 : 25) : Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 4 : 25)));
+    var u = limConsU_(a.u), min = a.min === '' || a.min == null ? (u === 'u' ? 2 : 25) : Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 2 : 25)));
     var inv = limConsInv_(a.inv);
     var n = sh.getLastRow(), existe = false;
     if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { if (String(r[0]).trim().toLowerCase() === nombre.toLowerCase()) existe = true; });
@@ -812,8 +812,8 @@ function limConsConfig(a) {
     var u = a.u === '' || a.u == null ? limConsU_(r[5]) : limConsU_(a.u);
     var uAntes = limConsU_(r[5]);
     sh.getRange(fila, 6).setNumberFormat('@').setValue(u);
-    if (a.min !== '' && a.min != null) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 4 : 25))));
-    else if (u !== uAntes) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(u === 'u' ? 4 : 25);   // al cambiar de unidad, el mínimo vuelve al predeterminado (25 % o 4 unidades)
+    if (a.min !== '' && a.min != null) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(Math.max(0, Math.min(100000, limAbs_(a.min, u === 'u' ? 2 : 25))));
+    else if (u !== uAntes) sh.getRange(fila, 3).setNumberFormat('0.##').setValue(u === 'u' ? 2 : 25);   // al cambiar de unidad, el mínimo vuelve al predeterminado (25 % o 4 unidades)
     if (a.inv !== '' && a.inv != null) {
       var inv = limConsInv_(a.inv); if (inv === null) return { error: 'nf', msg: 'El inventario tiene que ser un número.' };
       var antes = limConsInv_(r[6]);
