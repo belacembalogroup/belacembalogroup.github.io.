@@ -187,7 +187,7 @@ function limHoja_(nombre) {
   if (!String(sh.getRange(1, 1).getValue() || '')) {
     sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1);
     if (nombre === 'Limpieza plantilla') { limSembrarPlantilla_(sh); if (migrada) limPreventivoNuevo_(); }
-    if (nombre === 'Consumibles') sh.getRange(2, 1, LIM_CONSUMIBLES.length, 5).setValues(LIM_CONSUMIBLES.map(function (c) { return [c, 100, 30, '', '']; }));
+    if (nombre === 'Consumibles') sh.getRange(2, 1, LIM_CONSUMIBLES.length, 5).setValues(LIM_CONSUMIBLES.map(function (c) { return [c, 100, 25, '', '']; }));
     if (nombre === 'Preventivo') {
       sh.getRange(2, 1, LIM_PREVENTIVO.length, 5).setNumberFormat('@').setValues(LIM_PREVENTIVO.map(function (p) { return [p[0], p[1], '', '', 'Sin registrar']; }));
     }
@@ -344,7 +344,7 @@ function limIncidencias_() {
 function limConsumibles_() {
   var sh = limHoja_('Consumibles'), n = sh.getLastRow(); if (n < 2) return [];
   var v = sh.getRange(2, 1, n - 1, 5).getValues(), out = [];
-  v.forEach(function (r, i) { if (r[0]) out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: limAbs_(r[2], 30), rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || '') }); });
+  v.forEach(function (r, i) { if (r[0]) out.push({ fila: i + 2, nombre: String(r[0]), pct: limAbs_(r[1], 100), min: limAbs_(r[2], 25), rep: limYmd_(r[3]) || String(r[3] || ''), nota: String(r[4] || '') }); });
   return out;
 }
 function limPreventivo_() {
@@ -728,7 +728,7 @@ function limConsAgregar(a) {
   return limLock_(function () {
     var nombre = limTexto_(a.nombre, 60), sh = limHoja_('Consumibles');
     if (!nombre) return { error: 'nf', msg: 'Escribí el nombre del consumible.' };
-    var min = a.min === '' || a.min == null ? 30 : Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 30))));
+    var min = a.min === '' || a.min == null ? 25 : Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 25))));
     var n = sh.getLastRow(), existe = false;
     if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { if (String(r[0]).trim().toLowerCase() === nombre.toLowerCase()) existe = true; });
     if (existe) return { error: 'nf', msg: 'Ese consumible ya está en la lista.' };
@@ -754,7 +754,7 @@ function limConsMinimo(a) {
     var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
     if (!(fila >= 2 && fila <= sh.getLastRow())) return { error: 'nf', msg: 'No encontré ese consumible. Actualizá los datos.' };
     if (String(sh.getRange(fila, 1).getValue()).trim() !== String(a.nombre || '').trim()) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
-    sh.getRange(fila, 3).setValue(Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 30)))));
+    sh.getRange(fila, 3).setValue(Math.max(0, Math.min(100, Math.round(limAbs_(a.min, 25)))));
     return { ok: true, consumibles: limConsumibles_() };
   });
 }
@@ -1249,5 +1249,17 @@ function fljPruebaBorrar() {
     for (i = sh.getLastRow(); i >= 2; i--) { if (String(sh.getRange(i, 1).getValue()).indexOf('INC-PRUEBA') === 0) { sh.deleteRow(i); n++; } }
     Logger.log('Pruebas borradas: ' + n);
     return { ok: true, borradas: n };
+  });
+}
+
+/* Se corre UNA sola vez a mano desde el editor: pasa a 25 % los mínimos de Consumibles que quedaron en 30 % (el valor de antes). Los que se cambiaron a mano a otro valor no se tocan. */
+function limConsMinimo25() {
+  return limLock_(function () {
+    var sh = limHoja_('Consumibles'), n = sh.getLastRow(), cambiados = 0;
+    if (n < 2) return { ok: true, cambiados: 0 };
+    var rng = sh.getRange(2, 3, n - 1, 1), v = rng.getValues();
+    v.forEach(function (r, i) { if (Number(r[0]) === 30) { v[i][0] = 25; cambiados++; } });
+    if (cambiados) rng.setValues(v);
+    return { ok: true, cambiados: cambiados };
   });
 }
