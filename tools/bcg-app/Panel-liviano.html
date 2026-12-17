@@ -62,6 +62,7 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .card h2{font-size:26px;margin-bottom:10px}
 .list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee7da;font-size:14px}.list li:last-child{border:0}
 .alert{padding:10px 12px;border-radius:12px;font-size:14px;margin-bottom:8px}
+html[data-rol=L] nav button[data-v=contratos],html[data-rol=L] nav button[data-v=reservas],html[data-rol=L] nav button[data-v=resumen],html[data-rol=L] nav button[data-v=temporada],html[data-rol=L] nav button[data-v=docs],html[data-rol=L] #ng-admin,html[data-rol=L] #h-cobp,html[data-rol=L] .kpi:has(#h-cob){display:none!important}
 .a-warn{background:#faf3dc;color:#5c4708}.a-bad{background:#fbeee9;color:#7a2f1f}.a-info{background:#eef2f3;color:#24343b}
 .tbl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
@@ -232,7 +233,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <button type="button" data-v="limpieza">Limpieza</button>
     <button type="button" data-v="consumibles">Consumibles</button>
     <button type="button" data-v="mantenimiento">Mantenimiento</button>
-    <div class="ng">Administración</div>
+    <div class="ng" id="ng-admin">Administración</div>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
     <button type="button" data-v="temporada">Reporte de temporadas</button>
     <button type="button" data-v="docs">Carga de documentos</button>
@@ -422,7 +423,8 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
   var TOKEN="",ready=null,pinEl=document.getElementById("pin"),pinI=document.getElementById("pini"),pinE=document.getElementById("pine"),pinB=document.getElementById("pinb");
   var SK="bcg_sesion";
   function hola(n){var h=document.getElementById("hola");if(h){if(n){h.textContent="Hola, "+n;h.style.display="inline-flex"}else h.style.display="none"}}
-  function guardar(tk,n){try{sessionStorage.setItem(SK,JSON.stringify({t:tk,n:n||""}));sessionStorage.removeItem("bcg_vista")}catch(_){}}
+  function rol(r){window.BCG_ROL=r==="L"?"L":"";document.documentElement.setAttribute("data-rol",window.BCG_ROL)}
+  function guardar(tk,n,r){try{sessionStorage.setItem(SK,JSON.stringify({t:tk,n:n||"",r:r||""}));sessionStorage.removeItem("bcg_vista")}catch(_){}}
   function olvidar(){try{sessionStorage.removeItem(SK)}catch(_){}}
   function leer(){try{var s=JSON.parse(sessionStorage.getItem(SK)||"null");return s&&s.t?s:null}catch(_){return null}}
   if(leer())pinEl.style.display="none";
@@ -434,10 +436,10 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
         if(!/^\d{8}$/.test(pinI.value)){pinE.textContent="Ingresá los 8 dígitos.";return}
         pinB.disabled=true;
         run("pinEntrar",[pinI.value]).then(function(r){pinB.disabled=false;
-          if(r&&r.ok){TOKEN=r.token||"";hola(r.nombre);if(TOKEN)guardar(TOKEN,r.nombre);pinEl.style.display="none";done()}
+          if(r&&r.ok){TOKEN=r.token||"";hola(r.nombre);rol(r.rol);if(TOKEN)guardar(TOKEN,r.nombre,r.rol);pinEl.style.display="none";done()}
           else{pinE.textContent=(r&&r.msg)||"Código incorrecto.";pinI.value="";pinI.focus()}})
         .catch(function(){pinB.disabled=false;pinE.textContent="No se pudo verificar. Probá de nuevo."})}})}
-  function unlock(){if(!ready){var s=leer();if(s){TOKEN=s.t;hola(s.n);ready=Promise.resolve(null);return ready}}if(!ready)ready=run("pinEstado").then(function(s){if(s&&s.requerido)return ask();pinEl.style.display="none";return null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
+  function unlock(){if(!ready){var s=leer();if(s){TOKEN=s.t;hola(s.n);rol(s.r);ready=Promise.resolve(null);return ready}}if(!ready)ready=run("pinEstado").then(function(s){if(s&&s.requerido)return ask();pinEl.style.display="none";return null}).catch(function(){ready=null;throw new Error("No se pudo abrir el panel")});return ready}
   function call(server,tool,args){return unlock().then(function(){var usado=TOKEN;return new Promise(function(res,rej){
     google.script.run.withSuccessHandler(function(r){res({payload:r})})
       .withFailureHandler(function(e){var m=(e&&e.message)||String(e);
@@ -1042,6 +1044,10 @@ function tabAviso(n){try{
     try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=window.__tac||(window.__tac=new A());const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(.12,a.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.5);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.55)}}catch(e){}
   }
   T.prev=n}catch(e){}}
+function huecosProx(){try{calcGaps()}catch(_){}
+  const out=[];let run=[];const flush=()=>{if(run.length>=2)out.push(run);run=[]};
+  for(let i=0;i<21;i++){const k=ymdAdd(ymd(today),i);if(occ(k)===null)run.push(k);else flush()}flush();
+  return out.map(r=>{const ps=r.map(pxv).filter(Boolean),a=r[0],b=ymdAdd(r[r.length-1],1);return{a,b,n:r.length,p:ps.length?Math.min.apply(null,ps):0}})}
 function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const hoy=ymd(today),lim=new Date(today);lim.setDate(lim.getDate()+7);const limS=ymd(lim);
   const live=ST.filter(s=>!/cancel/i.test(s.st)&&s.ci&&s.co);
@@ -1059,8 +1065,10 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   const ev=[];live.forEach(s=>{const a=ymd(s.ci),b=ymd(s.co);if(a>=hoy&&a<=limS)ev.push([s.ci,"Check-in",s]);if(b>=hoy&&b<=limS)ev.push([s.co,"Check-out",s])});ev.sort((a,b)=>a[0]-b[0]);
   $("h-prox").innerHTML=ev.map(([d,t,s])=>`<li><span><b>${t}</b> · ${esc(s.name)}${s.g?" · "+esc(s.g)+" huéspedes":""} · ${chan(s)}</span><span class="muted">${ymd(d)===hoy?"hoy":esc(fd(d))}</span></li>`).join("")||'<li class="muted">Sin movimientos en los próximos 7 días.</li>';
   const at=[];
-  cam.forEach(c=>at.push(atnItem("cobro-"+(c.late?"atrasado":"camino")+"|"+c.s.cod,`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`)));
+  if(!window.BCG_ROL)cam.forEach(c=>at.push(atnItem("cobro-"+(c.late?"atrasado":"camino")+"|"+c.s.cod,`<div class="alert ${c.late?"a-bad":"a-warn"}"><b>${c.late?"Cobro atrasado":"Cobro en camino"}</b> · ${esc(c.s.name)} · ${usdF(c.amt)}${c.due?" · llega a más tardar el "+esc(c.due.split("-").reverse().join("/")):""}</div>`)));
   if(ph)at.push(atnItem("tel|"+PPEND.map(s=>s.cod).join(","),`<div class="alert a-bad"><b>Falta el teléfono</b> de ${ph} huésped${ph>1?"es":""} con reserva próxima · <a href="#" id="h-gocli">Ir a Clientes</a></div>`));
+  try{const hz=huecosProx();if(hz.length){const lin=hz.slice(0,4).map(h=>esc(fd(pd(h.a)).replace(/\s*\d{4}$/,""))+" → "+esc(fd(pd(h.b)).replace(/\s*\d{4}$/,""))+" ("+h.n+" noches"+(h.p?" · desde US$ "+Math.round(h.p*(1-(PRX.discount||0.1)))+" directo":"")+")").join("<br>");
+    at.push(atnItem("huecos|"+hz.map(h=>h.a+h.n).join(","),`<div class="alert a-info"><b>Fechas libres en los próximos 21 días</b> · ${hz.length} hueco${hz.length>1?"s":""}<br>${lin}${hz.length>4?"<br>y "+(hz.length-4)+" más (ver Calendario)":""}</div>`))}}catch(_){}
   try{if(RVW){
     RVW.slice(1).filter(r=>r[1]&&/^pend/i.test(r[9]||"Pendiente")).forEach(r=>at.push(atnItem("resena-new|"+r[1]+"|"+(r[0]||""),`<div class="alert a-warn"><b>Reseña nueva</b> · ${esc(r[2]||"Huésped")} · ${esc(String(+r[4]||0))}★ · pendiente de publicar · <a href="#" class="h-gorev">Ir a Reseñas</a></div>`)))}}catch(_){}
   try{if(RAB)RAB.filter(r=>/^\d{10,}$/.test(String(r[0]||"").trim())&&r[1]&&/^https:\/\/[a-z0-9.-]*airbnb\.com\/hosting\/reviews\//i.test(String(r[2]||""))).forEach(r=>{const u=String(r[2]||""),ok=true;at.push(atnItem("resena-airbnb|"+r[0],`<div class="alert a-warn"><b>Reseña de Airbnb</b> · escribir la reseña del grupo de <b>${esc(r[1])}</b>${ok?` · <a href="${esc(u)}" target="_blank" rel="noopener">Escribir reseña en Airbnb</a>`:""}</div>`))})}catch(_){}
@@ -1396,23 +1404,23 @@ function clBar(pct,min,edit){
 function conNum(v,u){const n=Math.round(Number(v)*100)/100;return u==="u"?n+" U":n+" %"}
 function conCasa(x){const u=x.u==="u",lo=Number(x.pct)<50,k=Math.round(Number(x.pct)/25)*25;
   return'<div class="cl-lv" style="width:210px">'+[0,25,50,75,100].map(v=>'<span'+(k===v?' class="'+(lo?"cl-on":"cl-ok")+'"':'')+'>'+(u?v/25:v)+'</span>').join("")+'</div>'}
-function conPrompt(tit,txt,ph,ok,fn){
+function conPrompt(tit,txt,ph,ok,fn,extra){
   const old=document.getElementById("cpmod");if(old)old.remove();
   const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";document.body.appendChild(d);
-  d.innerHTML='<div class="mod" style="max-width:380px"><h3 style="margin:0 0 4px">'+esc(tit)+'</h3><p class="muted" style="margin:0 0 10px">'+esc(txt)+'</p><div id="cp-msg" class="ln" style="min-height:18px"></div><input id="cp-v" type="number" min="0" step="any" inputmode="decimal" placeholder="'+esc(ph)+'" style="width:100%"><div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="cp-c">Cancelar</button><button type="button" class="btn" id="cp-ok">'+esc(ok)+'</button></div></div>';
+  d.innerHTML='<div class="mod" style="max-width:380px"><h3 style="margin:0 0 4px">'+esc(tit)+'</h3><p class="muted" style="margin:0 0 10px">'+esc(txt)+'</p><div id="cp-msg" class="ln" style="min-height:18px"></div><input id="cp-v" type="number" min="0" step="any" inputmode="decimal" placeholder="'+esc(ph)+'" style="width:100%">'+(extra?'<input id="cp-x" type="number" min="0" step="any" inputmode="decimal" placeholder="'+esc(extra)+'" style="width:100%;margin-top:8px">':'')+'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="cp-c">Cancelar</button><button type="button" class="btn" id="cp-ok">'+esc(ok)+'</button></div></div>';
   d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#cp-c").onclick=()=>d.remove();
   const inp=d.querySelector("#cp-v");inp.focus();
   d.querySelector("#cp-ok").onclick=function(){const b=this,v=inp.value;if(v===""||isNaN(Number(v))){d.querySelector("#cp-msg").textContent="Escribí un número.";return}
     b.disabled=true;b.textContent="Guardando…";
-    new Promise(r=>r(fn(v))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;d.querySelector("#cp-msg").textContent=e.message;d.querySelector("#cp-msg").style.color="#b3261e"})}}
+    const xe=d.querySelector('#cp-x'),xv=xe?xe.value:'';new Promise(r=>r(fn(v,xv))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;d.querySelector("#cp-msg").textContent=e.message;d.querySelector("#cp-msg").style.color="#b3261e"})}}
 function conDescargar(btn){const t=btn.textContent;btn.disabled=true;btn.textContent="Generando…";
   limCall("limListaComprasPdf",{}).then(p=>{const bin=atob(p.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
     const url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"})),a=document.createElement("a");a.href=url;a.download=p.nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);limMsg("PDF descargado.")})
   .catch(e=>limMsg(e.message,true)).then(()=>{btn.disabled=false;btn.textContent=t})}
 let CONP=0,CONB=Promise.resolve();
 function conBg(accion,pl,body){CONP++;CONB=CONB.then(()=>limCall(accion,pl)).then(p=>{CONP--;if(CONP===0){LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;if(body.isConnected)limDrawCon(body)}}).catch(e=>{CONP--;limMsg(e.message,true);limCargar()})}
-function conLocal(x,tipo,delta,inv,det){const dt=new Date(),p2=n=>String(n).padStart(2,"0");x.inv=inv;x.estado=inv<=0?"Sin inventario":(inv<=Number(x.min)?"Comprar":"Hay");x.comprar=x.estado!=="Hay";
-  (LIMD.movs=LIMD.movs||[]).unshift({f:dt.getFullYear()+"-"+p2(dt.getMonth()+1)+"-"+p2(dt.getDate()),n:x.nombre,t:tipo,c:delta,inv:inv,u:x.u,d:det})}
+function conLocal(x,tipo,delta,inv,det,k){const dt=new Date(),p2=n=>String(n).padStart(2,"0");x.inv=inv;x.estado=inv<=0?"Sin inventario":(inv<=Number(x.min)?"Comprar":"Hay");x.comprar=x.estado!=="Hay";
+  (LIMD.movs=LIMD.movs||[]).unshift({f:dt.getFullYear()+"-"+p2(dt.getMonth()+1)+"-"+p2(dt.getDate()),n:x.nombre,t:tipo,c:delta,inv:inv,u:x.u,d:det,k:k||0})}
 function conComprar(x){const mx=x.max===null||x.max===undefined?Number(x.min)*2:Number(x.max),falta=Math.max(0,mx-(Number(x.inv)||0)),q=x.u==="u"?falta:falta/100;return Math.max(1,Math.ceil(Math.round(q*1000)/1000))}
 function conUnid(n){return n+(n===1?" unidad":" unidades")}
 function conListaTexto(){const C=(LIMD.consumibles||[]).filter(x=>x.comprar);if(!C.length)return"";
@@ -1427,25 +1435,25 @@ function conHist(x){const M=(LIMD.movs||[]).filter(m=>m.n===x.nombre),old=docume
   const lim=new Date(Date.now()-30*864e5),ls=lim.getFullYear()+"-"+String(lim.getMonth()+1).padStart(2,"0")+"-"+String(lim.getDate()).padStart(2,"0");
   const uso=M.filter(m=>m.t==="Limpieza"&&String(m.f)>=ls).reduce((s,m)=>s+Math.abs(Number(m.c)),0),comp=M.filter(m=>m.t==="Compra"&&String(m.f)>=ls).reduce((s,m)=>s+Number(m.c),0);
   d.innerHTML='<div class="mod" style="max-width:480px"><h3 style="margin:0 0 4px">'+esc(x.nombre)+'</h3><p class="muted" style="margin:0 0 10px">Últimos 30 días: usado '+conNum(uso,x.u)+' · comprado '+conNum(comp,x.u)+'</p><div style="max-height:50vh;overflow:auto">'
-    +(M.length?M.map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos de este consumible.</p>')
+    +(M.length?M.map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.k?' · US$ '+num2(m.k):'')+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos de este consumible.</p>')
     +'</div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="ch-c">Cerrar</button></div></div>';
   d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#ch-c").onclick=()=>d.remove()}
 function limDrawCon(body){
-  const C=(LIMD.consumibles||[]).slice().sort((a,b)=>(b.comprar?1:0)-(a.comprar?1:0)),M=LIMD.movs||[],bajos=C.filter(x=>x.comprar),sin=C.filter(x=>x.estado==="Sin inventario");
+  const C=(LIMD.consumibles||[]).slice().sort((a,b)=>(b.comprar?1:0)-(a.comprar?1:0)),M=LIMD.movs||[],bajos=C.filter(x=>x.comprar),sin=C.filter(x=>x.estado==="Sin inventario"),mesK=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0"),gastoMes=M.filter(m=>m.t==="Compra"&&m.k&&String(m.f).slice(0,7)===mesK).reduce((s,m)=>s+Number(m.k),0);
   const rep=x=>x.rep?esc(/^\d{4}-/.test(x.rep)?limFL(x.rep):x.rep):"—";
   const tile=(n,t,r)=>'<div class="card" style="flex:1;min-width:120px;margin:0;text-align:center"><div style="font-size:26px;font-weight:700'+(r&&n?';color:#b3261e':'')+'">'+n+'</div><div class="muted" style="font-size:13px">'+t+'</div></div>';
   const est=x=>x.estado==="Sin inventario"?'<span class="pill p-red">Sin inventario</span>':x.estado==="Comprar"?'<span class="pill p-red">Comprar</span>':x.estado==="Hay"?'<span class="pill p-ok">Hay</span>':'<span class="pill">Sin cargar</span>';
   body.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Inventario de consumibles</h2><span><button type="button" class="chip" id="con-lc">Lista de compras</button> <button type="button" class="chip" id="con-ed">Editar</button></span></div>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+tile(bajos.length,"Para comprar",1)+tile(sin.length,"Sin inventario",1)+tile(C.length,"Consumibles",0)+'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+tile(bajos.length,"Para comprar",1)+tile(sin.length,"Sin inventario",1)+tile(C.length,"Consumibles",0)+(gastoMes?'<span class="muted" style="align-self:center">Gastado este mes en consumibles: <b>US$ '+num2(gastoMes)+'</b></span>':'')+'</div>'
     +(C.length?'<div class="tbl stk"><table style="min-width:940px"><thead><tr><th>Consumible</th><th>Inventario</th><th>Mínimo</th><th>Máximo</th><th>NIVEL DE LA CASA ACTUAL</th><th>Últ. reposición</th><th>Estado</th><th></th></tr></thead><tbody>'
     +C.map((x,i)=>'<tr><td><b class="con-h" data-h="'+x.fila+'" style="cursor:pointer;text-decoration:underline dotted" title="Ver historial">'+esc(x.nombre)+'</b><div class="muted" style="font-size:12px">'+(x.u==="u"?"en unidades":"en porcentajes")+'</div></td><td><b style="font-size:17px">'+(x.inv===null||x.inv===undefined?"—":conNum(x.inv,x.u))+'</b></td><td>'+conNum(x.min,x.u)+'</td><td>'+(x.max===null||x.max===undefined?'<span class="muted">—</span>':conNum(x.max,x.u))+'</td><td>'+conCasa(x)+'</td><td>'+rep(x)+'</td><td>'+est(x)+'</td><td style="white-space:nowrap"><button type="button" class="chip" data-co="'+x.fila+'">+ Compra</button> <button type="button" class="chip" data-aj="'+x.fila+'">Ajustar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No hay consumibles cargados.</p>')+'</div>'
-    +'<div class="card"><h2 style="margin:0 0 6px">Movimientos</h2>'+(M.length?M.slice(0,20).map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.n)+' · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos.</p>')+'</div>';
+    +'<div class="card"><h2 style="margin:0 0 6px">Movimientos</h2>'+(M.length?M.slice(0,20).map(m=>{const c=Number(m.c),sg=c>0?"+":c<0?"−":"";return'<div class="ln" style="padding:4px 0;border-top:1px solid var(--line,#e9e2d3)"><b>'+esc(/^\d{4}-/.test(m.f)?limFL(m.f):m.f)+'</b> · '+esc(m.n)+' · '+esc(m.t)+' '+sg+conNum(Math.abs(c),m.u)+'<span class="muted"> · '+esc(m.d)+(m.k?' · US$ '+num2(m.k):'')+(m.inv!==null&&m.inv!==undefined?' · inventario '+conNum(m.inv,m.u):'')+'</span></div>'}).join(""):'<p class="muted">Todavía no hay movimientos.</p>')+'</div>';
   $("con-ed").onclick=()=>limConEditar(body);$("con-lc").onclick=conLista;
   const por=f=>C.find(x=>String(x.fila)===String(f));
   body.querySelectorAll(".con-h").forEach(b=>b.onclick=()=>{const x=por(b.dataset.h);if(x)conHist(x)});
   body.querySelectorAll("button[data-co]").forEach(b=>b.onclick=()=>{const x=por(b.dataset.co);if(!x)return;
-    conPrompt("Compra de "+x.nombre,x.u==="u"?"¿Cuántas unidades compraste?":"¿Cuántos envases compraste? (cada uno suma 100 %)","Cantidad","Sumar al inventario",v=>{const cant=Number(v);if(!(cant>0&&cant<=100000))throw new Error("Escribí una cantidad mayor que 0.");
-      const delta=x.u==="u"?cant:cant*100,inv=Math.round(((Number(x.inv)||0)+delta)*100)/100;conLocal(x,"Compra",delta,inv,"Compra de "+cant+(x.u==="u"?"":" (cada unidad = 100 %)"));limDrawCon(body);conBg("limConsCompra",{fila:x.fila,nombre:x.nombre,cant:v},body)})});
+    conPrompt("Compra de "+x.nombre,x.u==="u"?"¿Cuántas unidades compraste?":"¿Cuántos envases compraste? (cada uno suma 100 %)","Cantidad","Sumar al inventario",(v,cs)=>{const cant=Number(v),costo=cs===""||cs==null?"":Number(cs);if(costo!==""&&!(costo>=0&&costo<=1000000))throw new Error("El costo tiene que ser un número (US$).");if(!(cant>0&&cant<=100000))throw new Error("Escribí una cantidad mayor que 0.");
+      const delta=x.u==="u"?cant:cant*100,inv=Math.round(((Number(x.inv)||0)+delta)*100)/100;conLocal(x,"Compra",delta,inv,"Compra de "+cant+(x.u==="u"?"":" (cada unidad = 100 %)"),costo||0);limDrawCon(body);conBg("limConsCompra",{fila:x.fila,nombre:x.nombre,cant:v,costo:costo},body)},"Costo total en US$ (opcional)")});
   body.querySelectorAll("button[data-aj]").forEach(b=>b.onclick=()=>{const x=por(b.dataset.aj);if(!x)return;
     conPrompt("Ajustar inventario de "+x.nombre,x.u==="u"?"Escribí cuántas unidades hay en total.":"Escribí el total en % (ej. 300 = 3 envases).","Inventario","Guardar",v=>{const inv=Math.max(0,Math.round(Number(v)*100)/100),antes=x.inv===null||x.inv===undefined?null:Number(x.inv);
       if(antes===null||Math.abs(inv-antes)>0.0001)conLocal(x,"Ajuste",inv-(antes||0),inv,"Inventario corregido");else x.inv=inv;limDrawCon(body);conBg("limConsConfig",{fila:x.fila,nombre:x.nombre,inv:v},body)})})}
@@ -1947,6 +1955,7 @@ async function initCal(){if(!calInit){calInit=true;
     if(bl.length||dir.length){BLK={updated:up||ymd(new Date()),busy:bl.concat(dir)};BLKLIVE=true}
     if(Object.keys(pr).length){PRX={updated:pa,discount:ds||PRX.discount||0.1,airbnb:pr};PRXLIVE=true}}catch(_){}}}
   if(mcp){try{await loadAdj()}catch(e){errBanner(e)}}
+  try{if(!$("v-hoy").hidden)drawHoy()}catch(_){}
   drawCal()}
 const CLOSED=[["2027-01-19","2027-01-21"]];
 function inBlk(k){return BLK.busy.concat(CLOSED,MANBLK).some(r=>k>=r[0]&&k<r[1])||!!(ST&&ST.some(s=>s.sol&&s.ci&&s.co&&k>=ymd(s.ci)&&k<ymd(s.co)))}

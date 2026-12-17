@@ -63,13 +63,14 @@ function doPost(e) {
 
 // Unico punto de entrada del panel. Devuelve siempre un texto JSON.
 function bridge(server, tool, argsJson, token) {
-  pinVerificar_(token);
+  var rol = pinVerificar_(token);
   var a = JSON.parse(argsJson || '{}');
+  if (rol === 'L' && rolLimitadoBloquea_(server, tool, a)) throw new Error('SIN_PERMISO: este código no tiene acceso a esa sección.');
   var out;
   var escribe = esEscritura_(server, tool);
   if (escribe) cacheInvalidar_();
   if (server === 'Google Sheets' && tool === 'get_values') out = sheetGet_(a);
-  else if (server === 'Google Sheets' && tool === 'batch_get') out = sheetBatch_(a);
+  else if (server === 'Google Sheets' && tool === 'batch_get') out = sheetBatch_(rol === 'L' ? rolLimitadoFiltrar_(a) : a);
   else if (server === 'Google Sheets' && tool === 'update_values') out = sheetSet_(a);
   else if (server === 'Gmail' && tool === 'search_threads') out = gmailSearch_(a);
   else if (server === 'Gmail' && tool === 'get_thread') out = gmailThread_(a);
@@ -178,14 +179,32 @@ var PIN_MAX_FALLOS = 5, PIN_BLOQUEO_SEG = 900, PIN_SESION_SEG = 21600, PIN_HOJA 
 
 function pinConfig_() { return PropertiesService.getScriptProperties().getProperty('PANEL_PIN'); }
 
+// Rol del codigo: Nombre:12345678 = acceso completo; Nombre:12345678:limitado = acceso limitado (sin contratos, reservas con montos,
+// gastos, ingresos, temporadas ni documentos). La palabra "limitado" (o "limitada") va al final.
 function pinLista_() {
   var out = [];
   String(pinConfig_() || '').split(',').forEach(function (e) {
     e = e.trim(); if (!e) return;
+    var rol = '1', m = /:\s*(limitad[oa])\s*$/i.exec(e);
+    if (m) { rol = 'L'; e = e.slice(0, m.index).trim(); }
     var i = e.lastIndexOf(':'), nombre = i > 0 ? e.slice(0, i).trim() : 'Acceso', cod = (i >= 0 ? e.slice(i + 1) : e).trim();
-    if (/^\d{8}$/.test(cod)) out.push({ nombre: nombre || 'Acceso', cod: cod });
+    if (/^\d{8}$/.test(cod)) out.push({ nombre: nombre || 'Acceso', cod: cod, rol: rol });
   });
   return out;
+}
+var ROL_LIM_BLOQUEADAS = ['enviarContrato', 'contratoFirmado', 'reservaConfirmada', 'pagoCompleto', 'depositoDevuelto', 'reservaCancelada', 'devolucionReserva',
+  'verContrato', 'vistaPrevia', 'guardarVistaPrevia', 'subirDocumento', 'asistente', 'agregarCategoria'];
+/** Acceso limitado: sin planilla de gastos, sin Zoho Sign y sin acciones de contratos, documentos ni asistente. */
+function rolLimitadoBloquea_(server, tool, a) {
+  if (server === 'Zoho Sign') return true;
+  if (server === 'BCG') return ROL_LIM_BLOQUEADAS.indexOf(tool) >= 0;
+  if (server === 'Google Sheets' && tool !== 'batch_get') return !!(a && a.spreadsheetId === GASTOS_SHEET);
+  return false;
+}
+/** En lecturas por lote, los rangos de la planilla de gastos vuelven vacios para el acceso limitado (el resto se lee igual). */
+function rolLimitadoFiltrar_(a) {
+  var reqs = (a.requests || []).map(function (q) { return q && q.spreadsheetId === GASTOS_SHEET ? { spreadsheetId: CLIENTES_SHEET, range: 'Accesos!Z1:Z1' } : q; });
+  var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; }); o.requests = reqs; return o;
 }
 
 function pinLog_(nombre, resultado) {
@@ -221,8 +240,10 @@ function calentar(requestsJson) {
 function pinEstado() { return { requerido: !!pinConfig_() }; }
 
 function pinVerificar_(token) {
-  if (!pinConfig_()) return;
-  if (!token || !CacheService.getScriptCache().get('pt_' + token)) throw new Error('PIN_REQUERIDO');
+  if (!pinConfig_()) return '1';
+  var v = token ? CacheService.getScriptCache().get('pt_' + token) : null;
+  if (!v) throw new Error('PIN_REQUERIDO');
+  return v === 'L' ? 'L' : '1';
 }
 
 function pinEntrar(codigo) {
@@ -243,9 +264,9 @@ function pinEntrar(codigo) {
   }
   c.remove('pin_fallos');
   var t = Utilities.getUuid() + Utilities.getUuid();
-  c.put('pt_' + t, '1', PIN_SESION_SEG);
-  pinLog_(hit.nombre, 'Entró');
-  return { ok: true, token: t, nombre: hit.nombre === 'Acceso' ? '' : hit.nombre };
+  c.put('pt_' + t, hit.rol === 'L' ? 'L' : '1', PIN_SESION_SEG);
+  pinLog_(hit.nombre, hit.rol === 'L' ? 'Entró (limitado)' : 'Entró');
+  return { ok: true, token: t, nombre: hit.nombre === 'Acceso' ? '' : hit.nombre, rol: hit.rol === 'L' ? 'L' : '' };
 }
 
 function rango_(a) {

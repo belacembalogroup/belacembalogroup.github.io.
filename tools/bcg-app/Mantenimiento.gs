@@ -16,7 +16,7 @@ var LIM_ENC = {
   'Limpiezas': ['Código', 'Salida', 'Entra', 'Huéspedes que entran', 'Estado', 'Token', 'Avance', 'Hechas', 'Tareas', 'Fotos', 'Notas', 'Creada', 'Lista', 'Aprobada', 'Carpeta', 'Responsable', 'Enviada', 'Visita'],
   'Incidencias': ['ID', 'Fecha', 'Limpieza', 'Área', 'Descripción', 'Prioridad', 'Estado', 'Costo U', 'Fotos', 'Resuelta', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
   'Consumibles': ['Consumible', 'Stock %', 'Mínimo %', 'Última reposición', 'Nota', 'Unidad', 'Inventario', 'Máximo'],
-  'Movimientos consumibles': ['Fecha', 'Consumible', 'Tipo', 'Cambio', 'Inventario', 'Unidad', 'Detalle'],
+  'Movimientos consumibles': ['Fecha', 'Consumible', 'Tipo', 'Cambio', 'Inventario', 'Unidad', 'Detalle', 'Costo US$'],
   'Encargadas': ['Nombre', 'Teléfono', 'Activa'],
   'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
   'Encargados': ['Nombre', 'Teléfono', 'Especialidad', 'Activa']
@@ -360,17 +360,19 @@ function limConsumibles_() {
   return out;
 }
 /** Movimientos de inventario (compras, ajustes y descuentos por limpieza). */
-function limConsMov_(nombre, tipo, cambio, inv, u, detalle) {
+function limConsMov_(nombre, tipo, cambio, inv, u, detalle, costo) {
   try {
     var sh = limHoja_('Movimientos consumibles');
-    sh.getRange(sh.getLastRow() + 1, 1, 1, 7).setNumberFormat('@').setValues([[limHoy_(), nombre, tipo, cambio, inv === null ? '' : inv, u, detalle || '']]);
+    var fila = sh.getLastRow() + 1;
+    sh.getRange(fila, 1, 1, 7).setNumberFormat('@').setValues([[limHoy_(), nombre, tipo, cambio, inv === null ? '' : inv, u, detalle || '']]);
+    if (costo > 0) sh.getRange(fila, 8).setNumberFormat('0.00').setValue(costo);
   } catch (e) { }
 }
 function limConsMovs_() {
   try {
     var sh = limHoja_('Movimientos consumibles'), n = sh.getLastRow(); if (n < 2) return [];
-    var ini = Math.max(2, n - 299), v = sh.getRange(ini, 1, n - ini + 1, 7).getValues(), out = [];
-    v.forEach(function (r) { out.push({ f: String(r[0]), n: String(r[1]), t: String(r[2]), c: limAbs_(r[3], 0), inv: r[4] === '' ? null : limAbs_(r[4], 0), u: limConsU_(r[5]), d: String(r[6] || '') }); });
+    var ini = Math.max(2, n - 299), v = sh.getRange(ini, 1, n - ini + 1, 8).getValues(), out = [];
+    v.forEach(function (r) { out.push({ f: String(r[0]), n: String(r[1]), t: String(r[2]), c: limAbs_(r[3], 0), inv: r[4] === '' ? null : limAbs_(r[4], 0), u: limConsU_(r[5]), d: String(r[6] || ''), k: Number(r[7]) || 0 }); });
     return out.reverse();
   } catch (e) { return []; }
 }
@@ -811,7 +813,8 @@ function limConsCompra(a) {
     if (isNaN(cant) || cant <= 0 || cant > 100000) return { error: 'nf', msg: 'Escribí una cantidad mayor que 0.' };
     var u = limConsU_(r[5]), delta = u === 'u' ? cant : cant * 100, inv = Math.round(((limConsInv_(r[6]) || 0) + delta) * 100) / 100;
     sh.getRange(fila, 7).setNumberFormat('0.##').setValue(inv);
-    limConsMov_(String(r[0]).trim(), 'Compra', delta, inv, u, 'Compra de ' + cant + (u === 'u' ? '' : ' (cada unidad = 100 %)'));
+    var costo = Number(a.costo); costo = costo > 0 && costo <= 1000000 ? Math.round(costo * 100) / 100 : 0;
+    limConsMov_(String(r[0]).trim(), 'Compra', delta, inv, u, 'Compra de ' + cant + (u === 'u' ? '' : ' (cada unidad = 100 %)'), costo);
     return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
   });
 }
@@ -1016,6 +1019,51 @@ function limConsComprar_(c) {
   var mx = c.max === null || c.max === undefined ? c.min * 2 : c.max, falta = Math.max(0, mx - (c.inv || 0)), q = c.u === 'u' ? falta : falta / 100;
   return Math.max(1, Math.ceil(Math.round(q * 1000) / 1000));
 }
+/** Rangos [desde, hasta) ocupados o bloqueados: estadías, bloqueos directos y de Airbnb, cierres y ajustes manuales del calendario. */
+function limOcupados_() {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), r = [], minimas = {};
+  limEstadias_().forEach(function (s) { r.push([s.ci, s.co]); });
+  ['Bloqueos directos', 'Bloqueos Airbnb'].forEach(function (n) {
+    var sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return;
+    sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(function (f) { var a = limYmd_(f[0]), b = limYmd_(f[1]); if (a && b && b > a) r.push([a, b]); });
+  });
+  r.push(['2027-01-19', '2027-01-21']);
+  var aj = ss.getSheetByName('Ajustes calendario'), abrir = [];
+  if (aj && aj.getLastRow() > 1) aj.getRange(2, 1, aj.getLastRow() - 1, 4).getValues().forEach(function (f) {
+    var t = String(f[0] || '').trim().toLowerCase(), a = limYmd_(f[1]), b = limYmd_(f[2]), n = Number(f[3]);
+    if (!a || !b || b <= a) return;
+    if (t === 'bloqueo') r.push([a, b]); else if (t === 'desbloqueo') abrir.push([a, b]);
+    else if (t === 'minima' && n > 0) for (var d = a; d < b; d = limSumaDias_(d, 1)) minimas[d] = n;
+  });
+  return { r: r, abrir: abrir, minimas: minimas };
+}
+/** Estadía mínima de una noche (misma regla del calendario del panel). */
+function limMinima_(k, g, minimas) {
+  if (minimas[k]) return minimas[k];
+  var m = k.slice(5, 7);
+  if (m === '01' || m === '02' || m === '03') return g >= 6 ? 5 : g === 5 ? 4 : 2;
+  if (m === '11' || m === '12') return 2;
+  if (m >= '04' && m <= '10') return 3;
+  return 1;
+}
+/** Huecos libres y reservables (al menos la estadía mínima) en los próximos «dias» días. [{desde, hasta, noches}] */
+function limHuecos_(dias) {
+  var o = limOcupados_(), hoy = limHoy_(), ext = limSumaDias_(hoy, dias + 14), run = [], out = [];
+  var ocupada = function (k) {
+    if (o.abrir.some(function (x) { return k >= x[0] && k < x[1]; })) return false;
+    return o.r.some(function (x) { return k >= x[0] && k < x[1]; });
+  };
+  var cerrar = function () {
+    if (run.length >= 2 && run.length >= limMinima_(run[0], 1, o.minimas)) {
+      var util = run.filter(function (k) { return k < limSumaDias_(hoy, dias); });
+      if (util.length >= 2) out.push({ desde: util[0], hasta: limSumaDias_(util[util.length - 1], 1), noches: util.length });
+    }
+    run = [];
+  };
+  for (var k = hoy; k < ext; k = limSumaDias_(k, 1)) { if (ocupada(k)) cerrar(); else run.push(k); }
+  cerrar();
+  return out;
+}
 function resumenSemanalArmar_() {
   var cons = limConsumibles_().filter(function (c) { return c.comprar; });
   var prev = limPreventivo_().filter(function (p) { return p.dias !== null && p.dias <= 7; }).sort(function (a, b) { return a.dias - b.dias; });
@@ -1035,6 +1083,12 @@ function resumenSemanalArmar_() {
     });
     t.push('');
   }
+  var hz = []; try { hz = limHuecos_(21); } catch (e) { Logger.log('limHuecos_: ' + (e && e.message)); }
+  if (hz.length) {
+    t.push('Fechas libres en los próximos 21 días (' + hz.length + '):');
+    hz.forEach(function (x) { t.push(limFechaCorta_(x.desde) + ' → ' + limFechaCorta_(x.hasta) + ' · ' + x.noches + ' noches'); });
+    t.push('');
+  }
   if (t.length) t.push('Abrí el panel para ver el detalle.');
   return t.join('\n');
 }
@@ -1049,8 +1103,10 @@ function resumenSemanalDatos_() {
     var v = p.vence ? p.vence.split('-').reverse().join('/') : '—';
     return [p.nombre, p.dias < 0 ? 'vencida hace ' + (-p.dias) + (p.dias === -1 ? ' día' : ' días') : p.dias === 0 ? 'vence hoy' : 'vence en ' + p.dias + (p.dias === 1 ? ' día' : ' días'), v];
   });
-  return { cons: cons, prev: prev };
+  var huecos = []; try { huecos = limHuecos_(21).map(function (x) { return [limFechaCorta_(x.desde), limFechaCorta_(x.hasta), x.noches + ' noches']; }); } catch (e) { }
+  return { cons: cons, prev: prev, huecos: huecos };
 }
+function limFechaCorta_(y) { var p = y.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 /** HTML de una tabla estilo planilla (encabezado sombreado, líneas, letra grande). La última columna de consumibles va en negrita. */
 function limPdfTabla_(titulo, cols, filas, negritaUltima) {
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
@@ -1075,6 +1131,7 @@ function resumenSemanalPdf_() {
   var d = resumenSemanalDatos_(), c = '';
   if (d.cons.length) c += limPdfTabla_('Consumibles para comprar (' + d.cons.length + ')', ['Consumible', 'Inventario', 'Mínimo', 'Máximo', 'Comprar'], d.cons, true);
   if (d.prev.length) c += limPdfTabla_('Mantenimiento por vencer o vencido (' + d.prev.length + ')', ['Tarea', 'Estado', 'Vence'], d.prev, false);
+  if (d.huecos.length) c += limPdfTabla_('Fechas libres en los próximos 21 días (' + d.huecos.length + ')', ['Desde', 'Hasta', 'Noches'], d.huecos, false);
   if (!c) c = '<p style="font-size:18px;margin-top:24px">Todo en orden: no hay consumibles para comprar ni tareas de mantenimiento por vencer.</p>';
   return limPdfDoc_('Resumen semanal de la casa', c, 'Resumen-semanal');
 }
@@ -1110,6 +1167,127 @@ function instalarResumenSemanal() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'resumenSemanal') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('resumenSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(10).create();
   return 'Resumen semanal instalado: lunes 8:00 hora de Nueva York.';
+}
+// ======================================================================
+// Resumen mensual por email (día 1 de cada mes, con el mes anterior): ingresos, gastos, resultado, ocupación,
+// compras de consumibles e incidencias. Solo se envía al email del dueño. PDF tamaño Letter adjunto.
+// ======================================================================
+function limNum_(v) {
+  if (typeof v === 'number') return v;
+  var t = String(v == null ? '' : v).replace(/[^\d,.\-]/g, ''); if (!t) return 0;
+  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+  return parseFloat(t) || 0;
+}
+var MENSUAL_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** Mes anterior al de hoy: {y, m (0-11), ini 'yyyy-mm-01', fin 'yyyy-mm-01' del mes siguiente, dias}. */
+function mensualPeriodo_(y, m) {
+  if (y == null) { var p = limHoy_().split('-'); y = +p[0]; m = +p[1] - 2; if (m < 0) { m = 11; y--; } }
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var y2 = m === 11 ? y + 1 : y, m2 = m === 11 ? 0 : m + 1;
+  return { y: y, m: m, ini: y + '-' + pad(m + 1) + '-01', fin: y2 + '-' + pad(m2 + 1) + '-01', dias: new Date(y, m + 1, 0).getDate(), nombre: MENSUAL_MESES[m] + ' ' + y };
+}
+/** Noches de una estadía [ci, co) que caen dentro del mes. */
+function mensualNoches_(ci, co, per) {
+  var a = ci > per.ini ? ci : per.ini, b = co < per.fin ? co : per.fin;
+  return b > a ? limDiasEntre_(a, b) : 0;
+}
+function mensualTipoCambio_(y, m) {
+  var v = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Tipo de cambio'); if (!v || v.getLastRow() < 2) return 0;
+  var f = v.getRange(2, 1, v.getLastRow() - 1, 3).getValues(), exacto = 0, ultimo = 0, ultK = 0;
+  f.forEach(function (r) {
+    var yy = +r[0], mm = +r[1] - 1, t = limNum_(r[2]); if (!(t > 0) || yy < 2000 || mm < 0 || mm > 11) return;
+    if (yy === y && mm === m) exacto = t;
+    var k = yy * 12 + mm; if (k <= y * 12 + m && k > ultK) { ultK = k; ultimo = t; }
+  });
+  return exacto || ultimo;
+}
+function mensualDatos_(per) {
+  var out = { per: per, ingresos: 0, noches: 0, reservas: 0, gastosU: 0, gastosUsd: 0, tc: 0, gcat: [], cons: [], consCosto: 0, inc: [], incCostoU: 0, gastosCargados: false };
+  var sh = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Estadias');
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getDataRange().getValues(), H = v[0], ix = function (n) { return H.indexOf(n); };
+    var iI = ix('Ingreso'), iS = ix('Salida'), iN = ix('Noches'), iE = ix('Estado reserva'), iA = ix('Neto con ajustes USD'), iB = ix('Neto anfitrión esperado USD');
+    for (var i = 1; i < v.length; i++) {
+      var ci = limYmd_(v[i][iI]), co = limYmd_(v[i][iS]); if (!ci || !co) continue;
+      var est = String(v[i][iE] || ''), net = String(v[i][iA] == null ? '' : v[i][iA]).trim() !== '' ? limNum_(v[i][iA]) : limNum_(v[i][iB]);
+      var valida = !/cancel|no contratada|pendiente/i.test(est), cancConNeto = /cancel/i.test(est) && net !== 0;
+      if (!valida && !cancConNeto) continue;
+      var n = limNum_(v[i][iN]) || limDiasEntre_(ci, co), en = mensualNoches_(ci, co, per);
+      if (en > 0 && n > 0) { out.ingresos += net * en / n; if (valida) out.noches += en; }
+      if (valida && ci >= per.ini && ci < per.fin) out.reservas++;
+    }
+  }
+  out.tc = mensualTipoCambio_(per.y, per.m);
+  try {
+    var g = SpreadsheetApp.openById(GASTOS_SHEET).getSheetByName(String(per.y));
+    if (g) {
+      var t = g.getRange(1, 1, 60, 15).getValues(), col = per.m < 6 ? 1 + per.m : 9 + (per.m - 6), ti = -1;
+      for (var r = 0; r < t.length; r++) if (String(t[r][0] || '').trim().toUpperCase() === 'TOTALES') { ti = r; break; }
+      if (ti < 0) ti = 22;
+      for (var r2 = 3; r2 < ti; r2++) { var nm = String(t[r2][0] || '').trim(), val = limNum_(t[r2][col]); if (nm && val) out.gcat.push([nm, val]); }
+      out.gastosU = limNum_(t[ti][col]) || out.gcat.reduce(function (s, x) { return s + x[1]; }, 0);
+      out.gastosCargados = out.gastosU > 0;
+      out.gastosUsd = out.tc > 0 ? out.gastosU / out.tc : 0;
+    }
+  } catch (e) { Logger.log('mensual gastos: ' + (e && e.message)); }
+  try {
+    var ms = limHoja_('Movimientos consumibles'), nn = ms.getLastRow();
+    if (nn > 1) ms.getRange(2, 1, nn - 1, 8).getValues().forEach(function (r) {
+      var f = limYmd_(r[0]); if (String(r[2]) !== 'Compra' || f < per.ini || f >= per.fin) return;
+      var k = Number(r[7]) || 0; out.consCosto += k; out.cons.push([String(r[1]), limFechaCorta_(f), String(r[6] || ''), k > 0 ? 'US$ ' + k.toFixed(2) : '—']);
+    });
+  } catch (e) { }
+  try {
+    var si = limHoja_('Incidencias'), ni = si.getLastRow();
+    if (ni > 1) si.getRange(2, 1, ni - 1, 10).getValues().forEach(function (r) {
+      var f = limYmd_(r[1]), res = limYmd_(r[9]); if (!r[0]) return;
+      var nueva = f >= per.ini && f < per.fin, resuelta = res >= per.ini && res < per.fin; if (!nueva && !resuelta) return;
+      var c = limNum_(r[7]); if (resuelta) out.incCostoU += c;
+      out.inc.push([String(r[3] || ''), String(r[4] || '').slice(0, 70), String(r[6] || ''), c > 0 ? '$U ' + Math.round(c) : '—']);
+    });
+  } catch (e) { }
+  return out;
+}
+function mensualPesos_(n) { return '$U ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function mensualUsd_(n) { return 'US$ ' + n.toFixed(2).replace('.', ','); }
+function mensualTexto_(d) {
+  var t = [], res = d.ingresos - d.gastosUsd, oc = d.per.dias ? Math.round(d.noches * 100 / d.per.dias) : 0;
+  t.push('Ingresos netos de ' + d.per.nombre + ': ' + mensualUsd_(d.ingresos));
+  t.push(d.gastosCargados ? 'Gastos: ' + mensualPesos_(d.gastosU) + (d.tc > 0 ? ' (' + mensualUsd_(d.gastosUsd) + ')' : '') : 'Gastos: todavía sin cargar en la planilla');
+  if (d.gastosCargados && d.tc > 0) t.push('Resultado del mes: ' + mensualUsd_(res));
+  t.push('Ocupación: ' + oc + ' % (' + d.noches + ' de ' + d.per.dias + ' noches) · ' + d.reservas + (d.reservas === 1 ? ' reserva nueva' : ' reservas con entrada en el mes'));
+  if (d.cons.length) t.push('Consumibles comprados: ' + d.cons.length + (d.consCosto > 0 ? ' · ' + mensualUsd_(d.consCosto) : ''));
+  if (d.inc.length) t.push('Incidencias del mes: ' + d.inc.length);
+  t.push('', 'Abrí el panel (Resumen e ingresos) para ver el detalle.');
+  return t.join('\n');
+}
+function mensualPdf_(d) {
+  var res = d.ingresos - d.gastosUsd, oc = d.per.dias ? Math.round(d.noches * 100 / d.per.dias) : 0, c = '';
+  var fila = [['Ingresos netos', mensualUsd_(d.ingresos)], ['Gastos', d.gastosCargados ? mensualPesos_(d.gastosU) + (d.tc > 0 ? ' · ' + mensualUsd_(d.gastosUsd) : '') : 'sin cargar'],
+    ['Resultado', d.gastosCargados && d.tc > 0 ? mensualUsd_(res) : '—'], ['Ocupación', oc + ' % · ' + d.noches + ' de ' + d.per.dias + ' noches'], ['Reservas con entrada en el mes', String(d.reservas)]];
+  if (d.tc > 0) fila.push(['Tipo de cambio usado', '$U ' + d.tc.toFixed(2).replace('.', ',') + ' por US$']);
+  c += limPdfTabla_('Resumen de ' + d.per.nombre, ['Concepto', 'Valor'], fila, false);
+  if (d.gcat.length) c += limPdfTabla_('Gastos por categoría', ['Categoría', 'Monto'], d.gcat.map(function (x) { return [x[0], mensualPesos_(x[1])]; }), false);
+  if (d.cons.length) c += limPdfTabla_('Consumibles comprados (' + d.cons.length + ')', ['Consumible', 'Fecha', 'Detalle', 'Costo'], d.cons, false);
+  if (d.inc.length) c += limPdfTabla_('Incidencias (' + d.inc.length + ')', ['Área', 'Descripción', 'Estado', 'Costo'], d.inc, false);
+  return limPdfDoc_('Resumen mensual · ' + d.per.nombre, c, 'Resumen-mensual-' + d.per.y + '-' + (d.per.m < 9 ? '0' : '') + (d.per.m + 1));
+}
+function resumenMensualEnviar_(prueba, y, m) {
+  var d = mensualDatos_(mensualPeriodo_(y, m)), cuerpo = mensualTexto_(d), op = { name: 'Bela Cembalo Group' };
+  try { op.attachments = [mensualPdf_(d)]; } catch (e) { Logger.log('mensualPdf_: ' + (e && e.message)); }
+  try { op.htmlBody = emailAvisoHtml_({ etiqueta: 'Resumen mensual', tono: 'ambar', titulo: 'Resumen de ' + d.per.nombre, cuerpo: cuerpo }); } catch (e) { }
+  GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), (prueba ? '[PRUEBA] ' : '') + 'BCG: resumen mensual de ' + d.per.nombre, cuerpo, op);
+  return 'Resumen mensual enviado a ' + Session.getEffectiveUser().getEmail();
+}
+/** Disparador del día 1: manda el resumen del mes anterior. */
+function resumenMensual() { try { resumenMensualEnviar_(false); } catch (e) { Logger.log('resumenMensual: ' + (e && e.message)); } }
+/** Prueba: manda AHORA el resumen del mes anterior al email del dueño (con [PRUEBA]). No instala nada. */
+function probarResumenMensual() { return resumenMensualEnviar_(true); }
+/** Instala el disparador: día 1 de cada mes, 8:00 hora de Nueva York (10:00 de Montevideo). Ejecutar una sola vez, después de probar. */
+function instalarResumenMensual() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'resumenMensual') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('resumenMensual').timeBased().onMonthDay(1).atHour(10).create();
+  return 'Resumen mensual instalado: día 1 de cada mes, 8:00 hora de Nueva York.';
 }
 /** Solo lectura: muestra que limpiezas se crearian. Ejecutar para probar. */
 function probarLimpieza() {
