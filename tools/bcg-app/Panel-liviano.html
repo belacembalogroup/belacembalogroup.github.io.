@@ -1147,11 +1147,12 @@ function mantEnvHtml(x,tipo,ref,px){
   if(!E.length)return'<span class="muted">Cargá encargados en Mantenimiento › Encargados.</span>';
   const cur=x.resp||"",fuera=cur&&!E.some(e=>e.nombre===cur);
   return'<div class="mant-c"><select class="mant-es" data-t="'+tipo+'" data-f="'+x.fila+'" data-r="'+esc(ref)+'" aria-label="Encargado"><option value="">Elegir encargado…</option>'+E.map(e=>'<option value="'+e.fila+'"'+(e.nombre===cur?" selected":"")+'>'+esc(e.nombre)+(e.esp?' · '+esc(e.esp):'')+'</option>').join("")+'</select>'
-    +'<button type="button" class="btn lim-send mant-send" id="m-b-'+(px||"p")+tipo+x.fila+'">💬 Enviar por WhatsApp</button>'
+    +'<button type="button" class="btn lim-send mant-send" id="m-b-'+(px||"p")+tipo+x.fila+'">'+(tipo==="grp"?"💬 Enviar lista por WhatsApp":"💬 Enviar por WhatsApp")+'</button>'
     +(fuera?'<span class="muted lim-sent">Responsable actual: '+esc(cur)+' (sin teléfono cargado)</span>':'')
     +(x.enviada?'<span class="muted lim-sent">✓ Enviado a '+esc(x.enviada.n)+' · '+esc(x.enviada.ts)+(x.enviada.m==="prueba"?" (prueba)":"")+'</span>':'')+'</div>'}
 function mantAplicar(tipo,t){
   if(!t||!LIMD)return;
+  if(tipo==="grp"){(Array.isArray(t)?t:[]).forEach(y=>mantAplicar("prev",y));return}
   const L=(tipo==="inc"?LIMD.incidencias:LIMD.preventivo)||[],i=L.findIndex(x=>x.fila===t.fila);
   if(i>=0){L[i].resp=t.resp;L[i].enviada=t.enviada}}
 function mantRedraw(){try{if(!$("v-hoy").hidden)drawMantHoy();if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}}
@@ -1159,17 +1160,17 @@ function mantEnvWire(root){
   root.querySelectorAll("select.mant-es").forEach(s=>s.onchange=async()=>{
     const e=(LIMD.encargados||[]).find(x=>String(x.fila)===s.value);if(!e)return;
     s.disabled=true;
-    try{const p=await limCall("mantEnviar",{tipo:s.dataset.t,fila:+s.dataset.f,ref:s.dataset.r,enc:e.fila,nombre:e.nombre});mantAplicar(s.dataset.t,p.tarea);limMsg("Encargado: "+e.nombre+".");mantRedraw()}
+    try{const g=s.dataset.t==="grp",p=g?await limCall("mantEnviarGrupo",{cada:+s.dataset.r,enc:e.fila,nombre:e.nombre}):await limCall("mantEnviar",{tipo:s.dataset.t,fila:+s.dataset.f,ref:s.dataset.r,enc:e.fila,nombre:e.nombre});mantAplicar(s.dataset.t,g?p.tareas:p.tarea);limMsg("Encargado: "+e.nombre+(g?" (todas las tareas del grupo).":"."));mantRedraw()}
     catch(x){limMsg("No se pudo guardar: "+((x&&x.message)||x),true);s.disabled=false}});
   root.querySelectorAll("button.mant-send").forEach(b=>b.onclick=()=>{
     const s=b.parentNode.querySelector("select.mant-es"),e=(LIMD.encargados||[]).find(x=>s&&String(x.fila)===s.value);
     if(!e){limMsg("Elegí primero al encargado.",true);return}
-    const L=(s.dataset.t==="inc"?LIMD.incidencias:LIMD.preventivo)||[],x=L.find(y=>String(y.fila)===s.dataset.f)||{};
+    const g=s.dataset.t==="grp",L=(s.dataset.t==="inc"?LIMD.incidencias:LIMD.preventivo)||[],G=g?L.filter(y=>String(Number(y.cada)||0)===s.dataset.r):[],x=g?{enviada:G.length&&G.every(y=>y.enviada)?G[0].enviada:null}:(L.find(y=>String(y.fila)===s.dataset.f)||{});
     if(x.enviada&&b.dataset.r!=="1"){b.dataset.r="1";b.dataset.o=b.textContent;b.textContent="Ya se envió · tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent=b.dataset.o}},4000);return}
     if(b.dataset.r==="1"){b.dataset.r="";b.textContent=b.dataset.o}
     const forzar=!!x.enviada;
     limBtn(b,"Enviando…","✓ Enviado",async()=>{
-      try{const p=await limCall("mantEnviar",{tipo:s.dataset.t,fila:+s.dataset.f,ref:s.dataset.r,enc:e.fila,nombre:e.nombre,enviar:true,forzar:forzar});mantAplicar(s.dataset.t,p.tarea);limMsg(p.modo==="prueba"?"Enviado a tu número de prueba (modo prueba), no a "+e.nombre+".":"WhatsApp enviado a "+e.nombre+".");mantRedraw()}
+      try{const p=g?await limCall("mantEnviarGrupo",{cada:+s.dataset.r,enc:e.fila,nombre:e.nombre,enviar:true,forzar:forzar}):await limCall("mantEnviar",{tipo:s.dataset.t,fila:+s.dataset.f,ref:s.dataset.r,enc:e.fila,nombre:e.nombre,enviar:true,forzar:forzar});mantAplicar(s.dataset.t,g?p.tareas:p.tarea);limMsg(p.modo==="prueba"?"Enviado a tu número de prueba (modo prueba), no a "+e.nombre+".":"WhatsApp enviado a "+e.nombre+".");mantRedraw()}
       catch(y){limCargar();throw y}})})}
 function mantPrev(x){return x.dias==null?'<span class="pill p-off">Sin registrar</span>':x.dias<0?'<span class="pill p-red">Vencido hace '+(-x.dias)+' día'+(x.dias===-1?'':'s')+'</span>':x.dias<=14?'<span class="pill p-warn">Vence en '+x.dias+' día'+(x.dias===1?'':'s')+'</span>':'<span class="pill p-ok">Al día</span>'}
 function drawMant(){
@@ -1187,12 +1188,13 @@ function mantDrawPen(body){
   h+=I.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:900px"><thead><tr><th>Fecha</th><th>Área</th><th>Descripción</th><th>Prioridad</th><th>Encargado</th><th>Estado</th><th>Costo U</th><th>Nota</th><th></th></tr></thead><tbody>'+I.map(x=>
     '<tr data-f="'+x.fila+'"><td>'+esc(x.fecha)+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+limFotosInc(x)+'</td><td><span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio)+'</span></td><td>'+mantEnvHtml(x,"inc",x.id,"p")+'</td><td><select data-k="e" aria-label="Estado">'+limOpts(["Abierta","En seguimiento","Resuelta"],x.estado)+'</select></td><td><input data-k="c" value="'+esc(x.costo)+'" style="width:96px" aria-label="Costo en pesos"></td><td><input data-k="n" value="'+esc(x.nota)+'" aria-label="Nota"></td><td><button type="button" class="chip" data-k="g">Guardar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">No hay problemas pendientes.</p>';
   h+='</div><div class="card" style="margin-top:16px"><h2>Revisiones periódicas</h2>';
-  const fp=x=>'<tr><td>'+esc(x.nombre)+'</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+mantPrev(x)+'</td><td>'+mantEnvHtml(x,"prev",x.nombre,"p")+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>';
+  const fp=x=>'<tr><td>'+esc(x.nombre)+'</td><td>'+(x.ultima?limFL(x.ultima):'—')+'</td><td>'+(x.vence?limFL(x.vence):'—')+'</td><td>'+mantPrev(x)+'</td><td><button type="button" class="chip" data-pf="'+x.fila+'">Hecho hoy</button></td></tr>';
   const ord=x=>x.dias==null?-1:x.dias;
   const CD=Array.from(new Set(P.map(x=>Number(x.cada)||0))).sort((u,v)=>u-v);
   let hay=false;
   CD.forEach(c=>{const L=P.filter(x=>(Number(x.cada)||0)===c).sort((u,v)=>ord(u)-ord(v)||String(u.nombre).localeCompare(String(v.nombre)));if(!L.length)return;hay=true;
-    h+='<h3 class="mant-g" style="margin:14px 0 6px;font-size:15px">Cada '+c+' día'+(c===1?'':'s')+' ('+L.length+')</h3><div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Tarea</th><th>Última vez</th><th>Vence</th><th>Estado</th><th>Encargado</th><th></th></tr></thead><tbody>'+L.map(fp).join("")+'</tbody></table></div>'});
+    const rs=Array.from(new Set(L.map(y=>y.resp||""))),en=L.filter(y=>y.enviada).map(y=>y.enviada).sort((u,v)=>String(v.ts).localeCompare(String(u.ts)))[0]||null,gx={fila:c,resp:rs.length===1?rs[0]:"",enviada:en};
+    h+='<div style="margin:16px 0 6px"><h3 class="mant-g" style="margin:0 0 6px;font-size:15px">Cada '+c+' día'+(c===1?'':'s')+' ('+L.length+' tarea'+(L.length===1?'':'s')+')</h3>'+mantEnvHtml(gx,"grp",c,"g")+'</div><div class="tbl stk"><table style="min-width:740px"><thead><tr><th>Tarea</th><th>Última vez</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>'+L.map(fp).join("")+'</tbody></table></div>'});
   if(!hay)h+='<p class="muted">No hay revisiones cargadas.</p>';
   h+='</div>';
   body.innerHTML=h;
