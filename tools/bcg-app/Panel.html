@@ -190,6 +190,15 @@ main{position:relative}
 .mod button[id$="-ok"]:hover{background:#26414f}
 .mod button:disabled{opacity:.45;cursor:default}
 .mod iframe{border:1px solid var(--line)!important;border-radius:12px!important}
+
+/* ---- Hover invertido en botones (solo con mouse) ---- */
+.btn,.chip,.tabs button,.mod button,nav button,.asb,.ajb,.dac .go{transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+.vf{transition:transform .15s,box-shadow .15s,background .15s,color .15s}
+@media(hover:hover){
+.btn:not(.lim-send):not(.lim-ok):not(:disabled):hover,.chip:not(.sd):not(.sn):not(.lim-ok):not(:disabled):hover,.tabs button:not([aria-pressed=true]):hover,.mod button:not([id$="-ok"]):not(:disabled):hover,.ajb.g:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.vf:hover,.asb:not(:disabled):hover,.chip.sn:not(:disabled):hover,.tabs button[aria-pressed=true]:hover,.mod button[id$="-ok"]:not(:disabled):hover,.ajb.p:hover,.dac .go:not(:disabled):hover{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+nav button:hover{background:#fff;color:#081014}
+}
 </style>
 </head>
 <body>
