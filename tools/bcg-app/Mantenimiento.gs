@@ -262,7 +262,9 @@ function limBuscarToken_(t) {
   return null;
 }
 function limEmailDueno_(asunto, cuerpo) {
-  try { GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo, { name: 'Bela Cembalo Group' }); } catch (e) {}
+  var op = { name: 'Bela Cembalo Group' };
+  try { op.htmlBody = emailAvisoHtml_({ etiqueta: 'Limpieza', tono: 'ambar', titulo: asunto, cuerpo: cuerpo }); } catch (e) {}
+  try { GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo, op); } catch (e) {}
 }
 function limCamas_(hu) {
   hu = +hu || 0;

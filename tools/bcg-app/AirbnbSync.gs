@@ -392,8 +392,13 @@ function airbnbSincronizar(dias) {
     abBloqueoLimpiar_(ss);
     if (nuevas.some(function (x) { return x.estado === 'Nueva'; })) { try { webCalendarioActualizar_(); } catch (e) {} }   // la web regenera su calendario enseguida
     var rev = nuevas.filter(function (a) { return a.estado === 'Revisar'; });
-    if (rev.length) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + rev.length + ' mail(s) de Airbnb/PNC para revisar',
-      rev.map(function (a) { return '- ' + a.detalle; }).join('\n') + '\n\nTambién están en la hoja "Revisión Airbnb" de la planilla de clientes.');
+    if (rev.length) {
+      var revAsunto = 'BCG: ' + rev.length + ' mail(s) de Airbnb/PNC para revisar';
+      var revCuerpo = rev.map(function (a) { return '- ' + a.detalle; }).join('\n') + '\n\nTambién están en la hoja "Revisión Airbnb" de la planilla de clientes.';
+      var revOp = {};
+      try { revOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Para revisar', tono: 'ambar', titulo: rev.length + ' mail(s) de Airbnb/PNC para revisar', cuerpo: revCuerpo }); } catch (_) {}
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), revAsunto, revCuerpo, revOp);
+    }
   }
   var resumen = nuevas.length + ' novedades (' + (prueba ? 'PRUEBA: no se tocó Estadias' : 'REAL') + ')';
   Logger.log(resumen);

@@ -39,6 +39,7 @@ function doPost(e) {
 
   const opciones = { name: 'Web Casa Bela Cembalo' };
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) opciones.replyTo = email;
+  try { opciones.htmlBody = emailAvisoHtml_({ etiqueta: 'Nueva solicitud', tono: 'verde', titulo: 'Solicitud de reserva directa', cuerpo: cuerpo }); } catch (_) {}   // AvisoEmail.gs: solo suma el diseño; el texto plano no cambia
   MailApp.sendEmail(DESTINO, asunto, cuerpo, opciones);
   // CAMBIO 2 (ver abajo): ademas del email, la solicitud queda como fila en la hoja Solicitudes.
   // Va DESPUES del email y aislada: si falla, el email ya salio y el huesped no ve ningun error.
@@ -50,9 +51,13 @@ function doPost(e) {
       idioma: { es: 'Español', en: 'English', pt: 'Português' }[t(p.idioma)] || 'Español', mensaje: t(p.mensaje)
     });
   } catch (err) {
-    try { MailApp.sendEmail(DESTINO, 'Aviso: no se pudo agregar la solicitud a la hoja Solicitudes',
-      'La solicitud de ' + nombre + ' (' + ci + ' a ' + co + ') llego por email pero no se agrego a la hoja Solicitudes.\nError: ' + err +
-      '\nEl panel la va a tomar igual con "Actualizar datos".'); } catch (_) {}
+    try {
+      var avCuerpo = 'La solicitud de ' + nombre + ' (' + ci + ' a ' + co + ') llego por email pero no se agrego a la hoja Solicitudes.\nError: ' + err +
+        '\nEl panel la va a tomar igual con "Actualizar datos".';
+      var avOp = {};
+      try { avOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Atención', tono: 'ambar', titulo: 'No se pudo agregar la solicitud a la hoja', cuerpo: avCuerpo }); } catch (_) {}
+      MailApp.sendEmail(DESTINO, 'Aviso: no se pudo agregar la solicitud a la hoja Solicitudes', avCuerpo, avOp);
+    } catch (_) {}
   }
   // CAMBIO 3: email de "solicitud recibida" al huesped, SOLO si eligio Email (no WhatsApp) y la fila se agrego.
   // Lo define el archivo SolicitudEmail (proyecto del panel, pegado aqui). Sigue en PRUEBA hasta SOLICITUD_EMAIL_REAL=1.
@@ -96,10 +101,11 @@ function guardarResena(p) {
   const nombre = t(p.nombre, 60), pais = t(p.pais, 60), mostrar = p.mostrar === 'si' ? 'Sí' : 'No';
   const mes = reserva.salida.slice(0, 7);
   hoja.appendRow([hoy, codigo, nombre, pais, estrellas, comentario, t(p.idioma, 2) || 'es', mostrar, mes, 'Pendiente']);
-  MailApp.sendEmail(DESTINO, 'Nueva reseña (' + estrellas + ' estrellas) - ' + codigo,
-    ['Nueva reseña pendiente de publicar.', '', 'Código: ' + codigo, 'Nombre: ' + (nombre || '-') + (pais ? ' · ' + pais : ''),
-     'Estrellas: ' + estrellas, 'Comentario: ' + comentario, '', 'Se publica desde el panel (Reseñas).'].join('\n'),
-    { name: 'Web Casa Bela Cembalo' });
+  const rsCuerpo = ['Nueva reseña pendiente de publicar.', '', 'Código: ' + codigo, 'Nombre: ' + (nombre || '-') + (pais ? ' · ' + pais : ''),
+     'Estrellas: ' + estrellas, 'Comentario: ' + comentario, '', 'Se publica desde el panel (Reseñas).'].join('\n');
+  const rsOp = { name: 'Web Casa Bela Cembalo' };
+  try { rsOp.htmlBody = emailAvisoHtml_({ etiqueta: estrellas + ' estrellas', tono: 'verde', titulo: 'Nueva reseña ' + codigo, cuerpo: rsCuerpo }); } catch (_) {}
+  MailApp.sendEmail(DESTINO, 'Nueva reseña (' + estrellas + ' estrellas) - ' + codigo, rsCuerpo, rsOp);
   return listo();
 }
 
