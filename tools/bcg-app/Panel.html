@@ -225,6 +225,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <button type="button" data-v="contratos">Contratos</button>
     <button type="button" data-v="clientes">Clientes</button>
     <button type="button" data-v="limpieza">Limpieza</button>
+    <button type="button" data-v="consumibles">Consumibles</button>
     <button type="button" data-v="mantenimiento">Mantenimiento</button>
     <button type="button" data-v="resenas">Reseñas</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
@@ -380,11 +381,15 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
   </section>
 
   <section id="v-limpieza" hidden>
-    <p class="muted">Limpieza profunda de cada salida y consumibles. La persona de limpieza completa el checklist desde un link privado en su celular; vos lo revisás y lo aprobás.</p>
-    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="con" aria-pressed="false">Consumibles</button><button type="button" data-t="enc" aria-pressed="false">Encargadas</button></div>
+    <p class="muted">Limpieza profunda de cada salida. La persona de limpieza completa el checklist desde un link privado en su celular; vos lo revisás y lo aprobás.</p>
+    <div class="tabs" id="lim-tabs"><button type="button" data-t="sal" aria-pressed="true">Salidas</button><button type="button" data-t="enc" aria-pressed="false">Encargadas</button></div>
     <div class="muted" id="lim-msg" aria-live="polite" style="margin-top:8px"></div>
     <div id="lim-body" style="margin-top:12px"><p class="muted">Cargando…</p></div>
     <div class="card" id="lim-det" style="margin-top:16px" hidden></div>
+  </section>
+  <section id="v-consumibles" hidden>
+    <p class="muted">Inventario de lo que se repone en la casa: lo que hay guardado, el mínimo para comprar y el nivel que dejó la limpieza.</p>
+    <div id="con-body" style="margin-top:12px"><p class="muted">Cargando…</p></div>
   </section>
   <section id="v-mantenimiento" hidden>
     <p class="muted">Problemas de la casa y revisiones periódicas. Elegí al encargado y mandale el aviso por WhatsApp desde el número de Bela Cembalo Group.</p>
@@ -461,9 +466,9 @@ document.getElementById("dm").addEventListener("click",()=>{const on=!document.d
 
 let LIMCACHED=false,LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();try{const c=JSON.parse(sessionStorage.getItem("bcg_limcache")||"null");if(c&&c.d&&!c.d.err&&Date.now()-c.t<21600000){LIMD=c.d;LIMCACHED=true}}catch(_){}
 // views
-const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",mantenimiento:"Mantenimiento"};
+const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",consumibles:"Consumibles",mantenimiento:"Mantenimiento"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{try{sessionStorage.setItem("bcg_vista",b.dataset.v)}catch(_){}document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="consumibles"){drawCon();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
 try{const v0=sessionStorage.getItem("bcg_vista"),b0=v0&&v0!=="hoy"&&TITLES[v0]?document.querySelector('nav button[data-v="'+v0+'"]'):null;if(b0){document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b0.setAttribute("aria-current","page");Object.keys(TITLES).forEach(k=>{$("v-"+k).hidden=k!==v0});$("vt").textContent=TITLES[v0];try{setActs(v0)}catch(_){}}}catch(_){}
 document.querySelectorAll("#lim-tabs button").forEach(b=>b.addEventListener("click",()=>{LIMTAB=b.dataset.t;limMsg("");drawLim()}));
 document.querySelectorAll("#mant-tabs button").forEach(b=>b.addEventListener("click",()=>{MANTTAB=b.dataset.t;limMsg("");drawMant()}));
@@ -1134,16 +1139,22 @@ async function limCargar(){
   try{LIMD=await limCall("limpiezaLista",{})}catch(e){LIMD={err:(e&&e.message)||String(e)}}
   LIMBUSY=false;LIMCACHED=false;try{if(LIMD&&!LIMD.err)sessionStorage.setItem("bcg_limcache",JSON.stringify({t:Date.now(),d:LIMD}))}catch(_){}
   try{drawLim()}catch(e){errBanner(e)}
+  try{if(!$("v-consumibles").hidden)drawCon()}catch(e){errBanner(e)}
   try{if(!$("v-hoy").hidden){drawHoy();drawManHoy()}}catch(e){errBanner(e)}
   try{if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}
 }
+function drawCon(){
+  const body=$("con-body");if(!body)return;
+  if(!LIMD){body.innerHTML='<p class="muted">Cargando…</p>';return}
+  if(LIMD.err){body.innerHTML='<div class="alert a-bad"><b>No se pudo cargar Consumibles.</b> '+esc(LIMD.err)+'</div>';return}
+  limDrawCon(body);stackTables()}
 function drawLim(){
   const body=$("lim-body"),det=$("lim-det");if(!body)return;
   document.querySelectorAll("#lim-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===LIMTAB));
   if(!LIMD){body.innerHTML='<p class="muted">Cargando…</p>';det.hidden=true;return}
   if(LIMD.err){body.innerHTML='<div class="alert a-bad"><b>No se pudo cargar Limpieza.</b> '+esc(LIMD.err)+'</div>';det.hidden=true;return}
   if(LIMTAB==="sal"){limTabla(body);if(LIMSEL&&(LIMD.salidas||[]).some(s=>s.codigo===LIMSEL))limAbrir(LIMSEL,true);else{LIMSEL=null;det.hidden=true}}
-  else{det.hidden=true;if(LIMTAB==="enc")limDrawEnc(body);else limDrawCon(body)}
+  else{det.hidden=true;limDrawEnc(body)}
   stackTables()}
 function limNuevaHtml(){const h=ymd(today);return'<div class="lim-f"><button type="button" class="btn" id="lim-new">+ Agregar limpieza</button></div><div class="lim-f" id="lim-newbox" hidden><label class="muted">Fecha <input type="date" id="lim-nf" value="'+h+'" style="min-height:40px;padding:0 10px;border:1px solid #d6c9b3;border-radius:10px"></label><input type="text" id="lim-nm" maxlength="100" placeholder="Motivo (ej: limpieza a fondo antes de obra)" aria-label="Motivo" style="flex:1;min-width:200px;min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><input type="text" id="lim-nr" maxlength="60" placeholder="Responsable (opcional)" aria-label="Responsable" style="min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><button type="button" class="btn" id="lim-nok">Crear limpieza</button></div>'}
 function limNuevaWire(body){const b=$("lim-new");if(!b)return;b.onclick=()=>{$("lim-newbox").hidden=!$("lim-newbox").hidden};
