@@ -1082,7 +1082,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{limAtn(at)}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';tabAviso(atx.length);
-  try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()});document.querySelectorAll("#h-atn a.h-gomant").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="mantenimiento"]').click()})}catch(e){errBanner(e)}
+  try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()});document.querySelectorAll("#h-atn a.h-gomant").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="mantenimiento"]').click()});document.querySelectorAll("#h-atn a.h-gocon").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="consumibles"]').click()})}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   try{const sc=$("h-solc"),sb=$("h-sol");if(sc&&sb){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
     const SHP=["Contrato revisado","Contrato enviado","Contrato firmado","Seña recibida"],SHL=["Nueva","Contrato revisado · falta enviarlo","Esperando firma","Esperando seña"];
@@ -1490,6 +1490,8 @@ function limAtn(at){
       at.push(atnFijo('<div class="alert a-bad"><b>Limpieza sin aprobar</b> · hoy ingresan huéspedes a las 16:00 ('+(falta>0?'faltan '+limDur(falta):'ya pasó la hora')+') · salida del '+limF(s.salida)+' · '+esc(s.estado)+' · '+s.avance+' % · <a href="#" class="h-golim">Ir a Limpieza</a></div>'))});
   (LIMD.incidencias||[]).filter(x=>x.prio==="Urgente"&&x.estado!=="Resuelta").forEach(x=>
     at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')));
+  const cb=(LIMD.consumibles||[]).filter(x=>x.comprar);
+  if(cb.length)at.push(atnFijo('<div class="alert a-warn"><b>Consumibles para comprar</b> · '+cb.map(x=>esc(x.nombre)+' ('+(x.inv===null||x.inv===undefined?"sin cargar":conNum(x.inv,x.u))+')').join(", ")+' · <a href="#" class="h-gocon">Ir a Consumibles</a></div>'));
   (LIMD.salidas||[]).filter(s=>s.vis&&s.vis.e==="Propuesta").forEach(s=>
     at.push(atnFijo('<div class="alert a-warn"><b>Propuesta de limpieza</b> · salida del '+limF(s.salida)+' · '+esc(s.vis.n||"La persona")+' propone '+limF(s.vis.f)+' · '+esc(s.vis.h)+' · <a href="#" class="h-golim">Responder en Limpieza</a></div>')));
   const pm=[],vistos={};(LIMD.incidencias||[]).forEach(x=>{if(x.vis&&x.vis.e==="Propuesta")pm.push([x.txt,x.vis])});
@@ -1931,7 +1933,8 @@ function drawCal(){const box=$("calbox");if(!ST&&mcp){box.innerHTML='<p class="m
       let inner=`<b>${d}</b>`;
       if(o){cl.push(o==="blk"||o==="gap"?"ob":chan(o)==="Airbnb"?"oa":"od");{const pv2=ymd(new Date(yy,mm,d-1)),nx2=ymd(new Date(yy,mm,d+1));if(occ(pv2)===o&&dt.getDay()!==1&&d!==1)cl.push("bc");if(occ(nx2)===o&&dt.getDay()!==0&&d!==n)cl.push("bn")}const first=o!=="blk"&&o!=="gap"&&k===ymd(o.ci);if(o==="blk"||o==="gap"){const pv=ymd(new Date(yy,mm,d-1));inner+=(occ(pv)!==o||dt.getDay()===1||d===1)?"<small>"+(o==="gap"?"Mín. noches":"Bloqueado")+"</small>":""}else if(first||dt.getDay()===1||d===1)inner+=`<small>${esc(o.name.split(" ")[0])}</small>`;}
       else{const p=pxv(k);if(p&&!past)inner+=`<small class="pr">${p}</small><small>${Math.round(p*(1-(PRX.discount||0.1)))}</small>`}
-      h+=`<button type="button" class="${cl.join(" ")}" data-k="${k}">${inner}</button>`}
+      let tt;if(o==="blk")tt="Bloqueado";else if(o==="gap")tt="No reservable: hueco menor a la estadía mínima";else if(o)tt=o.name+" · "+chan(o)+" · "+fd(o.ci)+" → "+fd(o.co);else{const p=pxv(k),ma=minFor(k,1),mb=minFor(k,6);tt="Libre"+(p?" · US$ "+p+" Airbnb · US$ "+Math.round(p*(1-(PRX.discount||0.1)))+" directo":"")+" · mínima "+(ma===mb?ma:ma+" (con 5 huéspedes "+minFor(k,5)+", con 6 o más "+mb+")")+" noches"}
+      h+=`<button type="button" class="${cl.join(" ")}" data-k="${k}" title="${esc(tt)}">${inner}</button>`}
     return h+"</div></div>"};
   const y2=cm===11?cy+1:cy,m2=(cm+1)%12;box.innerHTML=mk(cy,cm)+mk(y2,m2);
   box.querySelectorAll("button.cd[data-k]").forEach(b=>b.onclick=ev=>{clickDia(b.dataset.k,ev);drawCal();drawDia(selD);if(innerWidth<=640)$("cdia").scrollIntoView({behavior:"smooth"})});if(selD)drawDia(selD)}
