@@ -1174,7 +1174,7 @@ function limDrawEnc(body){
       limBtn(b,"Borrando…","✓ Borrada",async()=>{const p=await limCall("limpiezaEncargadaBorrar",{fila:+tr.dataset.f,nombre:tr.dataset.n});limMsg("Encargada borrada.");listo(p)})}})}
 function mantEnvHtml(x,tipo,ref,px){
   const E=(LIMD&&LIMD.encargados)||[];
-  if(!E.length)return'<span class="muted">Cargá encargados en Mantenimiento › Encargados.</span>';
+  if(!E.length)return'<span class="muted">Cargá encargados en Mantenimiento › Encargados.</span>'+(x.vis?'<div class="mant-c">'+visHtml(x.vis,"mant",tipo+"|"+(tipo==="grp"?x.f1:x.fila)+"|"+encodeURIComponent(tipo==="grp"?x.n1:ref))+'</div>':'');
   const cur=x.resp||"",fuera=cur&&!E.some(e=>e.nombre===cur);
   return'<div class="mant-c"><select class="mant-es" data-t="'+tipo+'" data-f="'+x.fila+'" data-r="'+esc(ref)+'" aria-label="Encargado"><option value="">Elegir encargado…</option>'+E.map(e=>'<option value="'+e.fila+'"'+(e.nombre===cur?" selected":"")+'>'+esc(e.nombre)+(e.esp?' · '+esc(e.esp):'')+'</option>').join("")+'</select>'
     +'<button type="button" class="btn lim-send mant-send" id="m-b-'+(px||"p")+tipo+x.fila+'">'+(tipo==="grp"?"💬 Enviar lista por WhatsApp":"💬 Enviar por WhatsApp")+'</button>'
