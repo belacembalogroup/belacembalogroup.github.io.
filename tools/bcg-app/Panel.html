@@ -1449,17 +1449,20 @@ function limConEditar(body){
       b.disabled=true;b.textContent="Agregando…";
       CONQ.then(()=>limCall("limConsAgregar",{nombre:n,u:AU,min:AM,inv:AI})).then(p=>{LIMD.consumibles=p.consumibles;LIMD.movs=p.movs;AN="";AM="";AI="";draw();d.querySelector("#ce-msg").textContent="Consumible agregado."}).catch(e=>{b.disabled=false;b.textContent="Agregar";msg(e.message,true)})};
     d.querySelector("#ce-gu").onclick=async function(){
-      const b=this,tareas=[];
+      const tareas=[];
       C.forEach(x=>{
         const u=DU[x.nombre],m=DM[x.nombre],v=DI[x.nombre],pl={fila:x.fila,nombre:x.nombre};let ch=0;
         if(u!==undefined&&u!==x.u){pl.u=u;ch=1}
         if(m!==undefined&&String(m)!==""&&Number(m)!==Number(x.min)){pl.min=m;ch=1}
         if(v!==undefined&&String(v)!==""&&Number(v)!==Number(x.inv)){pl.inv=v;ch=1}
-        if(ch)tareas.push(()=>limCall("limConsConfig",pl))});
+        if(ch){tareas.push(()=>limCall("limConsConfig",pl));
+          const nu=pl.u||x.u;if(pl.u)x.u=pl.u;
+          if(pl.min!==undefined)x.min=Number(pl.min);else if(pl.u)x.min=nu==="u"?4:100;
+          if(pl.inv!==undefined)x.inv=Number(pl.inv);
+          x.estado=x.inv===null||x.inv===undefined?"Sin cargar":x.inv<=0?"Sin inventario":x.inv<=x.min?"Comprar":"Hay";x.comprar=x.estado==="Comprar"||x.estado==="Sin inventario"}});
       if(!tareas.length){msg("No hay cambios para guardar.");return}
-      b.disabled=true;b.textContent="Guardando…";
-      try{await CONQ;for(const t of tareas)await t();await limCargar();limMsg("Inventario guardado.");cierra()}
-      catch(e){b.disabled=false;b.textContent="Guardar";msg(e.message,true)}}};
+      cierra();limMsg("Guardando…");
+      CONQ.then(()=>Promise.all(tareas.map(t=>t()))).then(()=>{limMsg("Inventario guardado.");limCargar()}).catch(e=>{limMsg(e.message,true);limCargar()})}};
   draw()}
 function drawLimHoy(){
   const c=$("h-lim");if(!c)return;
