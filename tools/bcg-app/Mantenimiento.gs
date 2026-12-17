@@ -544,6 +544,37 @@ function mantEnviar(a) {
     return out;
   });
 }
+function mantEnviarGrupo(a) {
+  return limLock_(function () {
+    var cada = parseInt(a.cada, 10) || 0;
+    if (cada < 1) return { error: 'nf' };
+    var sh = limHoja_('Preventivo'), n = sh.getLastRow();
+    if (n < 2) return { error: 'nf' };
+    var vals = sh.getRange(2, 1, n - 1, 7).getValues(), filas = [];
+    for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).trim() && limAbs_(vals[i][1], 90) === cada) filas.push({ fila: i + 2, row: vals[i] });
+    if (!filas.length) return { error: 'nf' };
+    var enc = null; mantEncargados_().forEach(function (e) { if (e.fila === parseInt(a.enc, 10) && e.nombre === String(a.nombre || '').trim()) enc = e; });
+    if (!enc) return { error: 'encargado', msg: 'No encontré a esa persona. Actualizá los datos.' };
+    filas.forEach(function (f) { sh.getRange(f.fila, 6).setNumberFormat('@').setValue(limTexto_(enc.nombre, 60)); });
+    function res() {
+      return filas.map(function (f) { return { fila: f.fila, resp: limTexto_(enc.nombre, 60), enviada: limJson_(sh.getRange(f.fila, 7).getValue(), null) }; });
+    }
+    if (!a.enviar) return { ok: true, tareas: res() };
+    var wa = mantWaEstado_();
+    if (!wa.activo) return { error: 'apagado', msg: 'El envío por WhatsApp de Mantenimiento está apagado (falta la propiedad WHATSAPP_MANTENIMIENTO=1). La persona quedó como responsable.', tareas: res() };
+    var todas = filas.every(function (f) { return !!limJson_(f.row[6], null); });
+    if (todas && !a.forzar) return { error: 'ya', msg: 'Ya se envió.', tareas: res() };
+    var para = wa.prueba ? waProp_('WHATSAPP_PRUEBA_A') : enc.tel;
+    if (!para) return { error: 'prueba', msg: 'Falta la propiedad WHATSAPP_PRUEBA_A (tu número de prueba).', tareas: res() };
+    var lista = filas.map(function (f) { return limTexto_(f.row[0], 80); }).join(', ');
+    var tarea = limTexto_('Revisión cada ' + cada + (cada === 1 ? ' día' : ' días') + ' (' + filas.length + '): ' + lista, 700);
+    var env = waEnviarPlantilla_(para, MANT_WA_PLANTILLA, 'es_AR', [enc.nombre.split(/\s+/)[0], tarea, 'Casa', 'Revisión periódica']);
+    if (!env.ok) return { error: 'meta', msg: 'No se pudo enviar el WhatsApp: ' + limTexto_(env.error, 200), tareas: res() };
+    var reg = JSON.stringify({ n: enc.nombre, ts: limAhora_(), m: wa.prueba ? 'prueba' : 'real' });
+    filas.forEach(function (f) { sh.getRange(f.fila, 7).setNumberFormat('@').setValue(reg); });
+    return { ok: true, modo: wa.prueba ? 'prueba' : 'real', tareas: res() };
+  });
+}
 function limpiezaAprobar(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
