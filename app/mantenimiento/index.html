@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1d24">
+<title>Mantenimiento · Casa Bela Cembalo</title>
+<link rel="icon" href="/atlantida/favicon.png" type="image/png">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{background:#f5f0e8;-webkit-text-size-adjust:100%}
+body{margin:0;color:#0f1d24;font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:#0f1d24;color:#fff;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top))}
+.top b{display:block;font:600 20px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.01em}
+.top span{display:block;font-size:14px;opacity:.75;margin-top:2px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 0}
+.card{background:#fff;border:1px solid #e2dccf;border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.h1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.h1 h1{margin:0;font:600 26px/1.15 Georgia,"Times New Roman",serif}
+.badge{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;background:#ece4d6;white-space:nowrap}
+.badge.en{background:#fde9c8}.badge.li{background:#d9ecf7}.badge.ap{background:#d5efd9}
+.line{margin:8px 0 0}
+.line small{display:block;color:#5a6266;font-size:15px}
+.alert{background:#b3261e;color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.note{background:#fff7e0;border:1px solid #ecd58a;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.note b{display:block;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#7a5b00;margin-bottom:4px}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ok-msg{background:#e3f3e6;border:1px solid #b6dcbd;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600}
+.bar{height:14px;border-radius:99px;background:#e6dfd1;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:#2e7d4f;border-radius:99px;transition:width .25s}
+.pt{display:flex;justify-content:space-between;font-weight:700}
+.area{background:#fff;border:1px solid #e2dccf;border-radius:18px;margin-bottom:12px;overflow:hidden}
+.ah{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:12px 16px;background:none;border:0;text-align:left;cursor:pointer}
+.ah .nm{flex:1;font-weight:700;font-size:19px;overflow-wrap:anywhere}
+.ah .ct{font-weight:700;font-size:15px;background:#ece4d6;border-radius:99px;padding:3px 11px;white-space:nowrap}
+.ah .ct.full{background:#d5efd9;color:#1b5e33}
+.ah .ch{width:12px;height:12px;border-right:3px solid #0f1d24;border-bottom:3px solid #0f1d24;transform:rotate(45deg);transition:transform .15s;margin:0 4px 4px 0;flex:none}
+.ah[aria-expanded=true] .ch{transform:rotate(-135deg);margin:4px 4px 0 0}
+.ab{border-top:1px solid #eee7da;padding:4px 0 14px}
+.tk{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 16px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.tk input{position:absolute;opacity:0;width:1px;height:1px}
+.tk .bx{flex:none;width:34px;height:34px;border-radius:10px;border:3px solid #8a9296;background:#fff;display:flex;align-items:center;justify-content:center}
+.tk input:checked+.bx{background:#2e7d4f;border-color:#2e7d4f}
+.tk input:checked+.bx::after{content:"";width:10px;height:18px;border-right:4px solid #fff;border-bottom:4px solid #fff;transform:rotate(45deg) translate(-1px,-2px)}
+.tk input:focus-visible+.bx{outline:3px solid #e2694f;outline-offset:2px}
+.tk .tx{flex:1;overflow-wrap:anywhere}
+.tk input:checked~.tx{color:#5a6266}
+.ro .tk{cursor:default;opacity:.8}
+.gd{padding:0 16px 8px 64px}
+.gb{background:none;border:0;padding:6px 0;min-height:40px;color:#0f4c5c;font-weight:700;font-size:15px;text-decoration:underline;cursor:pointer}
+.gl{margin:2px 0 6px;padding-left:20px;font-size:15px;color:#3b464b}
+.gl li{margin:4px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;padding:8px 16px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 20px;border-radius:999px;border:2px solid #0f1d24;background:#fff;font-weight:700;font-size:17px;cursor:pointer;flex:1 1 auto}
+.btn.pri{background:#0f1d24;color:#fff}
+.btn.red{border-color:#b3261e;color:#b3261e}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn:focus-visible,.ah:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
+.st{padding:6px 16px 0;font-size:15px;color:#5a6266;min-height:24px}
+.st.bad{color:#b3261e;font-weight:600}
+.bot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2dccf;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:10}
+.bot div{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bot .btn{flex:1}
+.bot .btn.sm{flex:0 0 auto;padding:0 16px}
+.ov{position:fixed;inset:0;background:rgba(15,29,36,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font:600 24px/1.15 Georgia,"Times New Roman",serif}
+.sheet p{margin:0 0 12px}
+.sheet label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
+.sheet select,.sheet textarea{width:100%;font-size:18px;border:2px solid #c9c0ad;border-radius:12px;padding:12px;background:#fff}
+.sheet textarea{min-height:120px;resize:vertical}
+.sheet label.btn{display:flex;font-size:17px;margin:14px 0 0;width:100%}
+.sheet .urg{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-weight:700;font-size:18px;min-height:48px}
+.sheet .urg input{width:28px;height:28px;flex:none}
+.sheet .row{display:flex;gap:10px;margin-top:16px}
+.sheet .err{color:#b3261e;font-weight:600;min-height:22px;margin:8px 0 0}
+.msg{max-width:640px;margin:40px auto;padding:0 18px;text-align:center}
+.msg h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 10px}
+.msg p{margin:0 0 16px;color:#3b464b}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(100px + env(safe-area-inset-bottom));max-width:612px;margin:0 auto;background:#0f1d24;color:#fff;border-radius:14px;padding:14px 16px;font-weight:600;z-index:30;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.toast.bad{background:#b3261e}
+[hidden]{display:none!important}
+
+.big{font:600 24px/1.2 Georgia,"Times New Roman",serif;margin:6px 0 2px}
+.kv{margin:10px 0 0}.kv small{display:block;color:#5a6266;font-size:14px;letter-spacing:.03em;text-transform:uppercase}
+.kv b{display:block;font-size:20px;overflow-wrap:anywhere}
+.fm label{display:block;font-weight:700;font-size:15px;margin:14px 0 4px}
+.fm input{width:100%;font-size:19px;border:2px solid #c9c0ad;border-radius:12px;padding:12px;background:#fff;min-height:54px}
+.fm .hint{font-size:14px;color:#5a6266;margin:4px 0 0}
+.fm .err{color:#b3261e;font-weight:600;min-height:22px;margin:10px 0 0}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.stack .btn{flex:none;width:100%}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
+</style>
+</head>
+<body style="padding-bottom:calc(24px + env(safe-area-inset-bottom))">
+<div class="top"><b>Casa Bela Cembalo</b><span>Mantenimiento</span></div>
+<div id="app"><div class="msg"><p>Cargando…</p></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(function(){
+"use strict";
+const FIRMA_URL="https://script.google.com/macros/s/AKfycbzhNWeAKw_qXWErkspxZFSDqQd1CeJzl17IQG-EpIZGyaSAQ5-nulxxCptwNeZ1GDdP/exec";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let T="",V=null,BUSY=false,SHOW=false,TO=0;
+const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+function token(){const h=decodeURIComponent((location.hash||"").replace(/^#/,"")).trim();return /^[A-Za-z0-9]{8,64}$/.test(h)?h:""}
+function fd(s){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||""));if(!m)return"";const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return DIAS[d.getUTCDay()]+" "+m[3]+"/"+m[2]+"/"+m[1]}
+function fh(s){const m=/^(\d{1,2}):(\d{2})/.exec(String(s||""));return m?(("0"+m[1]).slice(-2)+":"+m[2]):""}
+function hoy(){const d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function toast(t,bad){const e=$("toast");e.textContent=t;e.className="toast"+(bad?" bad":"");e.hidden=false;clearTimeout(TO);TO=setTimeout(()=>{e.hidden=true},4200)}
+async function get(tipo){try{const r=await fetch(FIRMA_URL+"?tipo="+tipo+"&t="+encodeURIComponent(T));return await r.json()}catch(e){return{error:"red"}}}
+async function post(o){o.t=T;try{const r=await fetch(FIRMA_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});return await r.json()}catch(e){return{error:"red"}}}
+function showError(code,retry){
+  const e=ERR[code]||ERR.fallo;
+  $("app").innerHTML='<div class="msg"><h1>'+esc(e[0])+'</h1><p>'+esc(e[1])+'</p>'+((code==="fallo"||code==="red"||code==="espera")?'<button class="btn pri" id="retry" style="flex:none">Reintentar</button>':'')+'</div>';
+  const r=$("retry");if(r)r.onclick=retry;
+}
+function actionErr(c){
+  return c==="espera"?"Hubo muchos intentos. Probá más tarde.":
+   c==="red"?"Sin conexión. Probá de nuevo.":
+   c==="fecha"?"La fecha o la hora no sirven. Elegí una fecha desde hoy.":
+   c==="presupuesto"?"Revisá el presupuesto: tiene que ser un número mayor que cero.":
+   c==="estado"?"Esto ya cambió. Se actualizó la pantalla.":
+   c==="vencido"?"Este link venció. Pedile uno nuevo al propietario.":
+   c==="cancelada"?"Esta tarea fue cancelada.":
+   c==="aprobada"?"Ya está aprobada.":
+   "No se pudo guardar. Probá de nuevo.";
+}
+
+const ERR={
+ nf:["Este link no sirve","Pedile uno nuevo al propietario."],
+ vencido:["Este link venció","Pedile uno nuevo al propietario."],
+ cancelada:["Esta tarea fue cancelada","Consultá con el propietario."],
+ espera:["Hubo muchos intentos","Probá de nuevo en unos minutos."],
+ aprobada:["Tarea aprobada","Gracias, ya está confirmada."],
+ fallo:["No se pudo cargar","Probá de nuevo en un rato. Si sigue igual, avisale al propietario."],
+ red:["Sin conexión","Revisá tu internet y probá de nuevo."]
+};
+function pesos(n){n=Math.round(Number(n)||0);return "U "+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
+function det(p){return '<div class="kv"><small>Fecha y hora</small><b>'+esc(fd(p.fecha))+(p.hora?' · '+esc(fh(p.hora))+' h':'')+'</b></div><div class="kv"><small>Presupuesto</small><b>'+esc(pesos(p.presupuesto))+'</b></div>'}
+function form(pref,tit,btn){
+  return '<div class="card fm"><div class="big">'+esc(tit)+'</div>'+
+   '<label for="pf">Fecha</label><input type="date" id="pf" min="'+hoy()+'" value="'+esc(pref&&pref.fecha||"")+'">'+
+   '<label for="ph">Hora</label><input type="time" id="ph" value="'+esc(fh(pref&&pref.hora))+'">'+
+   '<label for="pp">Presupuesto en pesos uruguayos (U)</label><input type="text" id="pp" inputmode="numeric" autocomplete="off" placeholder="Ej: 3500" value="'+(pref&&pref.presupuesto?esc(String(Math.round(pref.presupuesto))):"")+'">'+
+   '<p class="hint">Solo números, sin puntos ni símbolos.</p>'+
+   '<div class="err" id="fe" role="alert"></div>'+
+   '<div class="stack"><button class="btn pri" id="env">'+esc(btn)+'</button>'+(SHOW&&V.estado==="Contrapropuesta"?'<button class="btn" id="vol">Volver</button>':'')+'</div></div>';
+}
+function render(){
+  const e=V.estado,p=V.propuesta;
+  let h='<main>';
+  h+='<div class="card"><div class="h1"><h1>Mantenimiento</h1><span class="badge '+(e==="Aprobada"?"ap":(e==="Propuesta"||e==="Contrapropuesta")?"li":"en")+'">'+esc(e==="Pendiente"?"Por confirmar":e==="Contrapropuesta"?"Para responder":e)+'</span></div>';
+  h+='<div class="kv"><small>Tarea</small><b>'+esc(V.tarea)+'</b></div>';
+  if(V.lugar)h+='<div class="kv"><small>Lugar</small><b>'+esc(V.lugar)+'</b></div>';
+  if(V.prioridad)h+='<div class="kv"><small>Prioridad</small><b>'+esc(V.prioridad)+'</b></div>';
+  h+='</div>';
+  if(e==="Pendiente"){
+    h+='<div class="card"><p style="margin:0">'+(V.nombre?esc(V.nombre)+', p':'P')+'roponé cuándo podés hacerlo y cuánto cuesta.</p></div>'+form(null,"Tu propuesta","Enviar propuesta");
+  }else if(e==="Propuesta"){
+    h+='<div class="card"><div class="big">Tu propuesta</div>'+(p?det(p):'')+'</div><div class="ok-msg">Estamos esperando la respuesta del propietario. Te avisamos por WhatsApp.</div>';
+  }else if(e==="Contrapropuesta"){
+    h+='<div class="card"><div class="big">Propuesta del propietario</div>'+(p?det(p):'')+
+       '<div class="stack"><button class="btn pri" id="ok">Acepto</button>'+(SHOW?'':'<button class="btn" id="otra">Quiero proponer otra</button>')+'</div></div>';
+    if(SHOW)h+=form(p,"Tu nueva propuesta","Enviar propuesta");
+  }else if(e==="Aprobada"){
+    h+='<div class="card"><div class="big">Confirmado</div>'+(p?det(p):'')+'</div><div class="ok-msg">¡Gracias! Te vamos a recordar un día antes.</div>';
+  }else if(e==="Rechazada"){
+    h+='<div class="note"><b>Cambio necesario</b><p>El propietario no pudo aceptar la propuesta. Enviá una nueva.</p></div>'+form(p,"Tu nueva propuesta","Enviar propuesta");
+  }else{h+='<div class="msg"><p>Estado desconocido.</p></div>'}
+  h+='</main>';
+  $("app").innerHTML=h;
+  const b=$("ok");if(b)b.onclick=aceptar;
+  const o=$("otra");if(o)o.onclick=()=>{SHOW=true;render();const x=$("pf");if(x)x.scrollIntoView({block:"center"})};
+  const v=$("vol");if(v)v.onclick=()=>{SHOW=false;render()};
+  const s=$("env");if(s)s.onclick=proponer;
+  const pp=$("pp");if(pp)pp.oninput=()=>{pp.value=pp.value.replace(/\D/g,"").slice(0,9)};
+}
+async function load(){
+  if(!T){showError("nf",load);return}
+  $("app").innerHTML='<div class="msg"><p>Cargando…</p></div>';
+  const j=await get("mant_conf");
+  if(!j||j.error||j.ok===false){showError((j&&j.error)||"fallo",load);return}
+  V=j;SHOW=false;render();
+}
+async function accion(o,okmsg){
+  if(BUSY)return;BUSY=true;
+  document.querySelectorAll("#app .btn").forEach(b=>b.disabled=true);
+  const r=await post(o);BUSY=false;
+  if(r&&r.ok){toast(okmsg);await load();return}
+  const c=(r&&r.error)||"fallo";
+  if(c==="estado"||c==="aprobada"){toast(actionErr(c),true);await load();return}
+  document.querySelectorAll("#app .btn").forEach(b=>b.disabled=false);
+  const fe=$("fe");if(fe)fe.textContent=actionErr(c);toast(actionErr(c),true);
+}
+function aceptar(){accion({tipo:"mant_aceptar"},"Aceptado. Gracias.")}
+function proponer(){
+  const f=$("pf").value,h=$("ph").value,pr=$("pp").value.replace(/\D/g,""),fe=$("fe");fe.textContent="";
+  if(!f||!h){fe.textContent="Elegí la fecha y la hora.";return}
+  if(f<hoy()){fe.textContent="La fecha tiene que ser desde hoy.";return}
+  if(!pr||+pr<=0){fe.textContent="Escribí el presupuesto en pesos (solo números).";return}
+  accion({tipo:"mant_proponer",fecha:f,hora:h,presupuesto:+pr},"Propuesta enviada. Gracias.");
+}
+T=token();load();
+})();
+</script>
+</body>
+</html>
