@@ -1388,7 +1388,7 @@ function drawMantHoy(){
 function clBar(pct,min,edit){
   return'<div class="cl-lv">'+[0,25,50,75,100].map((v,n)=>{const c=Math.round(Number(pct)/25)*25===v?(Number(pct)<=Number(min)?" cl-on":" cl-ok"):"";return edit?'<button type="button" data-cv="'+v+'" class="'+c.trim()+'">'+v+'</button>':'<span class="'+c.trim()+'">'+v+'</span>'}).join("")+'</div>'}
 function conNum(v,u){const n=Math.round(Number(v)*100)/100;return u==="u"?String(n):n+" %"}
-function conCasa(x){const lo=Number(x.pct)<50,k=Math.round(Number(x.pct)/25)*25;
+function conCasa(x){const u=x.u==="u",lo=Number(x.pct)<50,k=Math.round(Number(x.pct)/25)*25;
   return'<div class="cl-lv" style="width:210px">'+[0,25,50,75,100].map(v=>'<span'+(k===v?' class="'+(lo?"cl-on":"cl-ok")+'"':'')+'>'+(u?v/25:v)+'</span>').join("")+'</div>'}
 function conPrompt(tit,txt,ph,ok,fn){
   const old=document.getElementById("cpmod");if(old)old.remove();
