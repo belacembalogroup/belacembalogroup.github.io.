@@ -412,6 +412,7 @@ const sStart=new Date(SEASON-1,10,1),sEnd=new Date(SEASON,10,1);
 function errBanner(e){try{const g=document.getElementById("gmsg");if(g){g.hidden=false;g.textContent="Error en el panel: "+((e&&e.message)||e)}}catch(_){}}
 window.addEventListener("error",ev=>errBanner(ev.error||ev.message));window.addEventListener("unhandledrejection",ev=>errBanner(ev.reason));
 let ST=null,CL=null,GA=null,ZO=null,mcp=null,selC=null,filt="prox";
+window.__T=[];const tm=l=>{try{__T.push(l+": "+(performance.now()/1000).toFixed(1)+" s");let e=document.getElementById("tmr");if(!e){e=document.createElement("div");e.id="tmr";e.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(0,0,0,.82);color:#fff;font:11px/1.45 monospace;padding:6px 9px;border-radius:8px;max-width:92vw;white-space:pre-wrap;cursor:pointer";e.onclick=()=>e.remove();(document.body||document.documentElement).appendChild(e)}e.textContent="Tiempos (toca para cerrar)\n"+__T.join("\n")}catch(_){}};tm("HTML listo");
 let LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();
 // views
 const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",mantenimiento:"Mantenimiento"};
@@ -447,7 +448,7 @@ async function loadAll(fresh,auto){
   $("gmsg").hidden=true;
   if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
   try{if(!sessionStorage.getItem("bcg_hojas")){await Promise.all(["Avisos vistos","Avisos propios"].map(n=>mcp.callTool("BCG","asegurarHoja",{nombre:n}).catch(()=>{})));sessionStorage.setItem("bcg_hojas","1")}}catch(_){}
-  await prefetch(1,fresh);
+  await prefetch(1,fresh);tm("hojas leidas (1 llamada)");
   try{
     const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
@@ -469,7 +470,7 @@ async function loadAll(fresh,auto){
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}tm("panel dibujado");stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
 }
 
 let EXTRA=false;
@@ -482,7 +483,7 @@ async function loadExtra(fresh){if(EXTRA||!mcp)return;EXTRA=true;try{
   try{RVW=await get("'Hoja 1'!A1:K400",RESENAS)}catch(_){RVW=null}
   try{const ac=await get("Accesos!A1:C400");ACC=(ac[0]&&ac[0][0]==="Fecha"&&ac[0][2]==="Resultado")?ac.slice(1):null}catch(_){ACC=null}
   [drawHoy,drawPend].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{if(!$("v-docs").hidden)drawDocs()}catch(e){errBanner(e)}
-}catch(e){errBanner(e)}finally{EXTRA=false}}
+}catch(e){errBanner(e)}finally{EXTRA=false;tm("fase 2 lista")}}
 
 // ---- Solicitudes ----
 const SCOL=[23,13,14,15,16,17,18,19,20,25];
@@ -920,7 +921,7 @@ let RESP=null,ACC=null;
 let SYNC=null;
 // ---- WhatsApp recibidos (webhook) ----
 var WAM=null,WAERR="",WANOTE="",WADR={},WATR={},WAAV=[];
-async function loadWA(){try{const r=await mcp.callTool("BCG","whatsappLista",{});const o=pj(r.payload)||{};WAM=o.mensajes||[];WAAV=o.avisos||[];WAERR=""}catch(e){WAM=null;WAERR=(e&&e.message)||String(e)}try{drawWA()}catch(e){errBanner(e)}}
+async function loadWA(){try{const r=await mcp.callTool("BCG","whatsappLista",{});const o=pj(r.payload)||{};WAM=o.mensajes||[];WAAV=o.avisos||[];WAERR="";tm("WhatsApp listo")}catch(e){WAM=null;WAERR=(e&&e.message)||String(e)}try{drawWA()}catch(e){errBanner(e)}}
 function drawWA(){const b=$("h-wa");if(!b)return;
   if(WAERR){b.hidden=false;b.innerHTML='<h2>WhatsApp recibidos</h2><p class="muted">No se pudieron leer los mensajes: '+esc(WAERR)+'</p>';return}
   if(!WAM||(!WAM.length&&!WANOTE&&!WAAV.length)){b.hidden=true;return}
@@ -943,7 +944,7 @@ function drawWA(){const b=$("h-wa");if(!b)return;
       else{x.disabled=false;delete x.dataset.c;x.textContent=tr?"Traducir y enviar":"Enviar respuesta";st.textContent="No se envió: "+(o.error||"error desconocido")}}
     catch(e){x.disabled=false;delete x.dataset.c;x.textContent=tr?"Traducir y enviar":"Enviar respuesta";st.textContent="No se envió: "+((e&&e.message)||e)}}});
   b.querySelectorAll("button[data-wa]").forEach(x=>{x.onclick=async()=>{const m=WAM[+x.dataset.wa];x.disabled=true;try{await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id});delete WADR[m.id];delete WATR[m.id];WAM=WAM.filter(y=>y!==m);drawWA()}catch(e){x.disabled=false;errBanner(e)}}})}
-async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
+async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null;tm("sincronizacion lista")}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
 function drawSync(){const el=$("h-sync");if(!el)return;
   if(!SYNC||!SYNC.ok){el.innerHTML='<p class="muted">Todavía no hay datos de la sincronización (se anota desde la próxima corrida).</p>';return}
   const t=Date.parse(SYNC.ok),min=Math.max(0,Math.round((Date.now()-t)/60000)),errP=String(SYNC.err||"").split("|"),fail=!!SYNC.err&&Date.parse(errP[0])>t;
@@ -1030,7 +1031,7 @@ async function limCargar(){
   if(!mcp)return;
   LIMBUSY=true;
   try{LIMD=await limCall("limpiezaLista",{})}catch(e){LIMD={err:(e&&e.message)||String(e)}}
-  LIMBUSY=false;
+  LIMBUSY=false;tm("Limpieza lista");
   try{drawLim()}catch(e){errBanner(e)}
   try{if(!$("v-hoy").hidden)drawHoy()}catch(e){errBanner(e)}
   try{if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}
@@ -1499,7 +1500,7 @@ const num2=n=>n.toLocaleString("es-UY",{minimumFractionDigits:2,maximumFractionD
 const udd=n=>"US$ "+num2(n);
 let CARP=null;
 function carpLink(s){try{if(!CARP||!s.cod)return"–";const c=String(s.cod);for(const k in CARP){if(k.indexOf(c)>=0)return`<a class="vf" href="${esc(CARP[k])}" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Ver archivos</a>`}}catch(_){}return"–"}
-async function loadCarp(){try{const r=await mcp.callTool("BCG","carpetasReservas",{});const o=pj(r.payload);CARP=o&&typeof o==="object"&&!o.error?o:null}catch(_){CARP=null}try{drawRes()}catch(e){errBanner(e)}}
+async function loadCarp(){try{const r=await mcp.callTool("BCG","carpetasReservas",{});const o=pj(r.payload);CARP=o&&typeof o==="object"&&!o.error?o:null;tm("carpetas listas")}catch(_){CARP=null}try{drawRes()}catch(e){errBanner(e)}}
 function drawRes(){if(!ST)return;let r=ST.slice();
   if(filt==="prox")r=r.filter(s=>s.co>=today).sort((a,b)=>a.ci-b.ci);else if(filt==="temp")r=r.filter(s=>s.ci>=sStart&&s.ci<sEnd).sort((a,b)=>a.ci-b.ci);else r.sort((a,b)=>b.ci-a.ci);
   $("rbody").innerHTML=r.map(s=>{const c=chan(s),okb=/^s[ií]/i.test(s.bank),st=/hist/i.test(s.st)?"p-off":/cancel/i.test(s.st)?"p-warn":"p-ok";
@@ -1941,7 +1942,7 @@ try{(function(){
     $("as-go").addEventListener("click",()=>{clearTimeout(tm);tm=null})})();
   $("as-go").onclick=send;$("as-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 })()}catch(e){errBanner(e)}
-(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;if(mcp){cargarPriv();cartelModo()}await loadAll(false);initCal();try{const v=sessionStorage.getItem("bcg_vista");const b=v&&v!=="hoy"&&TITLES[v]?document.querySelector('nav button[data-v="'+v+'"]'):null;if(b)b.click()}catch(e){errBanner(e)}});
+(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(async m=>{mcp=m;tm("conexion lista");if(mcp){cargarPriv();cartelModo()}await loadAll(false);tm("loadAll termino");initCal();try{const v=sessionStorage.getItem("bcg_vista");const b=v&&v!=="hoy"&&TITLES[v]?document.querySelector('nav button[data-v="'+v+'"]'):null;if(b)b.click()}catch(e){errBanner(e)}});
 }
 </script>
 </body>
