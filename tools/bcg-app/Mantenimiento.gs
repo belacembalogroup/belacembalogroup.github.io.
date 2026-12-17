@@ -1038,21 +1038,53 @@ function resumenSemanalArmar_() {
   if (t.length) t.push('Abrí el panel para ver el detalle.');
   return t.join('\n');
 }
-/** PDF del resumen (mismo diseño simple que el botón «Imprimir / PDF» del panel). */
-function resumenSemanalPdf_(cuerpo) {
-  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
-  var f = limHoy_().split('-'), fecha = f[2] + '/' + f[1] + '/' + f[0];
-  var html = '<html><body style="font-family:Arial,sans-serif;color:#222;font-size:13px"><h1 style="font-family:Georgia,serif;font-weight:normal;color:#a8875b;margin:0">Bela Cembalo Group</h1>' +
-    '<p style="margin:2px 0 18px;color:#666">Resumen semanal de la casa · ' + fecha + '</p>';
-  String(cuerpo).split('\n').forEach(function (l) {
-    if (!l.trim()) return;
-    var m = /^([^:]{1,60}):\s+(.+)$/.exec(l);
-    if (/:$/.test(l)) html += '<h3 style="margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px">' + esc(l.slice(0, -1)) + '</h3>';
-    else if (m) html += '<p style="margin:3px 0"><b>' + esc(m[1]) + '</b> — ' + esc(m[2]) + '</p>';
-    else html += '<p style="margin:10px 0;color:#666">' + esc(l) + '</p>';
+/** Datos del resumen en forma de tablas: consumibles para comprar y mantenimiento vencido o por vencer (7 días). */
+function resumenSemanalDatos_() {
+  var f = function (v, u) { return v === null || v === undefined ? '—' : v + (u === 'u' ? ' U' : ' %'); };
+  var cons = limConsumibles_().filter(function (c) { return c.comprar; }).map(function (c) {
+    var q = limConsComprar_(c);
+    return [c.nombre, f(c.inv, c.u), f(c.min, c.u), f(c.max, c.u), q + (q === 1 ? ' unidad' : ' unidades')];
   });
-  html += '</body></html>';
-  return Utilities.newBlob(html, 'text/html', 'resumen.html').getAs('application/pdf').setName('Resumen-semanal-' + limHoy_() + '.pdf');
+  var prev = limPreventivo_().filter(function (p) { return p.dias !== null && p.dias <= 7; }).sort(function (a, b) { return a.dias - b.dias; }).map(function (p) {
+    var v = p.vence ? p.vence.split('-').reverse().join('/') : '—';
+    return [p.nombre, p.dias < 0 ? 'vencida hace ' + (-p.dias) + (p.dias === -1 ? ' día' : ' días') : p.dias === 0 ? 'vence hoy' : 'vence en ' + p.dias + (p.dias === 1 ? ' día' : ' días'), v];
+  });
+  return { cons: cons, prev: prev };
+}
+/** HTML de una tabla estilo planilla (encabezado sombreado, líneas, letra grande). La última columna de consumibles va en negrita. */
+function limPdfTabla_(titulo, cols, filas, negritaUltima) {
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var h = '<h2 style="font-size:20px;margin:26px 0 8px;color:#333">' + esc(titulo) + '</h2><table border="1" cellpadding="9" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:16px;border:1px solid #888"><tr>';
+  cols.forEach(function (c) { h += '<th align="left" bgcolor="#efe7d6" style="font-size:15px;border:1px solid #888">' + esc(c) + '</th>'; });
+  h += '</tr>';
+  filas.forEach(function (r) {
+    h += '<tr>';
+    r.forEach(function (c, i) { h += '<td style="border:1px solid #888">' + (negritaUltima && i === r.length - 1 ? '<b>' + esc(c) + '</b>' : esc(c)) + '</td>'; });
+    h += '</tr>';
+  });
+  return h + '</table>';
+}
+function limPdfDoc_(subtitulo, cuerpo, nombre) {
+  var f = limHoy_().split('-'), fecha = f[2] + '/' + f[1] + '/' + f[0];
+  var html = '<html><body style="font-family:Arial,sans-serif;color:#222;font-size:16px"><h1 style="font-family:Georgia,serif;font-weight:normal;font-size:34px;color:#a8875b;margin:0">Bela Cembalo Group</h1>' +
+    '<p style="font-size:17px;margin:4px 0 6px;color:#555">' + subtitulo + ' · ' + fecha + '</p>' + cuerpo + '</body></html>';
+  return Utilities.newBlob(html, 'text/html', 'doc.html').getAs('application/pdf').setName(nombre + '-' + limHoy_() + '.pdf');
+}
+/** PDF del resumen semanal: tablas estilo planilla (mismo diseño que el botón «Imprimir / PDF» del panel). */
+function resumenSemanalPdf_() {
+  var d = resumenSemanalDatos_(), c = '';
+  if (d.cons.length) c += limPdfTabla_('Consumibles para comprar (' + d.cons.length + ')', ['Consumible', 'Inventario', 'Mínimo', 'Máximo', 'Comprar'], d.cons, true);
+  if (d.prev.length) c += limPdfTabla_('Mantenimiento por vencer o vencido (' + d.prev.length + ')', ['Tarea', 'Estado', 'Vence'], d.prev, false);
+  if (!c) c = '<p style="font-size:18px;margin-top:24px">Todo en orden: no hay consumibles para comprar ni tareas de mantenimiento por vencer.</p>';
+  return limPdfDoc_('Resumen semanal de la casa', c, 'Resumen-semanal');
+}
+/** Panel: genera el PDF de la lista de compras (tabla) y lo devuelve en base64 para descargarlo. */
+function limListaComprasPdf(a) {
+  var d = resumenSemanalDatos_();
+  if (!d.cons.length) return { error: 'nf', msg: 'No hay nada para comprar.' };
+  var filas = d.cons.map(function (r) { return [r[0], r[1], r[3], r[4]]; });
+  var blob = limPdfDoc_('Lista de compras · Casa Bela Cembalo', limPdfTabla_('Para comprar (' + filas.length + ')', ['Consumible', 'Inventario', 'Máximo', 'Comprar'], filas, true), 'Lista-de-compras');
+  return { ok: true, nombre: blob.getName(), b64: Utilities.base64Encode(blob.getBytes()) };
 }
 function resumenSemanalEnviar_(prueba) {
   var cuerpo = resumenSemanalArmar_();
@@ -1062,7 +1094,7 @@ function resumenSemanalEnviar_(prueba) {
   }
   var asunto = (prueba ? '[PRUEBA] ' : '') + 'BCG: resumen semanal de la casa';
   var op = { name: 'Bela Cembalo Group' };
-  try { op.attachments = [resumenSemanalPdf_(cuerpo)]; } catch (e) { Logger.log('resumenSemanalPdf_: ' + (e && e.message)); }
+  try { op.attachments = [resumenSemanalPdf_()]; } catch (e) { Logger.log('resumenSemanalPdf_: ' + (e && e.message)); }
   try { op.htmlBody = emailAvisoHtml_({ etiqueta: 'Resumen semanal', tono: 'ambar', titulo: 'Resumen semanal de la casa', cuerpo: cuerpo }); } catch (e) { }
   GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo, op);
   return 'Resumen enviado a ' + Session.getEffectiveUser().getEmail();
