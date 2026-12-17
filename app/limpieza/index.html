@@ -61,6 +61,13 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .btn.red{border-color:#b3261e;color:#b3261e}
 .btn[disabled]{opacity:.45;cursor:default}
 .btn:focus-visible,.ah:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
+.cs{padding:6px 16px 10px}
+.cs .nm2{font-weight:700;margin:12px 0 6px;overflow-wrap:anywhere}
+.cs .lv{display:flex;gap:6px}
+.cs .lv button{flex:1;min-height:52px;border-radius:12px;border:2px solid #8a9296;background:#fff;font-weight:700;font-size:17px;cursor:pointer}
+.cs .lv button[aria-pressed=true]{background:#0f1d24;border-color:#0f1d24;color:#fff}
+.cs .lv button:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
+.cs .hint{margin:0;font-size:15px;color:#5a6266}
 .st{padding:6px 16px 0;font-size:15px;color:#5a6266;min-height:24px}
 .st.bad{color:#b3261e;font-weight:600}
 .bot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2dccf;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:10}
@@ -98,7 +105,7 @@ const FIRMA_URL="https://script.google.com/macros/s/AKfycbzhNWeAKw_qXWErkspxZFSD
 const MAXCH=6000000;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let T="",V=null,OPEN=new Set(),GD=new Set(),UP={},PEND=0,TO=0,OPENED=false;
+let T="",V=null,OPEN=new Set(),GD=new Set(),UP={},PEND=0,TO=0,OPENED=false,CD={};
 
 function token(){const h=decodeURIComponent((location.hash||"").replace(/^#/,"")).trim();return /^[A-Za-z0-9]{8,64}$/.test(h)?h:""}
 function fmt(s){if(!s)return"";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));return m?m[3]+"/"+m[2]:String(s)}
@@ -134,7 +141,7 @@ async function post(o){
   o.t=T;
   try{const r=await fetch(FIRMA_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});return await r.json()}catch(e){return{error:"red"}}
 }
-function norm(j){j.areas=Array.isArray(j.areas)?j.areas:[];j.areas.forEach(a=>{a.tareas=Array.isArray(a.tareas)?a.tareas:[];a.fotos=Number(a.fotos)||0});j.notas=Array.isArray(j.notas)?j.notas:[];return j}
+function norm(j){j.areas=Array.isArray(j.areas)?j.areas:[];j.areas.forEach(a=>{a.tareas=Array.isArray(a.tareas)?a.tareas:[];a.fotos=Number(a.fotos)||0});j.notas=Array.isArray(j.notas)?j.notas:[];j.consumibles=Array.isArray(j.consumibles)?j.consumibles:[];return j}
 function stats(){let t=0,h=0;V.areas.forEach(a=>a.tareas.forEach(x=>{t++;if(x.ok)h++}));return{t,h,p:t?Math.round(100*h/t):0}}
 
 async function load(){
@@ -182,6 +189,15 @@ function render(){
     }
     h+='</section>';
   });
+  if(!ro&&V.consumibles.length){
+    const hay=Object.keys(CD).length>0;
+    h+='<section class="area"><div class="ah" style="cursor:default"><span class="nm">Consumibles</span></div><div class="cs"><p class="hint">¿Cuánto queda de cada cosa? Tocá el nivel. Es opcional.</p>';
+    V.consumibles.forEach((c,i)=>{
+      const cur=CD[i]!==undefined?CD[i]:c.p;
+      h+='<div class="nm2">'+esc(c.n)+'</div><div class="lv" role="group" aria-label="'+esc(c.n)+'">'+[0,25,50,75,100].map(v=>'<button type="button" data-ci="'+i+'" data-cv="'+v+'" aria-pressed="'+(Number(cur)===v)+'">'+v+'</button>').join("")+'</div>';
+    });
+    h+='<div class="acts" style="padding:14px 0 0"><button class="btn pri" id="gc"'+(hay?'':' disabled')+'>Guardar consumibles</button></div></div></section>';
+  }
   h+='</main>';
   if(!ro){
     h+='<div class="bot"><div>';
@@ -199,6 +215,9 @@ document.addEventListener("click",function(e){
   const ah=e.target.closest(".ah");
   if(ah){const i=+ah.dataset.a;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);render();return}
   const pb=e.target.closest("[data-pb]");if(pb){problemSheet(+pb.dataset.pb);return}
+  const cb=e.target.closest("[data-ci]");
+  if(cb){const i=+cb.dataset.ci,v=+cb.dataset.cv,c=V.consumibles[i];if(c){if(v===Number(c.p))delete CD[i];else CD[i]=v;render()}return}
+  if(e.target.closest("#gc")){guardarCons(e.target.closest("#gc"));return}
   if(e.target.closest("#gp")){problemSheet(0);return}
   if(e.target.closest("#gl")){listoSheet();return}
 });
@@ -281,6 +300,14 @@ function problemSheet(i){
     closeSheet();render();toast(msg,bad);
   };
   o.querySelector("#pt").focus();
+}
+async function guardarCons(b){
+  const v=Object.keys(CD).map(i=>({n:V.consumibles[i].n,p:CD[i]}));
+  if(!v.length)return;
+  b.disabled=true;b.textContent="Guardando…";
+  const r=await post({tipo:"limpieza_consumibles",v:v});
+  if(r&&r.ok){CD={};V=norm(r);render();toast("Consumibles guardados. Gracias.")}
+  else{const c=r&&r.error;if(c==="aprobada"||c==="vencido"||c==="cancelada"||c==="nf"){reload();toast("Este link ya no sirve.",true);return}b.disabled=false;b.textContent="Guardar consumibles";toast(actionErr(c),true)}
 }
 function listoSheet(){
   const s=stats(),falta=s.t-s.h,sf=V.areas.filter(a=>a.foto===true&&!a.fotos).map(a=>a.area);
