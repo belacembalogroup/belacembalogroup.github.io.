@@ -114,6 +114,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'limConsMinimo') out = limConsMinimo(a);
   else if (server === 'BCG' && tool === 'limConsCompra') out = limConsCompra(a);
   else if (server === 'BCG' && tool === 'limConsConfig') out = limConsConfig(a);
+  else if (server === 'BCG' && tool === 'limConsMover') out = limConsMover(a);
   else if (server === 'BCG' && tool === 'limpiezaPreventivoHecho') out = limpiezaPreventivoHecho(a);
   else if (server === 'BCG' && tool === 'mantPrevAgregar') out = mantPrevAgregar(a);
   else if (server === 'BCG' && tool === 'mantPrevQuitar') out = mantPrevQuitar(a);
