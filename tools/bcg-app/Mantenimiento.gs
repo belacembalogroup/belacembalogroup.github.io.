@@ -1139,3 +1139,40 @@ function fljRecordatorios_() {
   });
   return enviados;
 }
+
+// ---------------- links de prueba del flujo de confirmación (se corren a mano desde el editor) ----------------
+var FLJ_PAGINA_LIM = 'https://belacembalogroup.com/app/limpieza/confirmar/#';
+var FLJ_PAGINA_MANT = 'https://belacembalogroup.com/app/mantenimiento/#';
+/** Crea 2 limpiezas manuales y 2 tareas de mantenimiento de PRUEBA en estado Pendiente y deja los 4 links en el registro de ejecución. No manda ningún WhatsApp. */
+function fljPrueba() {
+  fljPruebaBorrar();
+  return limLock_(function () {
+    var hoy = limHoy_(), out = [], shL = limHoja_('Limpiezas'), plantilla = limPlantillaActiva_();
+    [['A', 3], ['B', 4]].forEach(function (p) {
+      var o = { fila: shL.getLastRow() + 1, codigo: 'LIM-MPRUEBA' + p[0], salida: limSumaDias_(hoy, p[1]), entra: '', hu: 0, estado: 'Pendiente', token: limToken_(), avance: 0, hechas: [],
+        tareas: limTareasDe_(plantilla), fotos: [], notas: [{ ts: limAhora_(), de: 'Motivo', txt: 'Prueba confirmación ' + p[0] }], creada: limAhora_(), lista: '', aprobada: '', carpeta: '', responsable: 'Prueba', enviada: '',
+        visita: { e: 'Pendiente', n: 'Prueba', hist: [{ ts: limAhora_(), de: 'panel', acc: 'link de prueba' }] } };
+      limGuardar_(shL, o);
+      out.push('LIMPIEZA ' + p[0] + ' (salida ' + o.salida + '): ' + FLJ_PAGINA_LIM + o.token);
+    });
+    var shI = limHoja_('Incidencias');
+    [['A', 'Pérdida en la canilla de prueba', 'Media'], ['B', 'Puerta que no cierra de prueba', 'Urgente']].forEach(function (p) {
+      var tok = limToken_(), vis = { e: 'Pendiente', n: 'Prueba', hist: [{ ts: limAhora_(), de: 'panel', acc: 'link de prueba' }] };
+      shI.getRange(shI.getLastRow() + 1, 1, 1, 15).setNumberFormat('@').setValues([['INC-PRUEBA' + p[0], hoy, '', 'Cocina', 'PRUEBA confirmación: ' + p[1], p[2], 'Abierta', '', '[]', '', '', 'Prueba', '', tok, JSON.stringify(vis)]]);
+      out.push('MANTENIMIENTO ' + p[0] + ' (' + p[1] + '): ' + FLJ_PAGINA_MANT + tok);
+    });
+    Logger.log(out.join('\n'));
+    return { ok: true, links: out };
+  });
+}
+/** Borra las limpiezas manuales y las tareas de PRUEBA creadas por fljPrueba. */
+function fljPruebaBorrar() {
+  return limLock_(function () {
+    var n = 0, sh = limHoja_('Limpiezas'), i;
+    for (i = sh.getLastRow(); i >= 2; i--) { if (String(sh.getRange(i, 1).getValue()).indexOf('LIM-MPRUEBA') === 0) { sh.deleteRow(i); n++; } }
+    sh = limHoja_('Incidencias');
+    for (i = sh.getLastRow(); i >= 2; i--) { if (String(sh.getRange(i, 1).getValue()).indexOf('INC-PRUEBA') === 0) { sh.deleteRow(i); n++; } }
+    Logger.log('Pruebas borradas: ' + n);
+    return { ok: true, borradas: n };
+  });
+}
