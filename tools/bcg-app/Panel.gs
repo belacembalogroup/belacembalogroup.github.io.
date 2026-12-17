@@ -26,6 +26,12 @@ function doGet(e) {
     try { rl = limpiezaPublico_(e.parameter.t); } catch (err) { rl = { error: 'fallo' }; }
     return ContentService.createTextOutput(JSON.stringify(rl)).setMimeType(ContentService.MimeType.JSON);
   }
+  // Confirmacion por WhatsApp (flujo apagado hasta que Meta apruebe las plantillas): la persona abre la pagina con su token.
+  if (e && e.parameter && (e.parameter.tipo === 'limpieza_conf' || e.parameter.tipo === 'mant_conf')) {
+    var rf;
+    try { rf = e.parameter.tipo === 'limpieza_conf' ? fljLimPublico_(e.parameter.t) : fljMantPublico_(e.parameter.t); } catch (err) { rf = { error: 'fallo' }; }
+    return ContentService.createTextOutput(JSON.stringify(rf)).setMimeType(ContentService.MimeType.JSON);
+  }
   var html = '';
   try {
     var r = UrlFetchApp.fetch(PANEL_URL, { muteHttpExceptions: true });
@@ -46,7 +52,9 @@ function doPost(e) {
     if (txt.length > 8000000) res = { error: 'grande' };
     else {
       var b = JSON.parse(txt);
-      if (b && /^limpieza_/.test(String(b.tipo || ''))) res = limpiezaPublicoPost_(b);
+      if (b && (b.tipo === 'limpieza_confirmar' || b.tipo === 'limpieza_proponer')) res = fljLimPost_(b);
+      else if (b && /^mant_/.test(String(b.tipo || ''))) res = fljMantPost_(b);
+      else if (b && /^limpieza_/.test(String(b.tipo || ''))) res = limpiezaPublicoPost_(b);
       else res = { error: 'tipo' };
     }
   } catch (err) { res = { error: 'fallo' }; }
@@ -112,6 +120,8 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'mantEncargadoBorrar') out = mantEncargadoBorrar(a);
   else if (server === 'BCG' && tool === 'mantEnviar') out = mantEnviar(a);
   else if (server === 'BCG' && tool === 'mantEnviarGrupo') out = mantEnviarGrupo(a);
+  else if (server === 'BCG' && tool === 'limpiezaVisita') out = limpiezaVisita(a);
+  else if (server === 'BCG' && tool === 'mantVisita') out = mantVisita(a);
   else if (server === 'Privado' && tool === 'modulo') out = (typeof privModulo === 'function') ? privModulo() : null;
   else throw new Error('Operacion no disponible: ' + server + '/' + tool);
   if (escribe) cacheInvalidar_();
