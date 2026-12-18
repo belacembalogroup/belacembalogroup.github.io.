@@ -1623,6 +1623,23 @@ function fljPruebaBorrar() {
   });
 }
 
+/** Se corre a mano desde el editor, después de fljPruebaBorrar. Deja en cero (Pendiente, sin tildes, fotos, notas, responsable, envío ni visita, y con link nuevo) las limpiezas programadas de hoy en adelante que quedaron con huellas de las pruebas. No toca las manuales, las de fechas pasadas ni las que ya están en cero. Escribe en el registro cuáles reinició. */
+function fljLimpiezasReiniciar() {
+  return limLock_(function () {
+    var hoy = limHoy_(), d = limFilasLimpiezas_(), out = [];
+    d.filas.forEach(function (f) {
+      var o = limObj_(f);
+      if (limEsManual_(o) || o.salida < hoy) return;
+      var huella = o.estado !== 'Pendiente' && o.estado !== 'Cancelada' || o.hechas.length || o.fotos.length || o.notas.length || o.responsable || o.enviada || o.visita || o.lista || o.aprobada || o.carpeta;
+      if (!huella) return;
+      o.estado = 'Pendiente'; o.hechas = []; o.fotos = []; o.notas = []; o.lista = ''; o.aprobada = ''; o.carpeta = ''; o.responsable = ''; o.enviada = ''; o.visita = null; o.token = limToken_();
+      limGuardar_(d.sh, o); out.push(o.codigo + ' (salida ' + o.salida + ')');
+    });
+    Logger.log('Limpiezas reiniciadas: ' + out.length + (out.length ? '\n' + out.join('\n') : ''));
+    return { ok: true, reiniciadas: out };
+  });
+}
+
 /* Se corre UNA sola vez a mano desde el editor: pasa a 25 % los mínimos de Consumibles que quedaron en 30 % (el valor de antes). Los que se cambiaron a mano a otro valor no se tocan. */
 function limConsMinimo25() {
   return limLock_(function () {
