@@ -413,9 +413,12 @@ function limpiezaLista(a) {
 function limpiezaDetalle(a) {
   var r = limBuscarCodigo_(a.codigo);
   if (!r) return { error: 'nf' };
-  var o = r.o, cam = limCamas_(o.hu), areas = [], idx = {}, hechas = {};
+  return limDetalleDe_(r.o);
+}
+function limDetalleDe_(o) {
+  var cam = limCamas_(o.hu), areas = [], idx = {}, hechas = {};
   o.hechas.forEach(function (k) { hechas[k] = 1; });
-  o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, tareas: [] }); } areas[idx[t.a]].tareas.push({ id: t.id, t: t.t, ok: !!hechas[t.id] }); });
+  o.tareas.forEach(function (t) { if (idx[t.a] == null) { idx[t.a] = areas.length; areas.push({ area: t.a, tareas: [] }); } var q = { id: t.id, t: t.t, ok: !!hechas[t.id] }; if (t.x) q.x = 1; areas[idx[t.a]].tareas.push(q); });
   return { ok: true, resumen: limResumen_(o), areas: areas, fotos: o.fotos, notas: o.notas, camasDorm: cam.dorm, link: LIM_LINK + o.token, incidencias: limIncidencias_().filter(function (x) { return x.limpieza === o.codigo; }) };
 }
 function limMarcar_(o, ids, v) {
@@ -884,6 +887,30 @@ function mantPrevQuitar(a) {
     return { ok: true, preventivo: limPreventivo_() };
   });
 }
+/** Tarea solo para UNA limpieza (no toca la plantilla). accion: agregar (area, t) | quitar (id). No se puede en limpiezas aprobadas. */
+function limpiezaTareaExtra(a) {
+  return limLock_(function () {
+    var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
+    var o = r.o;
+    if (o.estado === 'Aprobada' || o.estado === 'Cancelada') return { error: 'estado', msg: 'Esta limpieza ya está ' + (o.estado === 'Aprobada' ? 'aprobada' : 'cancelada') + ': no se pueden cambiar sus tareas.' };
+    if (String(a.accion) === 'quitar') {
+      var id = String(a.id || ''), antes = o.tareas.length;
+      o.tareas = o.tareas.filter(function (t) { return !(t.id === id && t.x); });
+      if (o.tareas.length === antes) return { error: 'nf', msg: 'No encontré esa tarea. Actualizá los datos.' };
+      o.hechas = o.hechas.filter(function (k) { return k !== id; });
+    } else {
+      var t = limTexto_(a.t, 120), area = limTexto_(a.area, 40);
+      if (!t) return { error: 'nf', msg: 'Escribí la tarea.' };
+      if (!area) return { error: 'nf', msg: 'Elegí o escribí el área.' };
+      var n = 0;
+      o.tareas.forEach(function (x) { var m = /^X(\d+)$/.exec(x.id); if (m) n = Math.max(n, +m[1]); if (x.a.toLowerCase() === area.toLowerCase()) area = x.a; });
+      o.tareas.push({ id: 'X' + (n + 1), a: area, t: t, x: 1 });
+      if (o.estado === 'Lista para inspección') o.estado = 'En limpieza';
+    }
+    limGuardar_(r.sh, o);
+    return { ok: true, detalle: limDetalleDe_(o) };
+  });
+}
 /** Tareas de la limpiadora ("Limpieza plantilla"): lista completa, con las desactivadas. */
 function limPlantillaTodas_() {
   var sh = limHoja_('Limpieza plantilla'), v = sh.getDataRange().getValues(), out = [];
@@ -895,7 +922,24 @@ function limPlantillaTodas_() {
   out.sort(function (a, b) { return a.orden - b.orden; });
   return out;
 }
-function limPlantillaLista() { return { ok: true, plantilla: limPlantillaTodas_() }; }
+/** Limpiezas Pendientes, futuras y sin nada tildado: son las únicas a las que se puede aplicar un cambio de la plantilla. */
+function limPendientesLibres_() {
+  var d = limFilasLimpiezas_(), hoy = limHoy_(), out = [];
+  d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado === 'Pendiente' && !o.hechas.length && o.salida >= hoy) out.push(o); });
+  return { sh: d.sh, lista: out };
+}
+function limPlantillaResp_(aplicadas) {
+  var p = limPendientesLibres_();
+  return { ok: true, plantilla: limPlantillaTodas_(), pend: p.lista.map(function (o) { return { codigo: o.codigo, salida: o.salida }; }), aplicadas: aplicadas || 0 };
+}
+function limPlantillaLista() { return limPlantillaResp_(0); }
+function limAreaFija_(n) { return LIM_AREAS_FOTO.some(function (x) { return x.toLowerCase() === String(n).toLowerCase(); }); }
+/** Áreas en orden (por la primera tarea de cada una) con sus tareas ordenadas. */
+function limPlantillaAreas_(todas) {
+  var ar = [], idx = {};
+  todas.forEach(function (x) { var k = x.area.toLowerCase(); if (idx[k] == null) { idx[k] = ar.length; ar.push({ area: x.area, tareas: [] }); } ar[idx[k]].tareas.push(x); });
+  return ar;
+}
 /** Guía: una línea por viñeta (máx. 12 líneas de 200 letras). */
 function limGuiaTexto_(g) {
   return String(g == null ? '' : g).split(/\r?\n/).map(function (x) { return limTexto_(x, 200); }).filter(String).slice(0, 12).join('\n');
@@ -913,12 +957,48 @@ function limPlantillaArea_(todas, area) {
   for (var i = 0; i < todas.length; i++) if (todas[i].area.toLowerCase() === area.toLowerCase()) return todas[i].area;
   return area;
 }
+/** Después de guardar: si el dueño lo pidió, rehace la lista de las limpiezas Pendientes sin tildes (conserva las tareas «solo esta vez»). */
+function limPlantillaFin_(a) {
+  var n = 0;
+  if (a.aplicar) {
+    var p = limPendientesLibres_(), pl = limPlantillaActiva_();
+    p.lista.forEach(function (o) {
+      o.tareas = limTareasDe_(pl).concat(o.tareas.filter(function (t) { return t.x; }));
+      limGuardar_(p.sh, o); n++;
+    });
+  }
+  return limPlantillaResp_(n);
+}
+/** Renombrar un área o moverla de lugar (las áreas de fotos, Llegada y Cierre, quedan fijas). */
+function limPlantillaAreaAccion_(sh, todas, a) {
+  var ar = limPlantillaAreas_(todas), nom = limTexto_(a.area, 40), i = -1;
+  ar.forEach(function (x, k) { if (x.area.toLowerCase() === nom.toLowerCase()) i = k; });
+  if (i < 0) return { error: 'nf', msg: 'No encontré esa área. Actualizá los datos.' };
+  if (limAreaFija_(ar[i].area)) return { error: 'nf', msg: 'El área «' + ar[i].area + '» es fija (pide fotos): no se cambia.' };
+  if (String(a.accion) === 'areaRenombrar') {
+    var nuevo = limTexto_(a.nuevo, 40);
+    if (!nuevo) return { error: 'nf', msg: 'Escribí el nombre nuevo del área.' };
+    if (ar.some(function (x, k) { return k !== i && x.area.toLowerCase() === nuevo.toLowerCase(); }) || limAreaFija_(nuevo)) return { error: 'nf', msg: 'Ya hay un área con ese nombre.' };
+    var rng = sh.getRange(2, 2, sh.getLastRow() - 1, 1), v = rng.getValues();
+    ar[i].tareas.forEach(function (x) { v[x.fila - 2][0] = nuevo; });
+    rng.setNumberFormat('@').setValues(v);
+  } else {
+    var dir = +a.dir < 0 ? -1 : 1, j = i + dir;
+    if (j < 0 || j >= ar.length) return limPlantillaFin_(a);
+    if (limAreaFija_(ar[j].area)) return { error: 'nf', msg: 'No se puede pasar por encima del área «' + ar[j].area + '».' };
+    var t = ar[i]; ar[i] = ar[j]; ar[j] = t;
+    var rg = sh.getRange(2, 3, sh.getLastRow() - 1, 1), w = rg.getValues();
+    ar.forEach(function (x, k) { x.tareas.forEach(function (y, m) { w[y.fila - 2][0] = (k + 1) * 100 + m + 1; }); });
+    rg.setNumberFormat('@').setValues(w);
+  }
+  return limPlantillaFin_(a);
+}
 /** Editor de tareas de la limpiadora. accion: agregar | editar | quitar | mover. Vale para las limpiezas nuevas (las ya creadas guardan su copia). */
 function limPlantillaGuardar(a) {
   return limLock_(function () {
     var sh = limHoja_('Limpieza plantilla'), todas = limPlantillaTodas_(), accion = String(a.accion || '');
     var x = null;
-    if (accion !== 'agregar') {
+    if (accion !== 'agregar' && accion !== 'areaRenombrar' && accion !== 'areaMover') {
       todas.forEach(function (y) { if (y.id === String(a.id || '').trim()) x = y; });
       if (!x) return { error: 'nf', msg: 'No encontré esa tarea. Actualizá los datos.' };
     }
@@ -943,8 +1023,10 @@ function limPlantillaGuardar(a) {
     } else if (accion === 'mover') {
       var dir = +a.dir < 0 ? -1 : 1, mis = todas.filter(function (y) { return y.area.toLowerCase() === x.area.toLowerCase(); }), k = mis.indexOf(x), o = mis[k + dir];
       if (o) { sh.getRange(x.fila, 3).setNumberFormat('@').setValue(o.orden); sh.getRange(o.fila, 3).setNumberFormat('@').setValue(x.orden); }
+    } else if (accion === 'areaRenombrar' || accion === 'areaMover') {
+      return limPlantillaAreaAccion_(sh, todas, a);
     } else return { error: 'nf', msg: 'Acción no válida.' };
-    return { ok: true, plantilla: limPlantillaTodas_() };
+    return limPlantillaFin_(a);
   });
 }
 function limpiezaPreventivoHecho(a) {
