@@ -1849,25 +1849,33 @@ function mForm(tit,txt,campos,ok,fn){
     b.disabled=true;b.textContent="Guardando…";msg.textContent="";
     new Promise(r=>r(fn(v))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;msg.textContent=(e&&e.message)||String(e)})}}
 function mWr(range,vals){return mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range,values:vals})}
+async function altaCliente(v,tipo,origen,obs){
+  if(!mcp||!CLH.length)throw new Error("Tocá Actualizar datos y probá de nuevo.");
+  const dg=s=>String(s||"").replace(/\D/g,""),mail=String(v.e||"").trim().toLowerCase();
+  const dup=(CL||[]).find(c=>(dg(v.t).length>=8&&dg(c.tel)===dg(v.t))||(mail&&String(c.mail||"").trim().toLowerCase()===mail));
+  if(dup)return{id:dup.id,nombre:dup.name,nuevo:false};
+  const nums=CL.map(c=>/^CBC-(\d+)$/.exec(c.id)).filter(Boolean).map(m=>+m[1]),id="CBC-"+String(Math.max(0,...nums)+1).padStart(3,"0"),hoyS=ymd(today),r=CLN+1;
+  const o={"ID cliente":id,"Nombre y apellido":v.n,"Email":v.e||"","Observaciones":obs||"","Tipo de cliente":tipo,"Origen del dato":origen};
+  if(v.t){o["Teléfono completo"]="'"+v.t;o["Últimos 4 teléfono"]="'"+dg(v.t).slice(-4)}
+  if(v.p){o["País de origen"]=v.p;o["Fuente país"]="Cargado a mano desde el panel "+hoyS}
+  else{const pt=v.t?paisTel(v.t):null;if(pt){o["País de origen"]=pt.pais;o["Fuente país"]="Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS;o["Estado país"]="Inferido por teléfono; origen/nacionalidad NO confirmados"}}
+  await mWr("Clientes!A"+r+":"+colL(CLH.length-1)+r,[CLH.map(h=>o[h]||"")]);
+  CL.push({id,name:v.n,tel:v.t||"",mail:v.e||"",pais:v.p||"",tipo,obs:obs||"",org:origen,estp:""});CLN=r;
+  return{id,nombre:v.n,nuevo:true}}
 function nuevoCliente(){
-  mForm("Agregar cliente","Se guarda en la planilla Clientes.",[{id:"n",l:"Nombre y apellido",req:1},{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456"},{id:"e",l:"Email",t:"email"},{id:"p",l:"País (si lo sabés)"},{id:"o",l:"Observaciones"}],"Guardar cliente",async v=>{
-    if(!mcp||!CLH.length)throw new Error("Tocá Actualizar datos y probá de nuevo.");
-    const dg=s=>String(s||"").replace(/\D/g,""),mail=v.e.toLowerCase();
-    const dup=(CL||[]).find(c=>(dg(v.t).length>=8&&dg(c.tel)===dg(v.t))||(mail&&String(c.mail||"").trim().toLowerCase()===mail));
-    if(dup)throw new Error("Ya existe: "+dup.name+" ("+dup.id+").");
-    const nums=CL.map(c=>/^CBC-(\d+)$/.exec(c.id)).filter(Boolean).map(m=>+m[1]),id="CBC-"+String(Math.max(0,...nums)+1).padStart(3,"0"),hoyS=ymd(today),r=CLN+1;
-    const o={"ID cliente":id,"Nombre y apellido":v.n,"Email":v.e,"Observaciones":v.o,"Tipo de cliente":"Futuro","Origen del dato":"Cargado a mano desde el panel "+hoyS};
-    if(v.t){o["Teléfono completo"]="'"+v.t;o["Últimos 4 teléfono"]="'"+dg(v.t).slice(-4)}
-    if(v.p){o["País de origen"]=v.p;o["Fuente país"]="Cargado a mano desde el panel "+hoyS}
-    else{const pt=v.t?paisTel(v.t):null;if(pt){o["País de origen"]=pt.pais;o["Fuente país"]="Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS;o["Estado país"]="Inferido por teléfono; origen/nacionalidad NO confirmados"}}
-    await mWr("Clientes!A"+r+":"+colL(CLH.length-1)+r,[CLH.map(h=>o[h]||"")]);
-    await loadAll(true);limMsg("Cliente "+id+" guardado.")})}
+  mForm("Agregar cliente","Se guarda en la planilla Clientes. No hace falta ninguna reserva, fecha ni monto.",[{id:"n",l:"Nombre y apellido",req:1},{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456"},{id:"e",l:"Email",t:"email"},{id:"p",l:"País (si lo sabés)"},
+    {id:"y",l:"¿Ya estuvo en la casa?",sel:[["No","No, es un contacto"],["Si","Sí, ya se alojó (cliente anterior)"]]},{id:"w",l:"Última vez que estuvo (opcional)",t:"date"},{id:"o",l:"Observaciones"}],"Guardar cliente",async v=>{
+    const ant=v.y==="Si",hoyS=ymd(today),obs=[v.o,ant?"Ya se alojó antes"+(v.w?" (última vez: "+v.w+")":""):""].filter(Boolean).join(" · ");
+    const r=await altaCliente(v,ant?"Anterior":"Futuro","Cargado a mano desde el panel "+hoyS,obs);
+    if(!r.nuevo)throw new Error("Ya existe: "+r.nombre+" ("+r.id+").");
+    await loadAll(true);limMsg("Cliente "+r.id+" guardado"+(ant?" como cliente anterior: si hace una reserva futura cuenta como recurrente.":"."))})}
 function nuevaReserva(){
   if(!ESTH.length){alert("Tocá Actualizar datos y probá de nuevo.");return}
   const cl=(CL||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"es"));
-  mForm("Agregar reserva manual","Se guarda en Reservas y bloquea las fechas en el calendario.",[
+  mForm("Agregar reserva manual","Se guarda en Reservas, bloquea las fechas y el huésped pasa a la lista de Clientes (si no elegís uno existente).",[
     {id:"n",l:"Huésped",req:1},
     {id:"c",l:"Cliente existente (opcional)",sel:[["","— ninguno —"]].concat(cl.map(c=>[c.id,c.name+" · "+c.id]))},
+    {id:"t",l:"Teléfono con código de país (opcional)",ph:"+598 99 123 456"},{id:"e",l:"Email (opcional)",t:"email"},
     {id:"a",l:"Ingreso",t:"date",req:1},{id:"b",l:"Salida",t:"date",req:1},
     {id:"g",l:"Huéspedes",t:"number",step:"1",ph:"2"},
     {id:"m",l:"Total que cobrás, en US$",t:"number",step:"0.01",ph:"0",req:1},
@@ -1877,8 +1885,9 @@ function nuevaReserva(){
     const n=Math.round((pd(b)-pd(a))/864e5),clash=(ST||[]).find(s=>s.ci&&s.co&&!/cancel/i.test(s.st)&&ymd(s.ci)<b&&ymd(s.co)>a);
     if(clash)throw new Error("Esas fechas se superponen con la reserva de "+clash.name+" ("+fd(clash.ci)+" → "+fd(clash.co)+").");
     const ymdc=a.replace(/-/g,"");let k=1,cod;do{cod="MAN-"+ymdc+"-"+k++}while(ESTROW[cod]);
+    let idc=v.c;if(!idc){const rc=await altaCliente({n:v.n,t:v.t,e:v.e,p:""},"Futuro","Cargado a mano desde el panel "+ymd(today)+" con una reserva","Reserva "+cod);idc=rc.id}
     const tot="'$"+Number(v.m).toFixed(2).replace(".",","),hoyS=ymd(today),cn=v.c?(CL.find(c=>c.id===v.c)||{}):{},
-      d={"Código Airbnb":cod,"ID cliente":v.c,"Huésped":v.n,"Ingreso":"'"+a,"Salida":"'"+b,"Noches":"'"+n,"Huéspedes":"'"+(v.g||""),"Total pagado huésped USD":tot,"Neto anfitrión esperado USD":tot,"Estado reserva":"Confirmada","Fuente":v.f==="Directa"?"Directa manual":v.f+" manual","Observaciones":(v.o?v.o+" · ":"")+"Cargada a mano desde el panel","Fecha de reserva":"'"+hoyS,"Fuente fecha reserva":"Cargada a mano desde el panel"};
+      d={"Código Airbnb":cod,"ID cliente":idc,"Huésped":v.n,"Ingreso":"'"+a,"Salida":"'"+b,"Noches":"'"+n,"Huéspedes":"'"+(v.g||""),"Total pagado huésped USD":tot,"Neto anfitrión esperado USD":tot,"Estado reserva":"Confirmada","Fuente":v.f==="Directa"?"Directa manual":v.f+" manual","Observaciones":(v.o?v.o+" · ":"")+"Cargada a mano desde el panel","Fecha de reserva":"'"+hoyS,"Fuente fecha reserva":"Cargada a mano desde el panel"};
     const r=ESN+1;await mWr("Estadias!A"+r+":"+colL(ESTH.length-1)+r,[ESTH.map(h=>d[h]!==undefined?String(d[h]):"")]);
     try{const bl=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:SHEET,range:"'Bloqueos directos'!A1:C500"}),nb=rows(bl.payload).length+1;
       await mWr("'Bloqueos directos'!A"+nb+":C"+nb,[[cod,"'"+a,"'"+b]])}catch(e){throw new Error("La reserva se guardó ("+cod+") pero no pude bloquear las fechas: "+((e&&e.message)||e)+". Anotalas en «Bloqueos directos».")}
@@ -1898,14 +1907,14 @@ async function nuevoRecibo(){
 try{$("c-new").onclick=nuevoCliente;$("r-new").onclick=nuevaReserva;$("d-rec").onclick=nuevoRecibo}catch(e){errBanner(e)}
 /* ===== Huespedes recurrentes ===== */
 function recIds(id){const set=new Set([id]),c=(CL||[]).find(x=>x.id===id);if(!c)return set;const dg=t=>String(t||"").replace(/\D/g,""),t0=dg(c.tel),m0=String(c.mail||"").trim().toLowerCase();(CL||[]).forEach(x=>{if((t0.length>=8&&dg(x.tel)===t0)||(m0.indexOf("@")>0&&String(x.mail||"").trim().toLowerCase()===m0))set.add(x.id)});return set}
-function recInfo(id){const ids=recIds(id),q=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st)).sort((a,b)=>a.ci-b.ci),qh=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&/cancel.*anfitri/i.test(s.st)),all=q.concat(qh).sort((a,b)=>a.ci-b.ci),n=all.length,noches=q.reduce((x,s)=>x+(s.n||0),0),neto=q.reduce((x,s)=>x+(s.net||0),0);return{q,qh,all,n,noches,neto,rec:n>=2}}
+function recInfo(id){const ids=recIds(id),q=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st)).sort((a,b)=>a.ci-b.ci),qh=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&/cancel.*anfitri/i.test(s.st)),all=q.concat(qh).sort((a,b)=>a.ci-b.ci),ant=(CL||[]).some(x=>ids.has(x.id)&&/^anterior$/i.test(x.tipo||""))?1:0,n=all.length+ant,noches=q.reduce((x,s)=>x+(s.n||0),0),neto=q.reduce((x,s)=>x+(s.net||0),0);return{q,qh,all,n,ant,noches,neto,rec:n>=2}}
 const recDesc=nn=>nn>=7?10:nn>=3?5:0;
 function recMsg(nom,n,l){const p=(nom||"").split(" ")[0]||"";
   if(l==="en")return"Hi "+p+"! Thank you for choosing Casa Bela Cembalo again, it is always a pleasure to host you. "+"As a returning guest we would like to offer you an extra 5% off when you book 3 or more nights, or 10% off (instead of 5%) when you book 7 or more nights, if you book your next stay directly with us at belacembalogroup.com/atlantida. "+"Let us know your dates and we will check availability for you.";
   if(l==="pt")return"Olá "+p+"! Obrigado por escolher a Casa Bela Cembalo novamente, é sempre um prazer receber você. "+"Como hóspede que já voltou, queremos oferecer 5% de desconto extra para reservas de 3 ou mais noites, ou 10% (no lugar dos 5%) para 7 ou mais noites, na sua próxima reserva feita diretamente em belacembalogroup.com/atlantida. "+"Conte para nós as suas datas e verificamos a disponibilidade.";
   return"Hola "+p+"! Gracias por elegir de nuevo Casa Bela Cembalo, siempre es un gusto recibirte. "+"Por ser huésped que ya volvió, queremos ofrecerte un 5% de descuento extra si reservás 3 o más noches, o un 10% (en lugar del 5%) si reservás 7 o más noches, en tu próxima reserva directa en belacembalogroup.com/atlantida. "+"Contanos tus fechas y te confirmamos la disponibilidad."}
 function drawRec(c){const r=recInfo(c.id);if(!r.rec)return"";const fst=r.all[0].ci,lst=r.all[r.all.length-1].ci,f=n=>num2(n);
-  return`<div class="alert a-info" style="margin-top:12px"><b>Huésped recurrente</b> · ${r.n} estadías · ${r.noches} noches · neto US$ ${f(r.neto)}<div class="muted">Primera visita ${esc(fd(fst))} · última ${esc(fd(lst))}</div><div style="margin-top:6px">Descuento sugerido si reserva directo: <b>5%</b> con 3 o más noches o <b>10%</b> con 7 o más noches (no se suman: con 7 o más es 10%), sobre el precio directo (sugerencia: no se aplica solo)</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><span class="muted">Mensaje para invitarlo a volver:</span><button type="button" class="btn" data-rm="es">Copiar ES</button><button type="button" class="btn" data-rm="en">Copiar EN</button><button type="button" class="btn" data-rm="pt">Copiar PT</button></div></div>`}
+  return`<div class="alert a-info" style="margin-top:12px"><b>Huésped recurrente</b> · ${r.n} estadías${r.ant?" (incluye una anterior cargada a mano)":""} · ${r.noches} noches · neto US$ ${f(r.neto)}<div class="muted">Primera visita ${esc(fd(fst))} · última ${esc(fd(lst))}</div><div style="margin-top:6px">Descuento sugerido si reserva directo: <b>5%</b> con 3 o más noches o <b>10%</b> con 7 o más noches (no se suman: con 7 o más es 10%), sobre el precio directo (sugerencia: no se aplica solo)</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><span class="muted">Mensaje para invitarlo a volver:</span><button type="button" class="btn" data-rm="es">Copiar ES</button><button type="button" class="btn" data-rm="en">Copiar EN</button><button type="button" class="btn" data-rm="pt">Copiar PT</button></div></div>`}
 function estCli(id){try{const h=ST.filter(s=>s.id===id);if(!h.length)return null;const v=h.filter(s=>!/cancel/i.test(s.st));
   if(!v.length)return{t:"Reserva cancelada",c:"p-off"};
   const td=ymd(today),dt=v.filter(s=>s.co&&ymd(s.co)>=td).sort((a,b)=>a.ci-b.ci),fut=dt.length>0,s0=fut?dt[0]:v.filter(s=>s.co).sort((a,b)=>b.co-a.co)[0]||v[0];
