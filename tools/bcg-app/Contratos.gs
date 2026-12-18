@@ -141,9 +141,12 @@ function camposContrato_(s, cod) {
 }
 
 /* ---------- Medios de pago del contrato (hoja «Medios de pago» de la planilla de clientes) ---------- */
-// Tipos: Prex (nombre, cuenta), Zelle (nombre, telefono y/o email), Transferencia (nombre, direccion, cuenta, swift, telefono, email).
+// Tipos: «Prex Uruguay» (nombre, cuenta), «Zelle USA» (nombre, telefono y/o email), «Internacional Banco BROU» (banco, nombre, direccion, cuenta, swift, telefono, email).
+// Hasta el 18/12/2026 se llamaban Prex / Zelle / Transferencia: mpFilas_ renombra las filas viejas de la hoja. La web guarda en Solicitudes col. AE «Pago elegido» uno de estos tres nombres.
 // Los datos viven solo en la planilla; se escriben en el contrato cuando se eligen al revisarlo o enviarlo.
 var MP_HOJA = 'Medios de pago';
+var MP_PREX = 'Prex Uruguay', MP_ZELLE = 'Zelle USA', MP_TX = 'Internacional Banco BROU';
+var MP_VIEJOS = { 'Prex': MP_PREX, 'Zelle': MP_ZELLE, 'Transferencia': MP_TX };
 var MP_ENC = ['ID', 'Tipo', 'Nombre', 'Cuenta o número', 'Dirección', 'Swift', 'Teléfono', 'Email', 'Activo', 'Banco'];
 function mpHoja_() {
   var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(MP_HOJA);
@@ -155,6 +158,7 @@ function mpFilas_() {
   var sh = mpHoja_(), n = sh.getLastRow(), out = [];
   if (n < 2) return out;
   sh.getRange(2, 1, n - 1, MP_ENC.length).getDisplayValues().forEach(function (r, i) {
+    if (MP_VIEJOS[String(r[1]).trim()]) { r[1] = MP_VIEJOS[String(r[1]).trim()]; sh.getRange(i + 2, 2).setNumberFormat('@').setValue(r[1]); }   // migra los nombres viejos
     if (!r[0] || /^no$/i.test(String(r[8]).trim())) return;
     out.push({ fila: i + 2, id: r[0], tipo: r[1], nombre: r[2], cuenta: r[3], dir: r[4], swift: r[5], tel: r[6], email: r[7], banco: r[9] || '' });
   });
@@ -196,16 +200,16 @@ function mediosPagoElegir(a) {
 }
 function mediosPagoGuardar(a) {
   var tipo = String(a.tipo || '').trim(), t = function (k, m) { return String(a[k] || '').trim().slice(0, m || 120); };
-  if (['Prex', 'Zelle', 'Transferencia'].indexOf(tipo) < 0) return { ok: false, error: 'Elegí el tipo de pago.' };
+  if ([MP_PREX, MP_ZELLE, MP_TX].indexOf(tipo) < 0) return { ok: false, error: 'Elegí el tipo de pago.' };
   var banco = t('banco'), nombre = t('nombre'), cuenta = t('cuenta'), dir = t('dir', 200), swift = t('swift', 20), tel = t('tel', 40), email = t('email');
   if (!nombre) return { ok: false, error: 'Falta el nombre.' };
-  if (tipo === 'Prex' && !cuenta) return { ok: false, error: 'Falta el número de cuenta de Prex.' };
-  if (tipo === 'Zelle' && !tel && !email) return { ok: false, error: 'En Zelle poné el teléfono, el email o los dos.' };
-  if (tipo === 'Transferencia' && !banco) return { ok: false, error: 'Falta el nombre del banco.' };
-  if (tipo === 'Transferencia' && (!cuenta || !swift)) return { ok: false, error: 'En la transferencia faltan el número de cuenta y el Swift.' };
+  if (tipo === MP_PREX && !cuenta) return { ok: false, error: 'Falta el número de cuenta de Prex.' };
+  if (tipo === MP_ZELLE && !tel && !email) return { ok: false, error: 'En Zelle poné el teléfono, el email o los dos.' };
+  if (tipo === MP_TX && !banco) return { ok: false, error: 'Falta el nombre del banco.' };
+  if (tipo === MP_TX && (!cuenta || !swift)) return { ok: false, error: 'En la transferencia faltan el número de cuenta y el Swift.' };
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'El email no parece válido.' };
-  if (tipo === 'Prex') { dir = ''; swift = ''; tel = ''; email = ''; banco = ''; }
-  if (tipo === 'Zelle') { cuenta = ''; dir = ''; swift = ''; banco = ''; }
+  if (tipo === MP_PREX) { dir = ''; swift = ''; tel = ''; email = ''; banco = ''; }
+  if (tipo === MP_ZELLE) { cuenta = ''; dir = ''; swift = ''; banco = ''; }
   return limLock_(function () {
     var sh = mpHoja_(), fila = parseInt(a.fila, 10), id;
     if (fila >= 2 && fila <= sh.getLastRow() && String(sh.getRange(fila, 1).getValue()) === String(a.id)) id = String(a.id);
@@ -228,10 +232,10 @@ function mpLinea_(m, idioma) {
              en: ['Payment details', 'Payment details bank transfer', 'address', 'account', 'phone', 'Bank'],
              pt: ['Dados para pagamento', 'Dados para transferência bancária', 'endereço', 'conta', 'tel.', 'Banco'] };
   var L = TX[idioma] || TX.es;
-  if (m.tipo === 'Prex') return L[0] + ' Prex: ' + m.cuenta + ' - ' + m.nombre;
-  if (m.tipo === 'Zelle') return L[0] + ' Zelle: ' + m.nombre + ' - ' + [m.tel, m.email].filter(Boolean).join(' / ');
+  if (m.tipo === MP_PREX) return L[0] + ' ' + m.tipo + ': ' + m.cuenta + ' - ' + m.nombre;
+  if (m.tipo === MP_ZELLE) return L[0] + ' ' + m.tipo + ': ' + m.nombre + ' - ' + [m.tel, m.email].filter(Boolean).join(' / ');
   var p = [m.banco ? L[5] + ' ' + m.banco : '', m.nombre, m.dir ? L[2] + ' ' + m.dir : '', L[3] + ' ' + m.cuenta, 'Swift ' + m.swift, m.tel ? L[4] + ' ' + m.tel : '', m.email].filter(Boolean);
-  return L[1] + ': ' + p.join('; ');
+  return L[0] + ' ' + m.tipo + ': ' + p.join('; ');
 }
 /** ids = lista de IDs elegidos (o vacia). Devuelve las lineas del contrato; vacio = se usa la línea de siempre (Prex fijo). */
 function mpLineas_(ids, idioma) {
