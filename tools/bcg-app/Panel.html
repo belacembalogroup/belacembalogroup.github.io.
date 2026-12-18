@@ -406,6 +406,8 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
   </section>
 
   <section id="v-contratos" hidden>
+    <div style="margin:0 0 10px"><button type="button" class="chip" id="mp-new">Agregar tipo de pago</button></div>
+    <div id="mp-list" style="margin-bottom:14px"></div>
     <p class="muted">Envíos de Zoho Sign (contratos y guías). Los contratos nuevos se siguen generando con la palabra clave en la charla del contrato.</p>
     <div class="tbl"><table><thead><tr><th>Documento</th><th>Huésped</th><th>Creado</th><th>Estado</th><th>Contrato</th></tr></thead><tbody id="zbody"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
   </section>
@@ -693,17 +695,18 @@ function abrirEnvio(row){const s=SO.find(x=>x.row===row);if(!s)return;
   <input id="env-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}">
   <label style="display:block;margin:10px 0 4px">Idioma del contrato</label>
   <select id="env-idi"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select>
+  <div id="env-mp" style="margin-top:10px"></div>
   <div id="env-calc" class="ln muted" style="margin-top:10px"></div>
   <div id="env-msg" class="ln" style="margin-top:8px">${falta?"⚠ Falta el email o el teléfono: completalos en la hoja antes de enviar.":""}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="env-no">Cancelar</button><button type="button" id="env-ok"${falta?" disabled":""}>Enviar contrato</button></div></div>`;
   document.body.appendChild(d);
   const calc=()=>{const e=parseFloat($("env-est").value);if(isNaN(e)){$("env-calc").textContent="";return}const t=e+60;
     $("env-calc").textContent="Estadía "+usdF(e)+" + limpieza US$ 60,00 = total "+usdF(t)+" · seña "+usdF(t/2)+" · saldo "+usdF(t/2)+" · depósito "+usdF(t*.2)};
-  $("env-est").oninput=calc;calc();
+  $("env-est").oninput=calc;calc();mpBox($("env-mp"),s.row);
   $("env-no").onclick=()=>d.remove();
   $("env-ok").onclick=async()=>{const e=parseFloat($("env-est").value);if(isNaN(e)||e<=0){$("env-msg").textContent="Poné el precio de la estadía.";return}
     $("env-ok").disabled=true;$("env-no").disabled=true;$("env-msg").textContent="Enviando… puede tardar unos segundos.";
-    try{const r=await mcp.callTool("BCG","enviarContrato",{nombre:s.nombre,email:s.mail,tel:s.tel,idioma:$("env-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:e,canal:s.canal||""});
+    try{const r=await mcp.callTool("BCG","enviarContrato",{nombre:s.nombre,email:s.mail,tel:s.tel,idioma:$("env-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:e,canal:s.canal||"",medios:mpSel(s.row)});
       const p=pj(r.payload)||{};
       if(!p.ok){$("env-msg").textContent="Zoho no aceptó el envío: "+JSON.stringify(p.zoho||p.error||p).slice(0,300);$("env-ok").disabled=false;$("env-no").disabled=false;return}
       if(p.modo!=="REAL"){$("env-msg").innerHTML="<b>MODO PRUEBA</b>: no se envió nada. Código que se usaría: <b>"+esc(p.codigo)+"</b>.";$("env-no").disabled=false;$("env-no").textContent="Cerrar";return}
@@ -766,17 +769,18 @@ function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
   <div class="ln"><b>${esc(s.nombre)}</b> · ${esc(fd(s.ci))} → ${esc(fd(s.co))} · ${s.noches} noches · ${esc(s.hu)} huésped(es)</div>
   <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><label>Estadía (US$, sin limpieza)</label><input id="vp-est" type="number" step="0.01" min="0" value="${esc(estadiaDe(s.precio))}"></div>
   <div style="flex:1;min-width:160px"><label>Idioma</label><select id="vp-idi"><option value="es"${idi==="es"?" selected":""}>Español</option><option value="en"${idi==="en"?" selected":""}>English</option><option value="pt"${idi==="pt"?" selected":""}>Português</option></select></div></div>
+  <div id="vp-mp" style="margin-top:10px"></div>
   <div id="vp-msg" class="ln" style="margin-top:8px">Armando la vista previa…</div>
   <iframe id="vp-fr" style="width:100%;height:55vh;border:1px solid #ccc;border-radius:8px;margin-top:8px;background:#fff"></iframe>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button type="button" id="vp-no">Cerrar</button><button type="button" id="vp-pdf">Guardar PDF en Drive</button><button type="button" id="vp-ok">Marcar como revisada</button></div></div>`;
   document.body.appendChild(d);
-  const args=()=>({nombre:s.nombre,email:s.mail||"",tel:s.tel||"",idioma:$("vp-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:parseFloat($("vp-est").value)});
+  const args=()=>({nombre:s.nombre,email:s.mail||"",tel:s.tel||"",idioma:$("vp-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:parseFloat($("vp-est").value),medios:mpSel(s.row)});
   const cargar=async()=>{$("vp-msg").textContent="Armando la vista previa…";
     try{const r=await mcp.callTool("BCG","vistaPrevia",args());const p=pj(r.payload)||{};
       if(!p.ok){$("vp-msg").textContent=p.error||"Error";$("vp-fr").srcdoc="";return}
       $("vp-fr").srcdoc=p.html;$("vp-msg").textContent="No se guardó ni se envió nada."}
     catch(err){$("vp-msg").textContent=why(err)}};
-  $("vp-idi").onchange=cargar;$("vp-est").onchange=cargar;cargar();
+  $("vp-idi").onchange=cargar;$("vp-est").onchange=cargar;cargar();mpBox($("vp-mp"),s.row,cargar);
   $("vp-no").onclick=()=>d.remove();
   $("vp-pdf").onclick=async()=>{$("vp-pdf").disabled=true;$("vp-msg").textContent="Guardando PDF…";
     try{const r=await mcp.callTool("BCG","guardarVistaPrevia",args());const p=pj(r.payload)||{};
@@ -1905,6 +1909,37 @@ async function nuevoRecibo(){
     if(!p.ok)throw new Error(p.error||"No se pudo guardar el recibo.");
     try{await loadDocs()}catch(_){}limMsg("Recibo guardado en «Por procesar».")})}
 try{$("c-new").onclick=nuevoCliente;$("r-new").onclick=nuevaReserva;$("d-rec").onclick=nuevoRecibo}catch(e){errBanner(e)}
+/* ===== Medios de pago del contrato ===== */
+let MPL=null;const MPS={};
+function mpSel(k){return (MPS[k]||[]).filter(id=>(MPL||[]).some(m=>m.id===id))}
+function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex"?" · "+esc(m.cuenta):m.tipo==="Zelle"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):" · cuenta "+esc(m.cuenta))}
+async function mpCargar(){try{const r=await mcp.callTool("BCG","mediosPagoLista",{}),p=pj(r.payload)||{};if(p.ok)MPL=p.medios||[]}catch(_){if(MPL===null)MPL=[]}return MPL}
+async function mpBox(box,k,onChange){if(!box)return;box.innerHTML='<span class="muted">Cargando medios de pago…</span>';await mpCargar();
+  if(!MPL.length){box.innerHTML='<div class="muted">Medio de pago: no hay tipos cargados; el contrato lleva la línea de siempre (Prex). Agregalos en Contratos → «Agregar tipo de pago».</div>';return}
+  const sel=mpSel(k);
+  box.innerHTML='<label style="display:block;margin-bottom:4px">Medio de pago en el contrato</label>'+MPL.map(m=>'<label class="ln" style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-mp="'+esc(m.id)+'"'+(sel.includes(m.id)?" checked":"")+' style="width:18px;height:18px;flex:none"><span>'+mpRot(m)+'</span></label>').join("")+'<div class="muted" style="font-size:12px">Podés tildar más de uno. Sin tildar queda la línea de siempre (Prex).</div>';
+  box.querySelectorAll("input[data-mp]").forEach(i=>i.onchange=()=>{MPS[k]=Array.from(box.querySelectorAll("input[data-mp]:checked")).map(x=>x.dataset.mp);if(onChange)onChange()})}
+function mpDraw(){const b=$("mp-list");if(!b)return;
+  b.innerHTML=MPL&&MPL.length?'<div class="tbl"><table style="min-width:420px"><thead><tr><th>Tipo de pago</th><th>Datos</th><th></th></tr></thead><tbody>'+MPL.map(m=>'<tr><td><b>'+esc(m.tipo)+'</b></td><td>'+mpRot(m).replace(/^[^·]*· /,"")+'</td><td style="white-space:nowrap"><button type="button" class="chip" data-mpe="'+esc(m.id)+'">Editar</button> <button type="button" class="chip" data-mpq="'+esc(m.id)+'">Quitar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted">Todavía no hay tipos de pago cargados.</p>';
+  b.querySelectorAll("[data-mpe]").forEach(x=>x.onclick=()=>mpForm(MPL.find(m=>m.id===x.dataset.mpe)));
+  b.querySelectorAll("[data-mpq]").forEach(x=>x.onclick=async()=>{const m=MPL.find(y=>y.id===x.dataset.mpq);if(!m||!confirm("¿Quitar «"+m.tipo+" · "+m.nombre+"»?"))return;x.disabled=true;
+    try{const r=await mcp.callTool("BCG","mediosPagoQuitar",{id:m.id,fila:m.fila}),p=pj(r.payload)||{};if(!p.ok)throw new Error(p.error||"No se pudo quitar");MPL=p.medios;mpDraw()}catch(e){x.disabled=false;alert((e&&e.message)||e)}})}
+function mpForm(m){m=m||{};const old=document.getElementById("mpmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="mpmod";d.className="mod-bg";document.body.appendChild(d);
+  const F=[["n","Nombre"],["d","Dirección"],["c","Número de cuenta"],["s","Swift"],["t","Teléfono"],["e","Email"]],V={n:m.nombre,d:m.dir,c:m.cuenta,s:m.swift,t:m.tel,e:m.email},
+    VIS={Prex:"nc",Zelle:"nte",Transferencia:"ndcste"};
+  d.innerHTML='<div class="mod" style="max-width:460px"><h3 style="margin:0 0 4px">'+(m.id?"Editar":"Agregar")+' tipo de pago</h3><div id="mpf-msg" class="ln" style="min-height:18px;color:#b3261e"></div>'
+    +'<label style="display:block;margin-top:6px;font-size:13px">Tipo<select id="mpf-tipo" style="width:100%"><option value="Prex">Prex</option><option value="Zelle">Zelle</option><option value="Transferencia">Transferencia bancaria</option></select></label>'
+    +F.map(f=>'<label data-f="'+f[0]+'" style="display:block;margin-top:8px;font-size:13px">'+f[1]+'<input id="mpf-'+f[0]+'" type="'+(f[0]==="e"?"email":"text")+'" value="'+esc(V[f[0]]||"")+'" style="width:100%"></label>').join("")
+    +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="mpf-cancelar">Cancelar</button><button type="button" class="btn" id="mpf-guardar">Guardar</button></div></div>';
+  const tipo=d.querySelector("#mpf-tipo"),msg=d.querySelector("#mpf-msg");tipo.value=m.tipo||"Prex";
+  const vis=()=>{d.querySelectorAll("label[data-f]").forEach(l=>{l.style.display=VIS[tipo.value].includes(l.dataset.f)?"block":"none"})};tipo.onchange=vis;vis();
+  d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#mpf-cancelar").onclick=()=>d.remove();
+  d.querySelector("#mpf-guardar").onclick=async function(){const b=this;b.disabled=true;b.textContent="Guardando…";msg.textContent="";
+    const g=id=>d.querySelector("#mpf-"+id).value.trim();
+    try{const r=await mcp.callTool("BCG","mediosPagoGuardar",{id:m.id||"",fila:m.fila||0,tipo:tipo.value,nombre:g("n"),dir:g("d"),cuenta:g("c"),swift:g("s"),tel:g("t"),email:g("e")}),p=pj(r.payload)||{};
+      if(!p.ok)throw new Error(p.error||"No se pudo guardar");MPL=p.medios;d.remove();mpDraw()}catch(e){b.disabled=false;b.textContent="Guardar";msg.textContent=(e&&e.message)||String(e)}}}
+try{$("mp-new").onclick=()=>mpForm()}catch(e){errBanner(e)}
 /* ===== Huespedes recurrentes ===== */
 function recIds(id){const set=new Set([id]),c=(CL||[]).find(x=>x.id===id);if(!c)return set;const dg=t=>String(t||"").replace(/\D/g,""),t0=dg(c.tel),m0=String(c.mail||"").trim().toLowerCase();(CL||[]).forEach(x=>{if((t0.length>=8&&dg(x.tel)===t0)||(m0.indexOf("@")>0&&String(x.mail||"").trim().toLowerCase()===m0))set.add(x.id)});return set}
 function recInfo(id){const ids=recIds(id),q=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st)).sort((a,b)=>a.ci-b.ci),qh=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&/cancel.*anfitri/i.test(s.st)),all=q.concat(qh).sort((a,b)=>a.ci-b.ci),ant=(CL||[]).some(x=>ids.has(x.id)&&/^anterior$/i.test(x.tipo||""))?1:0,n=all.length+ant,noches=q.reduce((x,s)=>x+(s.n||0),0),neto=q.reduce((x,s)=>x+(s.net||0),0);return{q,qh,all,n,ant,noches,neto,rec:n>=2}}
@@ -2001,7 +2036,7 @@ try{$("d-subir").onclick=async()=>{const fs=DSEL.slice(),m=$("d-msg");if(!fs.len
       const r=await mcp.callTool("BCG","subirDocumento",{nombre:f.name,mime:f.type||"",b64});const p=pj(r.payload)||{};if(p.ok){ok++;if(p.renombrado)ren++}else if(p.dup)dup++;else er.push(f.name+": "+(p.error||"error"))}
     catch(e){er.push(f.name+": "+((e&&e.message)||e))}}
   m.textContent=ok+" subido"+(ok===1?"":"s")+(dup?" · "+dup+" ya estaba"+(dup===1?"":"n"):"")+(ren?" · "+ren+" con el mismo nombre, renombrado"+(ren===1?"":"s"):"")+(er.length?" · "+er.join("; "):"");$("d-file").value="";DSEL=[];drawSel();$("d-subir").disabled=!DSEL.length;loadDocs()}}catch(e){errBanner(e)}
-async function loadZoho(){if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" class="muted">Abrí este panel desde claude.ai.</td></tr>';return}
+async function loadZoho(){try{mpCargar().then(mpDraw)}catch(_){}if(!mcp){$("zbody").innerHTML='<tr><td colspan="4" class="muted">Abrí este panel desde claude.ai.</td></tr>';return}
   try{const r=await mcp.callTool("Zoho Sign","ZohoMCP_executeTool",{body:{tool_name:"ZohoSign_getRequestList",service_name:"ZohoSign",arguments:{query_params:{row_count:50,sort_column:"created_time",sort_order:"DESC"}}}},{cache:{staleTime:60000,gcTime:600000}});
     let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){}}const list=(p&&p.data&&p.data.requests)||(p&&p.requests)||[];ZO=list;
     const lab={completed:["Firmado","p-ok"],inprogress:["Esperando firma","p-info"],draft:["Borrador","p-off"],recalled:["Retirado","p-off"],declined:["Rechazado","p-warn"],expired:["Vencido","p-warn"]};

@@ -101,6 +101,9 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'whatsappTraducir') out = waTraducirPanel_(a);
   else if (server === 'BCG' && tool === 'calendarioActualizar') out = webCalendarioActualizar_();
   else if (server === 'BCG' && tool === 'carpetasReservas') out = carpetasReservas_();
+  else if (server === 'BCG' && tool === 'mediosPagoLista') out = mediosPagoLista();
+  else if (server === 'BCG' && tool === 'mediosPagoGuardar') out = mediosPagoGuardar(a);
+  else if (server === 'BCG' && tool === 'mediosPagoQuitar') out = mediosPagoQuitar(a);
   else if (server === 'BCG' && tool === 'limpiezaLista') out = limpiezaLista(a);
   else if (server === 'BCG' && tool === 'limpiezaDetalle') out = limpiezaDetalle(a);
   else if (server === 'BCG' && tool === 'limpiezaMarcar') out = limpiezaMarcar(a);
@@ -144,7 +147,7 @@ function bridge(server, tool, argsJson, token) {
 var CACHE_HOJAS_SEG = 90;
 function esEscritura_(server, tool) {
   if (server === 'Google Sheets') return tool !== 'get_values' && tool !== 'batch_get';
-  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir', 'limpiezaLista', 'limpiezaDetalle', 'carpetasReservas', 'limListaComprasPdf'].indexOf(tool) < 0;
+  if (server === 'BCG') return ['modoEstado', 'estadoSync', 'asistente', 'verContrato', 'vistaPrevia', 'whatsappLista', 'whatsappTraducir', 'limpiezaLista', 'limpiezaDetalle', 'carpetasReservas', 'limListaComprasPdf', 'mediosPagoLista'].indexOf(tool) < 0;
   return false;
 }
 // Carpetas de reservas en Drive (nombre -> link) para la columna "Ver archivos" de Reservas. Solo lee; guarda 2 min.
@@ -193,7 +196,7 @@ function pinLista_() {
   return out;
 }
 var ROL_LIM_BLOQUEADAS = ['enviarContrato', 'contratoFirmado', 'reservaConfirmada', 'pagoCompleto', 'depositoDevuelto', 'reservaCancelada', 'devolucionReserva',
-  'verContrato', 'vistaPrevia', 'guardarVistaPrevia', 'subirDocumento', 'asistente', 'agregarCategoria'];
+  'verContrato', 'vistaPrevia', 'guardarVistaPrevia', 'subirDocumento', 'asistente', 'agregarCategoria', 'mediosPagoLista', 'mediosPagoGuardar', 'mediosPagoQuitar'];
 /** Acceso limitado: sin planilla de gastos, sin Zoho Sign y sin acciones de contratos, documentos ni asistente. */
 function rolLimitadoBloquea_(server, tool, a) {
   if (server === 'Zoho Sign') return true;
