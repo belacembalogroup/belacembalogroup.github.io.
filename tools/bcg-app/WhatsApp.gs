@@ -21,7 +21,7 @@ function waEnviarPlantilla_(para, plantilla, idioma, variables, botonUrl) {
   if (!phoneId) return { ok: false, error: 'Falta la propiedad WHATSAPP_PHONE_ID' };
   var destino = String(para || '').replace(/[^0-9]/g, '');
   if (destino.length < 8) return { ok: false, error: 'Numero de destino invalido' };
-  var resp = UrlFetchApp.fetch('https://graph.facebook.com/' + ver + '/' + phoneId + '/messages', {
+  var opciones = {
     method: 'post',
     contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + token },
@@ -32,7 +32,20 @@ function waEnviarPlantilla_(para, plantilla, idioma, variables, botonUrl) {
       type: 'template',
       template: waPlantilla_(plantilla, idioma, variables, botonUrl)
     })
-  });
+  };
+  var url = 'https://graph.facebook.com/' + ver + '/' + phoneId + '/messages', resp = null;
+  // Un solo reintento si Meta contesta con error de servidor o limite (429, 500, 502, 503, 504) o si la conexion falla.
+  for (var intento = 1; intento <= 2 && !resp; intento++) {
+    try {
+      var r1 = UrlFetchApp.fetch(url, opciones), c1 = r1.getResponseCode();
+      if (intento === 1 && (c1 === 429 || c1 === 500 || c1 === 502 || c1 === 503 || c1 === 504)) { Utilities.sleep(2000); continue; }
+      resp = r1;
+    } catch (ex) {
+      if (intento === 2) return { ok: false, error: 'No se pudo conectar con WhatsApp: ' + String(ex && ex.message || ex).slice(0, 200) };
+      Utilities.sleep(2000);
+    }
+  }
+  if (!resp) return { ok: false, error: 'WhatsApp no respondio' };
   var codigo = resp.getResponseCode(), cuerpo = {};
   try { cuerpo = JSON.parse(resp.getContentText()); } catch (e) {}
   if (codigo >= 200 && codigo < 300) {
@@ -42,10 +55,16 @@ function waEnviarPlantilla_(para, plantilla, idioma, variables, botonUrl) {
   return { ok: false, estado: codigo, error: (err.message || resp.getContentText().slice(0, 300)) + (err.code ? ' (codigo ' + err.code + ')' : '') };
 }
 
+// Meta rechaza variables con saltos de linea, tabuladores, mas de 4 espacios seguidos o vacias: se juntan los espacios y lo vacio pasa a «-».
+function waVariable_(v) {
+  var s = String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/ {2,}/g, ' ').trim();
+  return s || '-';
+}
+
 function waPlantilla_(nombre, idioma, variables, botonUrl) {
   var t = { name: nombre, language: { code: idioma } }, comp = [];
   if (variables && variables.length) {
-    comp.push({ type: 'body', parameters: variables.map(function (v) { return { type: 'text', text: String(v) }; }) });
+    comp.push({ type: 'body', parameters: variables.map(function (v) { return { type: 'text', text: waVariable_(v) }; }) });
   }
   // botonUrl = texto que se agrega al final del link del boton de la plantilla (codigo de reserva o id del PDF)
   if (botonUrl) comp.push({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: String(botonUrl) }] });
