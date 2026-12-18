@@ -507,10 +507,6 @@ function limpiezaEncargadaBorrar(a) {
   });
 }
 var LIM_MESES_ = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-function limFechaLarga_(ymd) {
-  var p = String(ymd || '').split('-'); if (p.length !== 3) return '';
-  return (+p[2]) + ' ' + LIM_MESES_[(+p[1]) - 1] + ' ' + p[0];
-}
 /** Elige a la encargada (queda como Responsable) y, con enviar, le manda el WhatsApp con la plantilla. En MODO_PRUEBA solo sale al número de prueba del dueño. */
 function limpiezaEnviar(a) {
   return limLock_(function () {
@@ -684,6 +680,7 @@ function limCarpetaReporte_(h) {
   return { carpeta: limSubcarpeta_(padre, 'Limpieza temporal'), donde: 'Limpieza temporal' };
 }
 function limEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+/** Fecha DD-MM-AAAA para los WhatsApp y el PDF del reporte (acordado con el dueño, 18/12/2026). Definida una sola vez. */
 function limFechaLarga_(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(ymd || ''); }
 function limReporteHtml_(o, h) {
   var cam = limCamas_(o.hu), hechas = {}, inc = limIncidencias_().filter(function (x) { return x.limpieza === o.codigo; });
