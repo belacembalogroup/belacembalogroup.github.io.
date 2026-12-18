@@ -2072,7 +2072,8 @@ function mkLibMsg(r,x,l,nom){const a=mkFecha(r.a,l),b=mkFecha(r.b,l),n=r.n,pn=r.
   return mkFill(MKT[sinP?"libB":"libA"][l],{nombre:nom,fl:F[l],precio:pn,limpieza:MKCLEAN,total:pn*n+MKCLEAN,web:MKWEB})}
 function mkBtns(id){return`<button type="button" class="btn" data-mkw="${id}" style="min-height:34px;padding:0 14px;font-size:13px">WhatsApp</button><button type="button" class="btn" data-mkl="${id}" style="min-height:34px;padding:0 12px;font-size:13px" title="Cambiar idioma">${(MK[id].l||"es").toUpperCase()}</button>`}
 function mkSent(k){const r=VISTOS&&VISTOS.find(x=>String(x[0]||"").replace(/^'/,"")===k);return r&&r[1]?String(r[1]).replace(/^'/,""):""}
-function mkRow(left,id){const d=mkSent(MK[id].k),on=!!d;return`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eee7da"><input type="checkbox" data-mks="${id}"${on?" checked":""}${VISTOS?"":" disabled"} title="Marcar como enviado" style="width:26px;height:26px;flex:none"><div style="min-width:0;flex:1 1 180px;${on?"opacity:.5;filter:grayscale(1)":""}">${left}${on?`<div class="muted">Enviado ${esc(fd(pd(d))||d)}</div>`:""}</div><div style="display:flex;gap:6px;margin-left:auto;${on?"opacity:.5":""}" id="mkb-${id}">${mkBtns(id)}</div></div>`}
+const mkWa=s=>esc(String(s)).replace(/\*([^*\n]+)\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+function mkRow(left,id){const d=mkSent(MK[id].k),on=!!d;return`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eee7da"><input type="checkbox" data-mks="${id}"${on?" checked":""}${VISTOS?"":" disabled"} title="Marcar como enviado" style="width:26px;height:26px;flex:none"><div style="min-width:0;flex:1 1 180px;${on?"opacity:.5;filter:grayscale(1)":""}">${left}${on?`<div class="muted">Enviado ${esc(fd(pd(d))||d)}</div>`:""}</div><div style="display:flex;gap:6px;margin-left:auto;${on?"opacity:.5":""}" id="mkb-${id}">${mkBtns(id)}</div><div id="mkp-${id}" style="flex:1 1 100%;margin:0 0 2px 36px;max-width:520px;background:#d9fdd3;color:#111;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;${on?"opacity:.5;filter:grayscale(1)":""}">${mkWa(MK[id].f(MK[id].l))}</div></div>`}
 let MKQ=Promise.resolve();
 function mkMarcar(id,on){const m=MK[id];if(!m||!VISTOS)return;MKQ=MKQ.then(()=>avisoMarcar(m.k,on)).catch(e=>errBanner(e)).then(()=>{try{drawMkt()}catch(e){errBanner(e)}})}
 function mkInvitar(sinTel){const hoyI=di(today),seen=new Set(),out=[];
@@ -2115,7 +2116,7 @@ document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkw],[
   if(t.id==="mk-todos"){MKALL=!MKALL;drawMkt();return}
   if(t.dataset.mkmore){MKMORE[t.dataset.mkmore]=!MKMORE[t.dataset.mkmore];drawMkt();return}
   const id=t.dataset.mkw||t.dataset.mkl,m=MK[id];if(!m)return;
-  if(t.dataset.mkl){m.l=m.l==="es"?"en":m.l==="en"?"pt":"es";const b=$("mkb-"+id);if(b)b.innerHTML=mkBtns(id);return}
+  if(t.dataset.mkl){m.l=m.l==="es"?"en":m.l==="en"?"pt":"es";const b=$("mkb-"+id);if(b)b.innerHTML=mkBtns(id);const p=$("mkp-"+id);if(p)p.innerHTML=mkWa(m.f(m.l));return}
   const d=String(m.tel||"").replace(/\D/g,"").replace(/^00/,"");
   const tx=encodeURIComponent(m.f(m.l)),mov=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
   window.open(mov?"https:\/\/wa.me/"+(d.length>=8?d:"")+"?text="+tx:"https:\/\/web.whatsapp.com/send?"+(d.length>=8?"phone="+d+"&":"")+"text="+tx,"_blank","noopener");
