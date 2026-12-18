@@ -50,4 +50,9 @@ jobs:
           git add atlantida/calendario.js
           git diff --cached --quiet && exit 0
           git commit -m "Calendario actualizado (automático)"
-          git push
+          # Si otro cambio entró a main mientras corría, se reintenta sobre lo último (antes fallaba el push).
+          for i in 1 2 3 4; do
+            git pull --rebase -q origin main && git push && exit 0
+            sleep $((i * 5))
+          done
+          echo "::error::No se pudo publicar el calendario después de 4 intentos"; exit 1
