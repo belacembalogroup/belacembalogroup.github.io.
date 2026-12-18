@@ -215,7 +215,8 @@ function enviarContrato(s) {
   var cod = generarCodigo_(s.ci.slice(0, 4));
   var campos = camposContrato_(s, cod);
   var mpl = mpLineas_(s.medios, s.idioma);
-  if (mpl.length && prop_('MEDIOS_PAGO_ZOHO') === '1') campos.medios_pago = mpl.join(' | ');   // solo cuando las plantillas de Zoho ya tienen el campo
+  if (!mpl.length) throw new Error('Elegí al menos un medio de pago para el contrato.');
+  if (prop_('MEDIOS_PAGO_ZOHO') === '1') campos.medios_pago = mpl.join(' | ');   // solo cuando las plantillas de Zoho ya tienen el campo
 
   var embebida = prop_('FIRMA_EMBEBIDA') === '1';   // 1 = el huesped firma desde Mis reservas (Zoho no le manda su email)
   var accHuesped = { action_id: pl.huesped, recipient_name: s.nombre, recipient_email: s.email, language: s.idioma, verify_recipient: false };
@@ -587,6 +588,7 @@ function pruebaEnviar() {
 
 /* ---------- Envio desde el panel ---------- */
 function accionEnviarContrato_(s) {
+  if (!mpLineas_(s.medios, s.idioma).length) return { ok: false, error: 'Elegí al menos un medio de pago para el contrato.' };
   var r = enviarContrato(s);
   var real = r.modo === 'REAL';
   var ok = !real || (r.zoho && r.zoho.code === 0);

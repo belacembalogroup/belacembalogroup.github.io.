@@ -705,6 +705,7 @@ function abrirEnvio(row){const s=SO.find(x=>x.row===row);if(!s)return;
   $("env-est").oninput=calc;calc();mpBox($("env-mp"),s.row);
   $("env-no").onclick=()=>d.remove();
   $("env-ok").onclick=async()=>{const e=parseFloat($("env-est").value);if(isNaN(e)||e<=0){$("env-msg").textContent="Poné el precio de la estadía.";return}
+    if(!mpSel(s.row).length){$("env-msg").textContent="Tildá al menos un medio de pago.";return}
     $("env-ok").disabled=true;$("env-no").disabled=true;$("env-msg").textContent="Enviando… puede tardar unos segundos.";
     try{const r=await mcp.callTool("BCG","enviarContrato",{nombre:s.nombre,email:s.mail,tel:s.tel,idioma:$("env-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:e,canal:s.canal||"",medios:mpSel(s.row)});
       const p=pj(r.payload)||{};
@@ -787,7 +788,7 @@ function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
       $("vp-msg").innerHTML=p.ok?"Guardado en Drive (Contratos temporales): "+esc(p.nombre):esc(p.error||"Error")}
     catch(err){$("vp-msg").textContent=why(err)}
     $("vp-pdf").disabled=false};
-  $("vp-ok").onclick=async()=>{d.remove();await solSet(s.row,SCOL[0],"'"+ymdS(new Date()))}}
+  $("vp-ok").onclick=async()=>{if(!mpSel(s.row).length){$("vp-msg").textContent="Tildá al menos un medio de pago antes de marcarla como revisada.";return}d.remove();await solSet(s.row,SCOL[0],"'"+ymdS(new Date()))}}
 async function solSet(row,col,val){if(!mcp||soBusy)return;soBusy=true;$("smsg").textContent="Guardando…";
   try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:colL(col)+row,values:[[val]]});await readSol(true);$("smsg").textContent="Guardado."}
   catch(err){$("smsg").textContent=why(err)}
@@ -1915,9 +1916,9 @@ function mpSel(k){return (MPS[k]||[]).filter(id=>(MPL||[]).some(m=>m.id===id))}
 function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex"?" · "+esc(m.cuenta):m.tipo==="Zelle"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):" · cuenta "+esc(m.cuenta))}
 async function mpCargar(){try{const r=await mcp.callTool("BCG","mediosPagoLista",{}),p=pj(r.payload)||{};if(p.ok)MPL=p.medios||[]}catch(_){if(MPL===null)MPL=[]}return MPL}
 async function mpBox(box,k,onChange){if(!box)return;box.innerHTML='<span class="muted">Cargando medios de pago…</span>';await mpCargar();
-  if(!MPL.length){box.innerHTML='<div class="muted">Medio de pago: no hay tipos cargados; el contrato lleva la línea de siempre (Prex). Agregalos en Contratos → «Agregar tipo de pago».</div>';return}
+  if(!MPL.length){box.innerHTML='<div class="ln" style="color:#b3261e">Medio de pago: no hay tipos cargados. Agregá al menos uno en Contratos → «Agregar tipo de pago» para poder revisar y enviar el contrato.</div>';return}
   const sel=mpSel(k);
-  box.innerHTML='<label style="display:block;margin-bottom:4px">Medio de pago en el contrato</label>'+MPL.map(m=>'<label class="ln" style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-mp="'+esc(m.id)+'"'+(sel.includes(m.id)?" checked":"")+' style="width:18px;height:18px;flex:none"><span>'+mpRot(m)+'</span></label>').join("")+'<div class="muted" style="font-size:12px">Podés tildar más de uno. Sin tildar queda la línea de siempre (Prex).</div>';
+  box.innerHTML='<label style="display:block;margin-bottom:4px">Medio de pago en el contrato *</label>'+MPL.map(m=>'<label class="ln" style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-mp="'+esc(m.id)+'"'+(sel.includes(m.id)?" checked":"")+' style="width:18px;height:18px;flex:none"><span>'+mpRot(m)+'</span></label>').join("")+'<div class="muted" style="font-size:12px">Es obligatorio tildar al menos uno; podés tildar más de uno.</div>';
   box.querySelectorAll("input[data-mp]").forEach(i=>i.onchange=()=>{MPS[k]=Array.from(box.querySelectorAll("input[data-mp]:checked")).map(x=>x.dataset.mp);if(onChange)onChange()})}
 function mpDraw(){const b=$("mp-list");if(!b)return;
   b.innerHTML=MPL&&MPL.length?'<div class="tbl"><table style="min-width:420px"><thead><tr><th>Tipo de pago</th><th>Datos</th><th></th></tr></thead><tbody>'+MPL.map(m=>'<tr><td><b>'+esc(m.tipo)+'</b></td><td>'+mpRot(m).replace(/^[^·]*· /,"")+'</td><td style="white-space:nowrap"><button type="button" class="chip" data-mpe="'+esc(m.id)+'">Editar</button> <button type="button" class="chip" data-mpq="'+esc(m.id)+'">Quitar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted">Todavía no hay tipos de pago cargados.</p>';
