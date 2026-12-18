@@ -567,8 +567,8 @@ const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
 const ymdS=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 async function readSol(fresh){if(!mcp)return;if(fresh){try{await mcp.invalidate("Google Sheets")}catch(_){}}
-  const v=await get("A1:AD600",SOLSH);
-  SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||"",dev:r[26]||"",devPlazo:r[27]||"",devFecha:r[28]||"",devNota:r[29]||""})).filter(s=>s.hilo);{const kk=s=>String(s.mail||"").trim().toLowerCase()+"|"+(s.ci?+s.ci:"")+"|"+(s.co?+s.co:""),ks=new Set(SO.filter(s=>s.prueba&&s.mail).map(kk));SO.forEach(s=>{if(!s.prueba&&s.mail&&ks.has(kk(s)))s.prueba=true})}}
+  const v=await get("A1:AE600",SOLSH);
+  SO=v.slice(1).map((r,i)=>({row:i+2,hilo:r[0]||"",rec:r[1]||"",nombre:r[2]||"",tel:r[3]||"",mail:r[4]||"",ci:pd(r[5]),co:pd(r[6]),noches:+r[7]||0,hu:r[8]||"",precio:r[9]||"",canal:r[10]||"",idioma:r[11]||"",msg:r[12]||"",prueba:RE_PRUEBA.test(String(r[12]||"")),st:SSTG.map((_,k)=>r[SCOL[k]]||""),desc:r[21]||"",dup:!!(r[22]||""),codres:r[24]||"",dev:r[26]||"",devPlazo:r[27]||"",devFecha:r[28]||"",devNota:r[29]||"",pago:r[30]||""})).filter(s=>s.hilo);{const kk=s=>String(s.mail||"").trim().toLowerCase()+"|"+(s.ci?+s.ci:"")+"|"+(s.co?+s.co:""),ks=new Set(SO.filter(s=>s.prueba&&s.mail).map(kk));SO.forEach(s=>{if(!s.prueba&&s.mail&&ks.has(kk(s)))s.prueba=true})}}
 function mergeSol(){if(!ST)return;ST=ST.filter(s=>!s.sol);if(!SO)return;
   SO.filter(s=>!s.dup&&!s.desc&&s.st[3]&&s.ci&&s.co).forEach(s=>{if(ST.some(x=>x.ci&&x.co&&+x.ci===+s.ci&&+x.co===+s.co))return;
     ST.push({sol:true,cod:"Reserva directa",id:"",name:s.nombre,ci:s.ci,co:s.co,n:s.noches,g:s.hu,net:0,pay:"",bank:s.st[4]?"Sí":"",st:s.st[8]?"Histórica":"Confirmada",src:"Directa",obs:""})})}
@@ -1914,9 +1914,9 @@ async function nuevoRecibo(){
     try{await loadDocs()}catch(_){}limMsg("Recibo guardado en «Por procesar».")})}
 try{$("c-new").onclick=nuevoCliente;$("r-new").onclick=nuevaReserva;$("d-rec").onclick=nuevoRecibo}catch(e){errBanner(e)}
 /* ===== Medios de pago del contrato ===== */
-let MPL=null,MPE={};const MPS={};const mpClave=s=>ymdS(s.ci)+"|"+String(s.mail||"").toLowerCase();const mpGuard=s=>(MPE[mpClave(s)]||[]).filter(id=>(MPL||[]).some(m=>m.id===id));
+let MPL=null,MPE={};const MPS={};const mpClave=s=>ymdS(s.ci)+"|"+String(s.mail||"").toLowerCase();const mpGuard=s=>{const g=(MPE[mpClave(s)]||[]).filter(id=>(MPL||[]).some(m=>m.id===id));return g.length?g:(MPL||[]).filter(m=>s.pago&&m.tipo===s.pago).map(m=>m.id)};
 function mpSel(k){return (MPS[k]||[]).filter(id=>(MPL||[]).some(m=>m.id===id))}
-function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex"?" · "+esc(m.cuenta):m.tipo==="Zelle"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):(m.banco?" · "+esc(m.banco):"")+" · cuenta "+esc(m.cuenta))}
+function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex Uruguay"?" · "+esc(m.cuenta):m.tipo==="Zelle USA"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):(m.banco?" · "+esc(m.banco):"")+" · cuenta "+esc(m.cuenta))}
 async function mpCargar(){try{const r=await mcp.callTool("BCG","mediosPagoLista",{}),p=pj(r.payload)||{};if(p.ok){MPL=p.medios||[];MPE=p.elegidos||{}}}catch(_){if(MPL===null)MPL=[]}return MPL}
 async function mpBox(box,k,onChange){if(!box)return;box.innerHTML='<span class="muted">Cargando medios de pago…</span>';await mpCargar();
   if(!MPL.length){box.innerHTML='<div class="ln" style="color:#b3261e">Medio de pago: no hay tipos cargados. Agregá al menos uno en Contratos → «Agregar tipo de pago» para poder revisar y enviar el contrato.</div>';return}
@@ -1931,12 +1931,12 @@ function mpDraw(){const b=$("mp-list");if(!b)return;
 function mpForm(m){m=m||{};const old=document.getElementById("mpmod");if(old)old.remove();
   const d=document.createElement("div");d.id="mpmod";d.className="mod-bg";document.body.appendChild(d);
   const F=[["b","Nombre del banco"],["n","Nombre"],["d","Dirección"],["c","Número de cuenta"],["s","Swift"],["t","Teléfono"],["e","Email"]],V={b:m.banco,n:m.nombre,d:m.dir,c:m.cuenta,s:m.swift,t:m.tel,e:m.email},
-    VIS={Prex:"nc",Zelle:"nte",Transferencia:"bndcste"};
+    VIS={"Prex Uruguay":"nc","Zelle USA":"nte","Internacional Banco BROU":"bndcste"};
   d.innerHTML='<div class="mod" style="max-width:460px"><h3 style="margin:0 0 4px">'+(m.id?"Editar":"Agregar")+' tipo de pago</h3><div id="mpf-msg" class="ln" style="min-height:18px;color:#b3261e"></div>'
-    +'<label style="display:block;margin-top:6px;font-size:13px">Tipo<select id="mpf-tipo" style="width:100%"><option value="Prex">Prex</option><option value="Zelle">Zelle</option><option value="Transferencia">Transferencia bancaria</option></select></label>'
+    +'<label style="display:block;margin-top:6px;font-size:13px">Tipo<select id="mpf-tipo" style="width:100%"><option value="Prex Uruguay">Prex Uruguay</option><option value="Zelle USA">Zelle USA</option><option value="Internacional Banco BROU">Internacional Banco BROU</option></select></label>'
     +F.map(f=>'<label data-f="'+f[0]+'" style="display:block;margin-top:8px;font-size:13px">'+f[1]+'<input id="mpf-'+f[0]+'" type="'+(f[0]==="e"?"email":"text")+'" value="'+esc(V[f[0]]||"")+'" style="width:100%"></label>').join("")
     +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="mpf-cancelar">Cancelar</button><button type="button" class="btn" id="mpf-guardar">Guardar</button></div></div>';
-  const tipo=d.querySelector("#mpf-tipo"),msg=d.querySelector("#mpf-msg");tipo.value=m.tipo||"Prex";
+  const tipo=d.querySelector("#mpf-tipo"),msg=d.querySelector("#mpf-msg");tipo.value=m.tipo||"Prex Uruguay";
   const vis=()=>{d.querySelectorAll("label[data-f]").forEach(l=>{l.style.display=VIS[tipo.value].includes(l.dataset.f)?"block":"none"})};tipo.onchange=vis;vis();
   d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#mpf-cancelar").onclick=()=>d.remove();
   d.querySelector("#mpf-guardar").onclick=async function(){const b=this;b.disabled=true;b.textContent="Guardando…";msg.textContent="";
