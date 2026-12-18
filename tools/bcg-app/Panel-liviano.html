@@ -1895,7 +1895,7 @@ function mForm(tit,txt,campos,ok,fn){
   const old=document.getElementById("mfmod");if(old)old.remove();
   const d=document.createElement("div");d.id="mfmod";d.className="mod-bg";document.body.appendChild(d);
   d.innerHTML='<div class="mod" style="max-width:460px"><h3 style="margin:0 0 4px">'+esc(tit)+'</h3>'+(txt?'<p class="muted" style="margin:0 0 6px">'+esc(txt)+'</p>':'')+'<div id="mf-msg" class="ln" style="min-height:18px;color:#b3261e"></div>'
-    +campos.map(c=>'<label style="display:block;margin-top:8px;font-size:13px">'+esc(c.l)+(c.req?' *':'')+(c.sel?'<select id="mf-'+c.id+'" style="width:100%">'+c.sel.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("")+'</select>':'<input id="mf-'+c.id+'" type="'+(c.t||"text")+'"'+(c.t==="number"?' step="'+(c.step||"any")+'" min="0" inputmode="decimal"':'')+' placeholder="'+esc(c.ph||"")+'" value="'+esc(c.v||"")+'" style="width:100%">')+'</label>').join("")
+    +campos.map(c=>'<label style="display:block;margin-top:8px;font-size:13px">'+esc(c.l)+(c.req?' *':'')+(c.sel?'<select id="mf-'+c.id+'" style="width:100%">'+c.sel.map(o=>'<option value="'+esc(o[0])+'"'+(c.v!==undefined&&c.v===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</select>':'<input id="mf-'+c.id+'" type="'+(c.t||"text")+'"'+(c.t==="number"?' step="'+(c.step||"any")+'" min="0" inputmode="decimal"':'')+' placeholder="'+esc(c.ph||"")+'" value="'+esc(c.v||"")+'" style="width:100%">')+'</label>').join("")
     +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="mf-cancelar">Cancelar</button><button type="button" class="btn" id="mf-guardar">'+esc(ok)+'</button></div></div>';
   d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#mf-cancelar").onclick=()=>d.remove();
   const msg=d.querySelector("#mf-msg");
@@ -2018,8 +2018,29 @@ function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
   $("cbody").innerHTML=r.map(c=>`<tr class="click${c.id===selC?" sel":""}" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.name)}</b>${(()=>{try{return recInfo(c.id).rec?' <span class="pill p-info">Recurrente</span>':""}catch(_){return""}})()}<div class="muted">${esc(c.id)}</div></td><td>${esc(c.pais)}</td><td>${esc(c.tipo)}</td><td>${chs(c.id)}</td><td>${c.tel?esc(c.tel):'<span class="pill p-warn">Falta</span>'}</td><td>${cnt(c.id)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Sin resultados.</td></tr>';
   document.querySelectorAll("#cbody tr.click").forEach(tr=>{const go=()=>{selC=tr.dataset.id;drawCli();drawDet();stackTables();if(innerWidth<=640)$("cdet").scrollIntoView({behavior:"smooth"})};tr.addEventListener("click",go);tr.addEventListener("keydown",e=>{if(e.key==="Enter")go()})})}
 function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filter(s=>s.id===c.id).sort((a,b)=>b.ci-a.ci);
-  $("cdet").innerHTML=`<h2>${esc(c.name)}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li>${(()=>{const e=estCli(c.id);return e?`<li><span class="muted">Estatus</span><span class="pill ${e.c}">${e.t}</span></li>`:""})()}<li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:12px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.${/cancel/i.test(s.st)?' <span class="pill p-off">Cancelada</span>':""}</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}${(()=>{try{return drawRec(c)}catch(e){return""}})()}`;
-  try{$("cdet").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const r=recInfo(c.id);copiar(recMsg(c.name,r.n,b.dataset.rm));const t=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.textContent=t},1500)})}catch(e){errBanner(e)}}
+  $("cdet").innerHTML=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c.name)}</span>${window.BCG_ROL==="L"?"":'<button type="button" id="cli-ed" style="font-size:14px;min-height:34px;padding:0 14px">✎ Editar</button>'}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li>${(()=>{const e=estCli(c.id);return e?`<li><span class="muted">Estatus</span><span class="pill ${e.c}">${e.t}</span></li>`:""})()}<li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:12px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.${/cancel/i.test(s.st)?' <span class="pill p-off">Cancelada</span>':""}</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}${(()=>{try{return drawRec(c)}catch(e){return""}})()}`;
+  try{$("cdet").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const r=recInfo(c.id);copiar(recMsg(c.name,r.n,b.dataset.rm));const t=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.textContent=t},1500)})}catch(e){errBanner(e)}
+  try{const eb=$("cdet").querySelector("#cli-ed");if(eb)eb.onclick=()=>editarCliente(c)}catch(e){errBanner(e)}}
+function editarCliente(c){
+  if(!mcp||!CLH.length||!CLROW[c.id]){alert("Tocá Actualizar datos y probá de nuevo.");return}
+  const tipos=[["Futuro","Contacto (todavía no se alojó)"],["Anterior","Cliente anterior (ya se alojó)"]];
+  if(c.tipo&&!tipos.some(o=>o[0]===c.tipo))tipos.push([c.tipo,c.tipo]);
+  mForm("Editar cliente",c.name+" · "+c.id,[{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456",v:c.tel||""},{id:"e",l:"Email",t:"email",v:c.mail||""},{id:"p",l:"País",v:c.pais||""},
+    {id:"y",l:"Tipo",sel:tipos,v:c.tipo||"Futuro"},{id:"o",l:"Observaciones",v:c.obs||""}],"Guardar cambios",async v=>{
+    const dg=s=>String(s||"").replace(/\D/g,""),mail=v.e.toLowerCase(),r=CLROW[c.id];
+    const dup=(CL||[]).find(x=>x.id!==c.id&&((dg(v.t).length>=8&&dg(x.tel)===dg(v.t))||(mail&&String(x.mail||"").trim().toLowerCase()===mail)));
+    if(dup)throw new Error("Ese teléfono o email ya es de "+dup.name+" ("+dup.id+").");
+    const hoyS=ymd(today),ch=[];
+    const put=(h,val)=>{const i=CLH.indexOf(h);if(i>=0)ch.push(mWr("Clientes!"+colL(i)+r+":"+colL(i)+r,[[val]]))};
+    if(v.t!==(c.tel||"")){put("Teléfono completo",v.t?"'"+v.t:"");put("Últimos 4 teléfono",v.t?"'"+dg(v.t).slice(-4):"")}
+    if(v.e!==(c.mail||""))put("Email",v.e);
+    if(v.p!==(c.pais||"")){put("País de origen",v.p);put("Fuente país","Editado a mano desde el panel "+hoyS)}
+    if(v.y!==(c.tipo||""))put("Tipo de cliente",v.y);
+    if(v.o!==(c.obs||""))put("Observaciones",v.o);
+    if(!ch.length)return;
+    await Promise.all(ch);
+    c.tel=v.t;c.mail=v.e;c.pais=v.p;c.tipo=v.y;c.obs=v.o;
+    drawCli();drawDet();limMsg("Cliente "+c.id+" actualizado.")})}
 /* ===== Documentos en Revisar: responder desde el panel ===== */
 let DCATS=null;
 const DRIVE=id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";
