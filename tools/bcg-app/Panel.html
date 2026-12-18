@@ -800,7 +800,7 @@ const fld=(b,re)=>{const m=re.exec(b);return m?m[1].trim():""};
 function parseSol(b){const ci=fld(b,/Llegada:[^\n]*?(\d{4}-\d{2}-\d{2})/),co=fld(b,/Salida:[^\n]*?(\d{4}-\d{2}-\d{2})/),nombre=fld(b,/^Nombre:\s*(.+)$/m);if(!ci||!co||!nombre)return null;
   let msg=fld(b,/^Mensaje:\s*([\s\S]*?)(?:\n\s*\n?Enviado desde|\nIdioma del huésped|$)/m).replace(/\s*\n\s*/g," ");
   return{ci,co,nombre,noches:fld(b,/^Noches:\s*(.+)$/m),hu:fld(b,/^Huéspedes:\s*(.+)$/m),precio:fld(b,/^(Precio[^\n]*)$/m),tel:fld(b,/^Teléfono:\s*(.+)$/m),mail:(fld(b,/^Email:\s*(.+)$/m)||"").replace(/^-$/,""),
-    canal:fld(b,/^Canal elegido[^:\n]*:\s*(.+)$/m).replace(/^-$/,""),idioma:fld(b,/^Idioma:\s*(.+)$/m)||fld(b,/^Idioma del huésped:\s*(.+)$/m),msg}}
+    canal:fld(b,/^Canal elegido[^:\n]*:\s*(.+)$/m).replace(/^-$/,""),pago:(fld(b,/^Pago elegido:\s*(.+)$/m).match(/Prex Uruguay|Zelle USA|Internacional Banco BROU/)||[""])[0],idioma:fld(b,/^Idioma:\s*(.+)$/m)||fld(b,/^Idioma del huésped:\s*(.+)$/m),msg}}
 const pj=p=>{if(typeof p==="string"){try{return JSON.parse(p)}catch(_){return null}}return p};
 async function syncMail(){if(!mcp){$("smsg").textContent="Abrí este panel desde claude.ai.";return}
   if(soBusy)return;soBusy=true;$("smsg").textContent="Leyendo emails…";
@@ -812,10 +812,10 @@ async function syncMail(){if(!mcp){$("smsg").textContent="Abrí este panel desde
       for(const m of ms){const q=parseSol(m.plaintextBody||"");if(q)return{id,rec:m.date||"",...q}}return{id,skip:1}}catch(_){return null}}))).filter(Boolean);
     const seen=new Set(SO.filter(s=>!s.dup).map(s=>(s.nombre+"|"+ymdS(s.ci||new Date(0))+"|"+ymdS(s.co||new Date(0))).toLowerCase()));
     const rowsN=[];got.sort((a,b)=>String(a.rec).localeCompare(String(b.rec))).forEach(q=>{
-      if(q.skip){rowsN.push([q.id,"","","","","","","","","","","","",...Array(8).fill(""),"","sí",""]);return}
+      if(q.skip){rowsN.push([q.id,"","","","","","","","","","","","",...Array(8).fill(""),"","sí",...Array(8).fill("")]);return}
       const key=(q.nombre+"|"+q.ci+"|"+q.co).toLowerCase(),dup=seen.has(key);seen.add(key);
-      rowsN.push([q.id,"'"+q.rec,q.nombre,"'"+q.tel,q.mail,"'"+q.ci,"'"+q.co,+q.noches||0,q.hu,q.precio,q.canal,q.idioma,q.msg,...Array(8).fill(""),"",dup?"sí":"",""])});
-    if(rowsN.length){const n=(SO.length?Math.max(...SO.map(x=>x.row)):1)+1;await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:"A"+n+":X"+(n+rowsN.length-1),values:rowsN});await readSol(true)}
+      rowsN.push([q.id,"'"+q.rec,q.nombre,"'"+q.tel,q.mail,"'"+q.ci,"'"+q.co,+q.noches||0,q.hu,q.precio,q.canal,q.idioma,q.msg,...Array(8).fill(""),"",dup?"sí":"",...Array(6).fill(""),q.pago||""])});
+    if(rowsN.length){const n=(SO.length?Math.max(...SO.map(x=>x.row)):1)+1;await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:"A"+n+":AE"+(n+rowsN.length-1),values:rowsN});await readSol(true)}
     const nn=rowsN.filter(x=>!x[22]).length;$("smsg").textContent=nn?nn+" solicitud"+(nn===1?" nueva":"es nuevas")+".":"No hay solicitudes nuevas."}
   catch(err){$("smsg").textContent=why(err)}
   soBusy=false;mergeSol();drawSol();drawRes()}
