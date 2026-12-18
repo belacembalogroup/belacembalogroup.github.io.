@@ -167,7 +167,7 @@ function limYmd_(v) {
 function limSumaDias_(ymd, n) { var p = ymd.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + n); return Utilities.formatDate(d, limTz_(), 'yyyy-MM-dd'); }
 function limDiasEntre_(a, b) { var pa = a.split('-'), pb = b.split('-'); return Math.round((new Date(+pb[0], +pb[1] - 1, +pb[2]) - new Date(+pa[0], +pa[1] - 1, +pa[2])) / 86400000); }
 function limAhora_() { return Utilities.formatDate(new Date(), limTz_(), 'yyyy-MM-dd HH:mm'); }
-function limTexto_(s, max) { s = String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').trim(); return s.length > max ? s.slice(0, max) : s; }
+function limTexto_(s, max) { s = String(s == null ? '' : s).replace(/[\u0000-\u001f\s]+/g, ' ').trim(); return s.length > max ? s.slice(0, max).trim() : s; }   // une espacios y saltos en uno solo: Meta rechaza variables de plantilla con saltos de línea, tabulaciones o más de 4 espacios seguidos
 function limToken_() {
   // 24 caracteres alfanumericos sacados de UUID aleatorios (mas seguro que Math.random)
   var h = (Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', t = '';
@@ -182,8 +182,9 @@ function limHoja_(nombre) {
   if (nombre === 'Limpieza plantilla') migrada = limMigrarPlantilla_(ss);
   var sh = ss.getSheetByName(nombre);
   if (!sh) { sh = ss.insertSheet(nombre); }
-  if (enc.length > 1 && String(sh.getRange(1, 1).getValue() || '')) {   // hoja existente: completa los encabezados que falten (columnas nuevas al final)
-    for (var c = 1; c < enc.length; c++) if (!String(sh.getRange(1, c + 1).getValue() || '')) sh.getRange(1, c + 1).setValue(enc[c]).setFontWeight('bold');
+  if (enc.length > 1 && String(sh.getRange(1, 1).getValue() || '')) {   // hoja existente: completa los encabezados que falten (columnas nuevas al final); una sola lectura de la fila 1
+    var hdr = sh.getRange(1, 1, 1, enc.length).getValues()[0];
+    for (var c = 1; c < enc.length; c++) if (!String(hdr[c] || '')) sh.getRange(1, c + 1).setValue(enc[c]).setFontWeight('bold');
   }
   if (!String(sh.getRange(1, 1).getValue() || '')) {
     sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold'); sh.setFrozenRows(1);
@@ -253,17 +254,21 @@ function limGuardar_(sh, o) {
   var fila = [o.codigo, o.salida, o.entra, o.hu || '', o.estado, o.token, av, o.hechas.join(','), JSON.stringify(o.tareas), JSON.stringify(o.fotos), JSON.stringify(o.notas), o.creada, o.lista, o.aprobada, o.carpeta, o.responsable || '', o.enviada || '', o.visita ? JSON.stringify(o.visita) : ''];
   sh.getRange(o.fila, 1, 1, enc.length).setNumberFormat('@').setValues([fila.map(String)]);
 }
-function limBuscarCodigo_(codigo) {
-  var d = limFilasLimpiezas_();
-  for (var i = 0; i < d.filas.length; i++) if (String(d.filas[i].v[0]) === String(codigo)) return { sh: d.sh, o: limObj_(d.filas[i]) };
+/** Busca una limpieza por el valor de una columna (1 = Código, 6 = Token): lee solo esa columna y después solo la fila encontrada (mucho más rápido que leer toda la hoja con fotos y tareas). */
+function limBuscarEn_(col, valor) {
+  var sh = limHoja_('Limpiezas'), n = sh.getLastRow(), enc = LIM_ENC['Limpiezas'];
+  if (n < 2) return null;
+  var c = sh.getRange(2, col, n - 1, 1).getValues();
+  for (var i = 0; i < c.length; i++) {
+    if (String(c[i][0]) === String(valor)) return { sh: sh, o: limObj_({ fila: i + 2, v: sh.getRange(i + 2, 1, 1, enc.length).getValues()[0] }) };
+  }
   return null;
 }
+function limBuscarCodigo_(codigo) { return limBuscarEn_(1, codigo); }
 function limBuscarToken_(t) {
   t = String(t || '');
   if (!/^[A-Za-z0-9]{24}$/.test(t)) return null;
-  var d = limFilasLimpiezas_();
-  for (var i = 0; i < d.filas.length; i++) if (String(d.filas[i].v[5]) === t) return { sh: d.sh, o: limObj_(d.filas[i]) };
-  return null;
+  return limBuscarEn_(6, t);
 }
 function limEmailDueno_(asunto, cuerpo) {
   var op = { name: 'Bela Cembalo Group' };
