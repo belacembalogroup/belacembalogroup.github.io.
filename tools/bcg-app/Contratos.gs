@@ -158,7 +158,39 @@ function mpFilas_() {
   });
   return out;
 }
-function mediosPagoLista() { return { ok: true, medios: mpFilas_() }; }
+var MPE_HOJA = 'Medios elegidos';
+function mpElegidosHoja_() {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(MPE_HOJA);
+  if (!sh) { sh = ss.insertSheet(MPE_HOJA); sh.getRange(1, 1, 1, 3).setValues([['Solicitud (ingreso|email)', 'IDs de medios de pago', 'Fecha']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+/** Medios de pago que quedaron elegidos al revisar cada solicitud: { 'AAAA-MM-DD|email': [ids] } (solo los que siguen activos). */
+function mpElegidos_() {
+  var sh = mpElegidosHoja_(), n = sh.getLastRow(), out = {}, vivos = {};
+  mpFilas_().forEach(function (m) { vivos[m.id] = true; });
+  if (n < 2) return out;
+  sh.getRange(2, 1, n - 1, 2).getDisplayValues().forEach(function (r) {
+    var ids = String(r[1]).split(',').map(function (x) { return x.trim(); }).filter(function (x) { return vivos[x]; });
+    if (r[0] && ids.length) out[r[0]] = ids;
+  });
+  return out;
+}
+function mediosPagoLista() { return { ok: true, medios: mpFilas_(), elegidos: mpElegidos_() }; }
+/** Guarda los medios elegidos al revisar el contrato de una solicitud (clave = ingreso|email en minúsculas). */
+function mediosPagoElegir(a) {
+  var clave = String(a.clave || '').trim().toLowerCase(), ids = (a.ids || []).map(String);
+  if (!/^\d{4}-\d{2}-\d{2}\|.+/.test(clave)) return { ok: false, error: 'Falta el ingreso o el email de la solicitud.' };
+  var vivos = {}; mpFilas_().forEach(function (m) { vivos[m.id] = true; });
+  ids = ids.filter(function (x) { return vivos[x]; });
+  if (!ids.length) return { ok: false, error: 'Tildá al menos un medio de pago.' };
+  return limLock_(function () {
+    var sh = mpElegidosHoja_(), n = sh.getLastRow(), fila = 0;
+    if (n > 1) sh.getRange(2, 1, n - 1, 1).getDisplayValues().forEach(function (r, i) { if (String(r[0]).toLowerCase() === clave) fila = i + 2; });
+    if (!fila) fila = n + 1;
+    sh.getRange(fila, 1, 1, 3).setNumberFormat('@').setValues([[clave, ids.join(','), Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd HH:mm')]]);
+    return { ok: true, elegidos: mpElegidos_() };
+  });
+}
 function mediosPagoGuardar(a) {
   var tipo = String(a.tipo || '').trim(), t = function (k, m) { return String(a[k] || '').trim().slice(0, m || 120); };
   if (['Prex', 'Zelle', 'Transferencia'].indexOf(tipo) < 0) return { ok: false, error: 'Elegí el tipo de pago.' };
@@ -588,6 +620,7 @@ function pruebaEnviar() {
 
 /* ---------- Envio desde el panel ---------- */
 function accionEnviarContrato_(s) {
+  if (!(s.medios && s.medios.length)) s.medios = mpElegidos_()[String(s.ci || '') + '|' + String(s.email || '').toLowerCase()] || [];   // los que se eligieron al revisar
   if (!mpLineas_(s.medios, s.idioma).length) return { ok: false, error: 'Elegí al menos un medio de pago para el contrato.' };
   var r = enviarContrato(s);
   var real = r.modo === 'REAL';

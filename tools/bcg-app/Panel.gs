@@ -104,6 +104,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'mediosPagoLista') out = mediosPagoLista();
   else if (server === 'BCG' && tool === 'mediosPagoGuardar') out = mediosPagoGuardar(a);
   else if (server === 'BCG' && tool === 'mediosPagoQuitar') out = mediosPagoQuitar(a);
+  else if (server === 'BCG' && tool === 'mediosPagoElegir') out = mediosPagoElegir(a);
   else if (server === 'BCG' && tool === 'limpiezaLista') out = limpiezaLista(a);
   else if (server === 'BCG' && tool === 'limpiezaDetalle') out = limpiezaDetalle(a);
   else if (server === 'BCG' && tool === 'limpiezaMarcar') out = limpiezaMarcar(a);
@@ -196,7 +197,7 @@ function pinLista_() {
   return out;
 }
 var ROL_LIM_BLOQUEADAS = ['enviarContrato', 'contratoFirmado', 'reservaConfirmada', 'pagoCompleto', 'depositoDevuelto', 'reservaCancelada', 'devolucionReserva',
-  'verContrato', 'vistaPrevia', 'guardarVistaPrevia', 'subirDocumento', 'asistente', 'agregarCategoria', 'mediosPagoLista', 'mediosPagoGuardar', 'mediosPagoQuitar'];
+  'verContrato', 'vistaPrevia', 'guardarVistaPrevia', 'subirDocumento', 'asistente', 'agregarCategoria', 'mediosPagoLista', 'mediosPagoGuardar', 'mediosPagoQuitar', 'mediosPagoElegir'];
 /** Acceso limitado: sin planilla de gastos, sin Zoho Sign y sin acciones de contratos, documentos ni asistente. */
 function rolLimitadoBloquea_(server, tool, a) {
   if (server === 'Zoho Sign') return true;

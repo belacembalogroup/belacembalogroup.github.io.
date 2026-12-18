@@ -702,10 +702,10 @@ function abrirEnvio(row){const s=SO.find(x=>x.row===row);if(!s)return;
   document.body.appendChild(d);
   const calc=()=>{const e=parseFloat($("env-est").value);if(isNaN(e)){$("env-calc").textContent="";return}const t=e+60;
     $("env-calc").textContent="Estadía "+usdF(e)+" + limpieza US$ 60,00 = total "+usdF(t)+" · seña "+usdF(t/2)+" · saldo "+usdF(t/2)+" · depósito "+usdF(t*.2)};
-  $("env-est").oninput=calc;calc();mpBox($("env-mp"),s.row);
+  $("env-est").oninput=calc;calc();mpCargar().then(()=>{const sv=mpGuard(s);if(sv.length)MPS[s.row]=sv;else mpBox($("env-mp"),s.row)});
   $("env-no").onclick=()=>d.remove();
   $("env-ok").onclick=async()=>{const e=parseFloat($("env-est").value);if(isNaN(e)||e<=0){$("env-msg").textContent="Poné el precio de la estadía.";return}
-    if(!mpSel(s.row).length){$("env-msg").textContent="Tildá al menos un medio de pago.";return}
+    if(!mpSel(s.row).length&&!mpGuard(s).length){$("env-msg").textContent="Elegí el medio de pago.";return}
     $("env-ok").disabled=true;$("env-no").disabled=true;$("env-msg").textContent="Enviando… puede tardar unos segundos.";
     try{const r=await mcp.callTool("BCG","enviarContrato",{nombre:s.nombre,email:s.mail,tel:s.tel,idioma:$("env-idi").value,ci:ymdS(s.ci),co:ymdS(s.co),noches:s.noches,huespedes:parseInt(s.hu)||1,estadia:e,canal:s.canal||"",medios:mpSel(s.row)});
       const p=pj(r.payload)||{};
@@ -781,14 +781,17 @@ function abrirVista(row){const s=SO.find(x=>x.row===row);if(!s)return;
       if(!p.ok){$("vp-msg").textContent=p.error||"Error";$("vp-fr").srcdoc="";return}
       $("vp-fr").srcdoc=p.html;$("vp-msg").textContent="No se guardó ni se envió nada."}
     catch(err){$("vp-msg").textContent=why(err)}};
-  $("vp-idi").onchange=cargar;$("vp-est").onchange=cargar;cargar();mpBox($("vp-mp"),s.row,cargar);
+  $("vp-idi").onchange=cargar;$("vp-est").onchange=cargar;cargar();mpCargar().then(()=>{const sv=mpGuard(s);if(sv.length&&!(MPS[s.row]||[]).length)MPS[s.row]=sv;mpBox($("vp-mp"),s.row,cargar);cargar()});
   $("vp-no").onclick=()=>d.remove();
   $("vp-pdf").onclick=async()=>{$("vp-pdf").disabled=true;$("vp-msg").textContent="Guardando PDF…";
     try{const r=await mcp.callTool("BCG","guardarVistaPrevia",args());const p=pj(r.payload)||{};
       $("vp-msg").innerHTML=p.ok?"Guardado en Drive (Contratos temporales): "+esc(p.nombre):esc(p.error||"Error")}
     catch(err){$("vp-msg").textContent=why(err)}
     $("vp-pdf").disabled=false};
-  $("vp-ok").onclick=async()=>{if(!mpSel(s.row).length){$("vp-msg").textContent="Tildá al menos un medio de pago antes de marcarla como revisada.";return}d.remove();await solSet(s.row,SCOL[0],"'"+ymdS(new Date()))}}
+  $("vp-ok").onclick=async()=>{if(!mpSel(s.row).length){$("vp-msg").textContent="Tildá al menos un medio de pago antes de marcarla como revisada.";return}$("vp-ok").disabled=true;
+    try{const r=await mcp.callTool("BCG","mediosPagoElegir",{clave:mpClave(s),ids:mpSel(s.row)}),p=pj(r.payload)||{};if(!p.ok)throw new Error(p.error||"No se pudo guardar el medio de pago");MPE=p.elegidos||MPE}
+    catch(err){$("vp-ok").disabled=false;$("vp-msg").textContent=why(err);return}
+    d.remove();await solSet(s.row,SCOL[0],"'"+ymdS(new Date()))}}
 async function solSet(row,col,val){if(!mcp||soBusy)return;soBusy=true;$("smsg").textContent="Guardando…";
   try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:colL(col)+row,values:[[val]]});await readSol(true);$("smsg").textContent="Guardado."}
   catch(err){$("smsg").textContent=why(err)}
@@ -1911,10 +1914,10 @@ async function nuevoRecibo(){
     try{await loadDocs()}catch(_){}limMsg("Recibo guardado en «Por procesar».")})}
 try{$("c-new").onclick=nuevoCliente;$("r-new").onclick=nuevaReserva;$("d-rec").onclick=nuevoRecibo}catch(e){errBanner(e)}
 /* ===== Medios de pago del contrato ===== */
-let MPL=null;const MPS={};
+let MPL=null,MPE={};const MPS={};const mpClave=s=>ymdS(s.ci)+"|"+String(s.mail||"").toLowerCase();const mpGuard=s=>(MPE[mpClave(s)]||[]).filter(id=>(MPL||[]).some(m=>m.id===id));
 function mpSel(k){return (MPS[k]||[]).filter(id=>(MPL||[]).some(m=>m.id===id))}
 function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex"?" · "+esc(m.cuenta):m.tipo==="Zelle"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):" · cuenta "+esc(m.cuenta))}
-async function mpCargar(){try{const r=await mcp.callTool("BCG","mediosPagoLista",{}),p=pj(r.payload)||{};if(p.ok)MPL=p.medios||[]}catch(_){if(MPL===null)MPL=[]}return MPL}
+async function mpCargar(){try{const r=await mcp.callTool("BCG","mediosPagoLista",{}),p=pj(r.payload)||{};if(p.ok){MPL=p.medios||[];MPE=p.elegidos||{}}}catch(_){if(MPL===null)MPL=[]}return MPL}
 async function mpBox(box,k,onChange){if(!box)return;box.innerHTML='<span class="muted">Cargando medios de pago…</span>';await mpCargar();
   if(!MPL.length){box.innerHTML='<div class="ln" style="color:#b3261e">Medio de pago: no hay tipos cargados. Agregá al menos uno en Contratos → «Agregar tipo de pago» para poder revisar y enviar el contrato.</div>';return}
   const sel=mpSel(k);
