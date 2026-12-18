@@ -226,6 +226,7 @@ textarea{min-height:88px;resize:vertical}
 .done{display:none}
 .done.on{display:block}
 .row3{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:10px}.row3.lbls label{margin-bottom:6px}.phonerow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}.ccwrap{position:relative}.ccwrap img{position:absolute;left:8px;top:50%;margin-top:-8px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15);pointer-events:none}.ccwrap.hasflag input{padding-left:38px;padding-right:6px}
+.payf{border:0;margin:14px 0 0;padding:0;min-width:0}.payf legend{padding:0;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 6px}.payf label.pay{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:0 14px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}.payf label.pay input{width:18px;min-height:0;height:18px;margin:0;padding:0;accent-color:var(--ink);flex:none}.payf label.pay:has(input:checked){border-color:var(--ink);background:var(--tint)}
 .chknote{font-size:12.5px;color:var(--soft);margin:-2px 4px 4px;line-height:1.4;text-align:center}
 .msg{white-space:pre-wrap;background:#f5f7f7;border-radius:12px;padding:14px;font-size:14px;margin:14px 0}
 .acts{display:grid;gap:8px}
@@ -412,6 +413,11 @@ footer b small{font:300 11px/1 "Manrope",sans-serif;letter-spacing:.5em;margin-r
         <label for="femail">Email</label>
         <input id="femail" type="email" autocomplete="email" required>
         <input id="fweb" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <fieldset class="payf" id="fpay"><legend>Elegí cómo pagar</legend>
+          <label class="pay"><input type="radio" name="fpay" value="Prex Uruguay" required><span>Prex Uruguay</span></label>
+          <label class="pay"><input type="radio" name="fpay" value="Zelle USA"><span>Zelle USA</span></label>
+          <label class="pay"><input type="radio" name="fpay" value="Internacional Banco BROU"><span>Internacional Banco BROU</span></label>
+        </fieldset>
         <label for="fmsg">Mensaje (opcional)</label>
         <textarea id="fmsg" placeholder="Hora estimada de llegada, consultas…"></textarea>
         <button class="primary" type="submit">Preparar solicitud</button>
@@ -493,7 +499,7 @@ const I18N={"Email": {"en": "Email", "pt": "E-mail"}, "Completá un email válid
 const LOC={es:"es-UY",en:"en-US",pt:"pt-BR"};
 let LANG=(()=>{let l="";try{l=localStorage.getItem("cbc_lang")||""}catch(_){}if(!l){const n=(navigator.language||"es").slice(0,2);l=n==="en"?"en":n==="pt"?"pt":"es"}return l})();
 const T=s=>LANG==="es"?s:((I18N[s]&&I18N[s][LANG])||s);
-Object.assign(I18N,{"Verificando…":{en:"Checking…",pt:"Verificando…"},"¡Qué alegría tenerte de vuelta!":{en:"So glad to have you back!",pt:"Que alegria ter você de volta!"},"Por ser huésped recurrente tenés un descuento adicional en las noches.":{en:"As a returning guest you get an extra discount on the nightly rate.",pt:"Por ser hóspede recorrente, você tem um desconto adicional nas diárias."},"Noches con descuento de reserva directa":{en:"Nights with direct booking discount",pt:"Diárias com desconto de reserva direta"},"Descuento huésped recurrente":{en:"Returning guest discount",pt:"Desconto de hóspede recorrente"},"Precio estimado; el descuento de huésped recurrente se confirma en el contrato.":{en:"Estimated price; the returning guest discount is confirmed in the contract.",pt:"Preço estimado; o desconto de hóspede recorrente é confirmado no contrato."},"Fin de semana":{en:"Weekend",pt:"Fim de semana"},"Feriado":{en:"Holiday",pt:"Feriado"},"de 5 en Airbnb · 18 reseñas":{en:"out of 5 on Airbnb · 18 reviews",pt:"de 5 no Airbnb · 18 avaliações"},"Estadía mínima:":{en:"Minimum stay:",pt:"Estadia mínima:"},"Desde":{en:"From",pt:"A partir de"},"por noche":{en:"per night",pt:"por noite"},"10% de descuento incluido":{en:"10% discount included",pt:"10% de desconto incluído"},"Promedio por noche":{en:"Average per night",pt:"Média por noite"},"WhatsApp":{en:"WhatsApp",pt:"WhatsApp"},"Copiar link con estas fechas":{en:"Copy link with these dates",pt:"Copiar link com estas datas"},"Link copiado":{en:"Link copied",pt:"Link copiado"},"No pudimos cargar el calendario ahora.":{en:"We couldn't load the calendar right now.",pt:"Não conseguimos carregar o calendário agora."},"Escribinos por WhatsApp y te confirmamos la disponibilidad.":{en:"Message us on WhatsApp and we'll confirm availability.",pt:"Escreva pelo WhatsApp e confirmamos a disponibilidade."}});
+Object.assign(I18N,{"Elegí cómo pagar":{en:"Choose how to pay",pt:"Escolha como pagar"},"Elegí cómo querés pagar.":{en:"Please choose how you want to pay.",pt:"Escolha como você quer pagar."},"Verificando…":{en:"Checking…",pt:"Verificando…"},"¡Qué alegría tenerte de vuelta!":{en:"So glad to have you back!",pt:"Que alegria ter você de volta!"},"Por ser huésped recurrente tenés un descuento adicional en las noches.":{en:"As a returning guest you get an extra discount on the nightly rate.",pt:"Por ser hóspede recorrente, você tem um desconto adicional nas diárias."},"Noches con descuento de reserva directa":{en:"Nights with direct booking discount",pt:"Diárias com desconto de reserva direta"},"Descuento huésped recurrente":{en:"Returning guest discount",pt:"Desconto de hóspede recorrente"},"Precio estimado; el descuento de huésped recurrente se confirma en el contrato.":{en:"Estimated price; the returning guest discount is confirmed in the contract.",pt:"Preço estimado; o desconto de hóspede recorrente é confirmado no contrato."},"Fin de semana":{en:"Weekend",pt:"Fim de semana"},"Feriado":{en:"Holiday",pt:"Feriado"},"de 5 en Airbnb · 18 reseñas":{en:"out of 5 on Airbnb · 18 reviews",pt:"de 5 no Airbnb · 18 avaliações"},"Estadía mínima:":{en:"Minimum stay:",pt:"Estadia mínima:"},"Desde":{en:"From",pt:"A partir de"},"por noche":{en:"per night",pt:"por noite"},"10% de descuento incluido":{en:"10% discount included",pt:"10% de desconto incluído"},"Promedio por noche":{en:"Average per night",pt:"Média por noite"},"WhatsApp":{en:"WhatsApp",pt:"WhatsApp"},"Copiar link con estas fechas":{en:"Copy link with these dates",pt:"Copiar link com estas datas"},"Link copiado":{en:"Link copied",pt:"Link copiado"},"No pudimos cargar el calendario ahora.":{en:"We couldn't load the calendar right now.",pt:"Não conseguimos carregar o calendário agora."},"Escribinos por WhatsApp y te confirmamos la disponibilidad.":{en:"Message us on WhatsApp and we'll confirm availability.",pt:"Escreva pelo WhatsApp e confirmamos a disponibilidade."}});
 const ORIG=new WeakMap();
 const applyStatic=()=>{document.documentElement.lang=LANG;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("script,#msgtxt,#months,#strip,#tabs,#lbcap,#upd,#nn,#sharemsg,#ci,#co,#err,#revs,#revdir,#faq,#quote,#recbox")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
@@ -625,13 +631,16 @@ $("req").addEventListener("submit",e=>{
   if(!ci||!co){$("err").textContent=T("Elegí las fechas de llegada y salida en el calendario.");return}
   if(!name){$("err").textContent=T("Completá tu nombre y teléfono.");return}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("femail").value.trim())){$("err").textContent=T("Completá un email válido.");return}
+  const pagoEl=document.querySelector('input[name="fpay"]:checked');
+  if(!pagoEl){$("err").textContent=T("Elegí cómo querés pagar.");try{$("fpay").scrollIntoView({block:"center"})}catch(_){}return}
+  const pago=pagoEl.value;
   const dig=phone.replace(/\D/g,"");
   if(!phone||dig.length<8||dig.length>15){$("err").textContent=T("Revisá el teléfono: escribí el código de país (en el cuadro con +) y el número (8 a 15 dígitos en total).");return}
   const n=Math.round((parse(co)-parse(ci))/864e5);
   const email=$("femail").value.trim(),msg=$("fmsg").value.trim();
   const qq=quote(ci,co);const ptxt=qq?`Precio noches (web, con 10% de descuento): US$ ${qq.net} por ${qq.n} ${qq.n===1?"noche":"noches"}`:"Precio noches: a confirmar";
-  text=`Solicitud de reserva directa - Casa Bela Cembalo, Atlántida\n\nLlegada: ${fmtES(ci)} (${ci})\nSalida: ${fmtES(co)} (${co})\nNoches: ${n}\nHuéspedes: ${$("fguests").value}\n${ptxt}\n\nNombre: ${name}\nTeléfono: ${phone}`+(email?`\nEmail: ${email}`:"")+(msg?`\n\nMensaje: ${msg}`:"")+(LANG!=="es"?`\nIdioma del huésped: ${LANG==="en"?"inglés":"portugués"}`:"");
-  DATA={ci,co,noches:String(n),huespedes:$("fguests").value,nombre:name,tel:phone,email,mensaje:msg,precio:ptxt,idioma:LANG,web:$("fweb")?$("fweb").value:""};
+  text=`Solicitud de reserva directa - Casa Bela Cembalo, Atlántida\n\nLlegada: ${fmtES(ci)} (${ci})\nSalida: ${fmtES(co)} (${co})\nNoches: ${n}\nHuéspedes: ${$("fguests").value}\n${ptxt}\n\nNombre: ${name}\nTeléfono: ${phone}`+(email?`\nEmail: ${email}`:"")+`\nPago elegido: ${pago}`+(msg?`\n\nMensaje: ${msg}`:"")+(LANG!=="es"?`\nIdioma del huésped: ${LANG==="en"?"inglés":"portugués"}`:"");
+  DATA={ci,co,noches:String(n),huespedes:$("fguests").value,nombre:name,tel:phone,email,pago,mensaje:msg,precio:ptxt,idioma:LANG,web:$("fweb")?$("fweb").value:""};
   $("msgtxt").textContent=text;
   $("wa").href="https://wa.me/14108414952?text="+encodeURIComponent(text);
   $("mail").href="mailto:casabelacembalo@gmail.com?subject="+encodeURIComponent(`Solicitud de reserva directa - Casa Bela Cembalo, Atlántida: ${ci} a ${co}`)+"&body="+encodeURIComponent(text);
