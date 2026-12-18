@@ -812,7 +812,7 @@ async function syncMail(){if(!mcp){$("smsg").textContent="Abrí este panel desde
       for(const m of ms){const q=parseSol(m.plaintextBody||"");if(q)return{id,rec:m.date||"",...q}}return{id,skip:1}}catch(_){return null}}))).filter(Boolean);
     const seen=new Set(SO.filter(s=>!s.dup).map(s=>(s.nombre+"|"+ymdS(s.ci||new Date(0))+"|"+ymdS(s.co||new Date(0))).toLowerCase()));
     const rowsN=[];got.sort((a,b)=>String(a.rec).localeCompare(String(b.rec))).forEach(q=>{
-      if(q.skip){rowsN.push([q.id,"","","","","","","","","","","","",...Array(8).fill(""),"","sí",...Array(7).fill("")]);return}
+      if(q.skip){rowsN.push([q.id,"","","","","","","","","","","","",...Array(8).fill(""),"","sí",...Array(8).fill("")]);return}
       const key=(q.nombre+"|"+q.ci+"|"+q.co).toLowerCase(),dup=seen.has(key);seen.add(key);
       rowsN.push([q.id,"'"+q.rec,q.nombre,"'"+q.tel,q.mail,"'"+q.ci,"'"+q.co,+q.noches||0,q.hu,q.precio,q.canal,q.idioma,q.msg,...Array(8).fill(""),"",dup?"sí":"",...Array(6).fill(""),q.pago||""])});
     if(rowsN.length){const n=(SO.length?Math.max(...SO.map(x=>x.row)):1)+1;await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SOLSH,range:"A"+n+":AE"+(n+rowsN.length-1),values:rowsN});await readSol(true)}
