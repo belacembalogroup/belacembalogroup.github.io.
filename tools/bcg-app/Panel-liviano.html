@@ -1099,6 +1099,7 @@ function drawHoy(){const box=$("v-hoy");if(!box||!ST)return;
   try{drawRun("h-doc",true);document.querySelectorAll("#h-doc a.h-godoc").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="docs"]').click()})}catch(e){errBanner(e)}
   try{limAtn(at)}catch(e){errBanner(e)}
   const atx=at.filter(Boolean);$("h-atn").innerHTML=atx.length?atx.join(""):'<p class="muted">Nada pendiente.</p>';tabAviso(atx.length);
+  try{hoyAtnWire($("h-atn"))}catch(e){errBanner(e)}
   try{document.querySelectorAll("#h-atn a.h-golim").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="limpieza"]').click()});document.querySelectorAll("#h-atn a.h-gomant").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="mantenimiento"]').click()});document.querySelectorAll("#h-atn a.h-gocon").forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector('nav button[data-v="consumibles"]').click()})}catch(e){errBanner(e)}
   $("h-atn").querySelectorAll("input[data-ak]").forEach(c=>{if(!VISTOS)c.disabled=true;c.onchange=async()=>{const on=c.checked;c.disabled=true;try{await avisoMarcar(c.dataset.ak,on);drawHoy()}catch(err){c.checked=!on;c.disabled=false}}});
   try{const sc=$("h-solc"),sb=$("h-sol");if(sc&&sb){const h0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
@@ -1229,7 +1230,7 @@ function limDrawDet(d){
       limAplicar(p.resumen);if(LIMDET&&LIMDET.resumen.codigo===r.codigo)limDrawDet(LIMDET)}
     catch(e){c.checked=!on;c.disabled=false;errBanner(e)}});
   limEnvWire(det);
-  visWire(det,async(k,a)=>{const p=await limCall("limpiezaVisita",{codigo:k,accion:a.accion});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg(a.accion==="aprobar"?"Fecha aprobada y avisada por WhatsApp.":"Propuesta rechazada y avisada por WhatsApp.");await limAbrir(r.codigo,true);limCargar()});
+  visWire(det,limVisFn);
   if($("lim-ap"))$("lim-ap").onclick=function(){limBtn(this,"Aprobando…","✓ Limpieza aprobada",async()=>{const p=await limCall("limpiezaAprobar",{codigo:r.codigo});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg("Limpieza aprobada. "+(p.reporte?"Reporte guardado en «"+p.reporte.donde+"». ":"")+"El link quedó en solo lectura.");await limAbrir(r.codigo,true);limCargar()})};
   if($("lim-dv"))$("lim-dv").onclick=()=>{$("lim-dvbox").hidden=!$("lim-dvbox").hidden};
   if($("lim-del")){$("lim-del").onclick=()=>{$("lim-delbox").hidden=!$("lim-delbox").hidden};$("lim-delno").onclick=()=>{$("lim-delbox").hidden=true};
@@ -1289,15 +1290,17 @@ function mantEnvHtml(x,tipo,ref,px){
   return'<div class="mant-c"><select class="mant-es" data-t="'+tipo+'" data-f="'+x.fila+'" data-r="'+esc(ref)+'" aria-label="Encargado"><option value="">Elegir encargado…</option>'+E.map(e=>'<option value="'+e.fila+'"'+(e.nombre===cur?" selected":"")+'>'+esc(e.nombre)+(e.esp?' · '+esc(e.esp):'')+'</option>').join("")+'</select>'
     +'<button type="button" class="btn lim-send mant-send" id="m-b-'+(px||"p")+tipo+x.fila+'">'+(tipo==="grp"?"Enviar lista por WhatsApp":"Enviar por WhatsApp")+'</button>'
     +(fuera?'<span class="muted lim-sent">Responsable actual: '+esc(cur)+' (sin teléfono cargado)</span>':'')
-    +(x.enviada?'<span class="muted lim-sent">✓ Enviado a '+esc(x.enviada.n)+' · '+esc(x.enviada.ts)+(x.enviada.m==="prueba"?" (prueba)":"")+'</span>':'')+(x.vis?visHtml(x.vis,"mant",tipo+"|"+(tipo==="grp"?x.f1:x.fila)+"|"+encodeURIComponent(tipo==="grp"?x.n1:ref)):'')+'</div>'}
+    +(x.enviada?'<span class="muted lim-sent">✓ Enviado a '+esc(x.enviada.n)+' · '+esc(x.enviada.ts)+(x.enviada.m==="prueba"?" (prueba)":"")+'</span>':'')+(x.vis&&!(px==="h"&&x.vis.e==="Propuesta")?visHtml(x.vis,"mant",tipo+"|"+(tipo==="grp"?x.f1:x.fila)+"|"+encodeURIComponent(tipo==="grp"?x.n1:ref)):'')+'</div>'}
 function mantAplicar(tipo,t){
   if(!t||!LIMD)return;
   if(tipo==="grp"){(Array.isArray(t)?t:[]).forEach(y=>mantAplicar("prev",y));return}
   const L=(tipo==="inc"?LIMD.incidencias:LIMD.preventivo)||[],i=L.findIndex(x=>x.fila===t.fila);
   if(i>=0){L[i].resp=t.resp;L[i].enviada=t.enviada;L[i].vis=t.vis||null}}
 function mantRedraw(){try{if(!$("v-hoy").hidden)drawMantHoy();if(!$("v-mantenimiento").hidden)drawMant()}catch(e){errBanner(e)}}
+async function mantVisFn(k,a){const z=k.split("|"),g=z[0]==="grp",p=await limCall("mantVisita",{tipo:g?"prev":z[0],fila:+z[1],ref:decodeURIComponent(z[2]),accion:a.accion,fecha:a.fecha,hora:a.hora,pesos:a.pesos});if(g)(p.tareas||[]).forEach(y=>mantAplicar("prev",y));else(p.tareas||[]).forEach(y=>mantAplicar(z[0],y));limMsg(p.aviso||(a.accion==="aprobar"?"Propuesta aprobada y avisada por WhatsApp.":a.accion==="rechazar"?"Propuesta rechazada y avisada por WhatsApp.":"Contrapropuesta enviada por WhatsApp."),!!p.aviso);mantRedraw()}
+async function limVisFn(k,a){const p=await limCall("limpiezaVisita",{codigo:k,accion:a.accion});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg(a.accion==="aprobar"?"Fecha aprobada y avisada por WhatsApp.":"Propuesta rechazada y avisada por WhatsApp.");if(LIMDET&&LIMDET.resumen&&LIMDET.resumen.codigo===k)await limAbrir(k,true);limCargar()}
 function mantEnvWire(root){
-  visWire(root,async(k,a)=>{const z=k.split("|"),g=z[0]==="grp",p=await limCall("mantVisita",{tipo:g?"prev":z[0],fila:+z[1],ref:decodeURIComponent(z[2]),accion:a.accion,fecha:a.fecha,hora:a.hora,pesos:a.pesos});if(g)(p.tareas||[]).forEach(y=>mantAplicar("prev",y));else(p.tareas||[]).forEach(y=>mantAplicar(z[0],y));limMsg(p.aviso||(a.accion==="aprobar"?"Propuesta aprobada y avisada por WhatsApp.":a.accion==="rechazar"?"Propuesta rechazada y avisada por WhatsApp.":"Contrapropuesta enviada por WhatsApp."),!!p.aviso);mantRedraw()});
+  visWire(root,mantVisFn);
   root.querySelectorAll("select.mant-es").forEach(s=>s.onchange=async()=>{
     const e=(LIMD.encargados||[]).find(x=>String(x.fila)===s.value);if(!e)return;
     s.disabled=true;
@@ -1548,16 +1551,26 @@ function limAtn(at){
   const hoy=LIMD.hoy,m=limMinMvd(),falta=960-m;
   (LIMD.salidas||[]).forEach(s=>{
     if(s.entra===hoy&&s.estado!=="Aprobada"&&falta<120&&falta>-240)
-      at.push(atnFijo('<div class="alert a-bad"><b>Limpieza sin aprobar</b> · hoy ingresan huéspedes a las 16:00 ('+(falta>0?'faltan '+limDur(falta):'ya pasó la hora')+') · salida del '+limF(s.salida)+' · '+esc(s.estado)+' · '+s.avance+' % · <a href="#" class="h-golim">Ir a Limpieza</a></div>'))});
+      at.push(atnFijo('<div class="alert a-bad"><b>Limpieza sin aprobar</b> · hoy ingresan huéspedes a las 16:00 ('+(falta>0?'faltan '+limDur(falta):'ya pasó la hora')+') · salida del '+limF(s.salida)+' · '+esc(s.estado)+' · '+s.avance+' % · <a href="#" class="h-golim">Ir a Limpieza</a>'+limAprHtml(s)+'</div>'));
+    else if(s.estado==="Lista para inspección")
+      at.push(atnFijo('<div class="alert a-warn"><b>Limpieza lista para aprobar</b> · salida del '+limF(s.salida)+' · '+s.avance+' % · <a href="#" class="h-golim">Ver en Limpieza</a>'+limAprHtml(s)+'</div>'))});
   (LIMD.incidencias||[]).filter(x=>x.prio==="Urgente"&&x.estado!=="Resuelta").forEach(x=>
     at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')));
   const cb=(LIMD.consumibles||[]).filter(x=>x.comprar);
   if(cb.length)at.push(atnFijo('<div class="alert a-warn"><b>Consumibles para comprar</b> · '+cb.map(x=>esc(x.nombre)+' ('+(x.inv===null||x.inv===undefined?"sin cargar":conNum(x.inv,x.u))+')').join(", ")+' · <a href="#" class="h-gocon">Ir a Consumibles</a></div>'));
   (LIMD.salidas||[]).filter(s=>s.vis&&s.vis.e==="Propuesta").forEach(s=>
-    at.push(atnFijo('<div class="alert a-warn"><b>Propuesta de limpieza</b> · salida del '+limF(s.salida)+' · '+esc(s.vis.n||"La persona")+' propone '+limF(s.vis.f)+' · '+esc(s.vis.h)+' · <a href="#" class="h-golim">Responder en Limpieza</a></div>')));
-  const pm=[],vistos={};(LIMD.incidencias||[]).forEach(x=>{if(x.vis&&x.vis.e==="Propuesta")pm.push([x.txt,x.vis])});
-  (LIMD.preventivo||[]).forEach(x=>{if(x.vis&&x.vis.e==="Propuesta"&&!vistos[x.cada]){vistos[x.cada]=1;pm.push(["Revisiones cada "+x.cada+" días",x.vis])}});
-  pm.forEach(a=>at.push(atnFijo('<div class="alert a-warn"><b>Propuesta de mantenimiento</b> · '+esc(a[0])+' · '+esc(a[1].n||"La persona")+' propone '+limF(a[1].f)+' · '+esc(a[1].h)+' · '+visPesos(a[1].p)+' · <a href="#" class="h-gomant">Responder en Mantenimiento</a></div>')))}
+    at.push(atnFijo('<div class="alert a-warn"><b>Propuesta de limpieza</b> · salida del '+limF(s.salida)+' · '+esc(s.vis.n||"La persona")+' propone '+limF(s.vis.f)+' · '+esc(s.vis.h)+visHtml(s.vis,"lim",s.codigo)+'</div>')));
+  const pm=[],vistos={};(LIMD.incidencias||[]).forEach(x=>{if(x.vis&&x.vis.e==="Propuesta")pm.push([x.txt,x.vis,"inc|"+x.fila+"|"+encodeURIComponent(x.id)])});
+  (LIMD.preventivo||[]).forEach(x=>{if(x.vis&&x.vis.e==="Propuesta"&&!vistos[x.cada]){vistos[x.cada]=1;pm.push(["Revisiones cada "+x.cada+" días",x.vis,"prev|"+x.fila+"|"+encodeURIComponent(x.nombre)])}});
+  pm.forEach(a=>at.push(atnFijo('<div class="alert a-warn"><b>Propuesta de mantenimiento</b> · '+esc(a[0])+' · '+esc(a[1].n||"La persona")+' propone '+limF(a[1].f)+' · '+esc(a[1].h)+' · '+visPesos(a[1].p)+visHtml(a[1],"mant",a[2])+'</div>')))}
+function limAprHtml(s){
+  if(s.estado!=="Lista para inspección")return"";
+  return'<div class="vis-b" data-c="'+esc(s.codigo)+'"><button type="button" class="btn h-lap">Aprobar limpieza</button><button type="button" class="btn h-ldv">Devolver a limpieza</button></div><div class="vis-cb h-ldb" data-c="'+esc(s.codigo)+'" hidden><input type="text" class="h-ldn" placeholder="Qué falta o qué hay que repetir (opcional)" aria-label="Nota para la persona de limpieza" style="flex:1;min-width:220px"><button type="button" class="btn h-ldok">Devolver</button></div>'}
+function hoyAtnWire(root){
+  visWire(root,(k,a)=>/^(inc|prev|grp)\|/.test(k)?mantVisFn(k,a):limVisFn(k,a));
+  root.querySelectorAll("button.h-lap").forEach(b=>b.onclick=function(){const c=b.closest(".vis-b").dataset.c;limBtn(this,"Aprobando…","✓ Limpieza aprobada",async()=>{const p=await limCall("limpiezaAprobar",{codigo:c});limAplicar(p.resumen);if(p.aviso)limMsg(p.aviso,true);else limMsg("Limpieza aprobada. "+(p.reporte?"Reporte guardado en «"+p.reporte.donde+"». ":"")+"El link quedó en solo lectura.");if(LIMDET&&LIMDET.resumen&&LIMDET.resumen.codigo===c)await limAbrir(c,true);limCargar()})});
+  root.querySelectorAll("button.h-ldv").forEach(b=>b.onclick=()=>{const c=b.closest(".vis-b").dataset.c,bx=root.querySelector('.h-ldb[data-c="'+c+'"]');if(bx)bx.hidden=!bx.hidden});
+  root.querySelectorAll("button.h-ldok").forEach(b=>b.onclick=function(){const bx=b.closest(".h-ldb"),c=bx.dataset.c;limBtn(this,"Devolviendo…","✓ Limpieza devuelta",async()=>{const p=await limCall("limpiezaDevolver",{codigo:c,nota:bx.querySelector(".h-ldn").value});limAplicar(p.resumen);limMsg("Limpieza devuelta. La persona ve tu nota en el link.");if(LIMDET&&LIMDET.resumen&&LIMDET.resumen.codigo===c)await limAbrir(c,true);limCargar()})})}
 // ---- Reporte de temporadas ----
 let TSEL=null;
 // Datos del reporte del 03/12/2026 (PDF). Temporadas cerradas: no cambian. 2027: gastos pendientes de carga.
