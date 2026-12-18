@@ -139,11 +139,25 @@ function doGet(e) {
 // La web pregunta: .../exec?tipo=recurrente&tel=+598...&email=...&n=NOCHES
 // Responde solo el porcentaje {d:0|5|10} (3 a 6 noches = 5, 7 o más = 10, no se acumulan); nunca datos del cliente.
 // Usa esHuespedRecurrente_ (archivo Recurrente.gs del mismo proyecto). Ante cualquier error responde {d:0}.
+// Tope de consultas: más de REC_TOPE en 10 minutos (todas juntas) y responde {d:0} hasta que pase la ventana,
+// para que nadie pueda probar teléfonos o emails y saber quién se alojó antes. Un huésped real consulta muy pocas veces.
+const REC_TOPE = 60, REC_VENTANA_MS = 10 * 60 * 1000;
+function recurrenteLimite_() {
+  try {
+    const c = CacheService.getScriptCache(), ahora = Date.now();
+    let w = null;
+    try { w = JSON.parse(c.get('rec_ventana') || 'null'); } catch (_) { w = null; }
+    if (!w || ahora - w.t > REC_VENTANA_MS) w = { n: 0, t: ahora };
+    w.n++;
+    c.put('rec_ventana', JSON.stringify(w), 600);
+    return w.n > REC_TOPE;
+  } catch (_) { return false; }
+}
 function recurrenteJson_(p) {
   let d = 0;
   try {
     const n = parseInt(p.n, 10);
-    if (n >= 3 && esHuespedRecurrente_(p.tel, p.email)) d = n >= 7 ? 10 : 5;
+    if (!recurrenteLimite_() && n >= 3 && esHuespedRecurrente_(p.tel, p.email)) d = n >= 7 ? 10 : 5;
   } catch (_) { d = 0; }
   return ContentService.createTextOutput(JSON.stringify({ d: d })).setMimeType(ContentService.MimeType.JSON);
 }
