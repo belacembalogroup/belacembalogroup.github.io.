@@ -1213,6 +1213,7 @@ function limDrawDet(d){
   det.innerHTML='<h2>'+(r.manual?'Limpieza no programada del ':'Salida del ')+limFL(r.salida)+(r.mismoDia?' <span class="pill p-red">Mismo día</span>':'')+'</h2>'
     +'<p class="muted" style="margin:0 0 6px">'+(r.manual?(r.motivo?'Motivo: '+esc(r.motivo):'Sin motivo indicado'):(r.entra?'Ingresan el '+limFL(r.entra)+' a las 16:00':'Sin ingreso próximo registrado')+' · '+esc(r.camas))+'</p>'
     +'<p style="margin:4px 0">'+limPill(r.estado)+' <b>'+r.avance+' %</b> · '+r.hechas+' de '+r.total+' tareas · '+(r.fotos||0)+' foto(s)'+(r.lista?' · lista el '+esc(r.lista):'')+(r.aprobada?' · aprobada el '+esc(r.aprobada):'')+'</p>'
+    +(r.llegada?'<p style="margin:4px 0">Llegada: <span class="pill '+(r.llegada==="Muy sucia"||r.llegada==="Sucia"?"p-warn":"p-ok")+'">'+esc(r.llegada)+'</span></p>':'<p class="muted" style="margin:4px 0">Llegada: todavía sin marcar</p>')
     +'<div class="pbar" style="margin:6px 0 10px"><i style="width:'+r.avance+'%"></i></div>'
     +'<div class="lim-f">'+limEnvHtml(r,"d")+'</div>'
     +(r.vis?'<div class="lim-f">'+visHtml(r.vis,"lim",r.codigo)+'</div>':'')
@@ -1554,6 +1555,8 @@ function limAtn(at){
       at.push(atnFijo('<div class="alert a-bad"><b>Limpieza sin aprobar</b> · hoy ingresan huéspedes a las 16:00 ('+(falta>0?'faltan '+limDur(falta):'ya pasó la hora')+') · salida del '+limF(s.salida)+' · '+esc(s.estado)+' · '+s.avance+' % · <a href="#" class="h-golim">Ir a Limpieza</a>'+limAprHtml(s)+'</div>'));
     else if(s.estado==="Lista para inspección")
       at.push(atnFijo('<div class="alert a-warn"><b>Limpieza lista para aprobar</b> · salida del '+limF(s.salida)+' · '+s.avance+' % · <a href="#" class="h-golim">Ver en Limpieza</a>'+limAprHtml(s)+'</div>'))});
+  (LIMD.salidas||[]).filter(s=>(s.llegada==="Muy sucia"||s.llegada==="Sucia")&&s.estado!=="Aprobada").forEach(s=>
+    at.push(atnFijo('<div class="alert a-warn"><b>Casa '+(s.llegada==="Muy sucia"?"muy sucia":"sucia")+' a la llegada</b> · salida del '+limF(s.salida)+(s.responsable?' · '+esc(s.responsable):'')+' · <a href="#" class="h-golim">Ver en Limpieza</a></div>')));
   (LIMD.incidencias||[]).filter(x=>x.prio==="Urgente"&&x.estado!=="Resuelta").forEach(x=>
     at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')));
   const cb=(LIMD.consumibles||[]).filter(x=>x.comprar);
