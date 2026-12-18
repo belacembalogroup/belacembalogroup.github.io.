@@ -13,9 +13,10 @@
 
 var CONTRATOS_ROOT = '1HhOVfef30eVxVx6SbW-Zs3X4whIkPWmc';
 var PLANTILLAS = {
-  es: { id: '642859000000080116', huesped: '642859000000080129', erika: '642859000000080131' },
-  pt: { id: '642859000000080133', huesped: '642859000000080146', erika: '642859000000080148' },
-  en: { id: '642859000000080150', huesped: '642859000000080163', erika: '642859000000080165' }
+  // v10 (18/12/2026): la fila «Datos para el pago» se llena con los campos medios_pago_1..4 (antes la línea de Prex era fija en el PDF; v9 = 080116 / 080133 / 080150)
+  es: { id: '642859000000126177', huesped: '642859000000126190', erika: '642859000000128015' },
+  pt: { id: '642859000000126233', huesped: '642859000000126246', erika: '642859000000129127' },
+  en: { id: '642859000000126207', huesped: '642859000000126220', erika: '642859000000128027' }
 };
 var ERIKA = { nombre: 'Erika Bela Silveira', email: 'casabelacembalo+erika@gmail.com' };
 // Mail de contacto que ve el huesped (pie de los emails, Reply-To y contrato): reservas@ en espanol y portugues, reservations@ en ingles.
@@ -184,6 +185,7 @@ function mediosPagoElegir(a) {
   var vivos = {}; mpFilas_().forEach(function (m) { vivos[m.id] = true; });
   ids = ids.filter(function (x) { return vivos[x]; });
   if (!ids.length) return { ok: false, error: 'Tildá al menos un medio de pago.' };
+  try { ['es', 'en', 'pt'].forEach(function (i) { mpWrap_(mpLineas_(ids, i)); }); } catch (e) { return { ok: false, error: e.message }; }
   return limLock_(function () {
     var sh = mpElegidosHoja_(), n = sh.getLastRow(), fila = 0;
     if (n > 1) sh.getRange(2, 1, n - 1, 1).getDisplayValues().forEach(function (r, i) { if (String(r[0]).toLowerCase() === clave) fila = i + 2; });
@@ -238,6 +240,21 @@ function mpLineas_(ids, idioma) {
   return mpFilas_().filter(function (m) { return set[m.id]; }).map(function (m) { return mpLinea_(m, idioma); });
 }
 
+/** Parte las líneas de medios de pago en renglones de a lo sumo MP_ANCHO caracteres (la fila de la plantilla de Zoho tiene MP_RENGLONES renglones). Si no entran, avisa. */
+var MP_RENGLONES = 4, MP_ANCHO = 74;
+function mpWrap_(lineas) {
+  var out = [];
+  (lineas || []).forEach(function (l) {
+    var cur = '';
+    String(l).split(' ').forEach(function (w) {
+      if (cur && (cur + ' ' + w).length > MP_ANCHO) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+    });
+    if (cur) out.push(cur);
+  });
+  if (out.length > MP_RENGLONES) throw new Error('Los medios de pago elegidos no entran en el contrato (máximo ' + MP_RENGLONES + ' renglones). Elegí menos medios.');
+  return out;
+}
+
 /* ---------- Enviar contrato ---------- */
 /**
  * s = { nombre, email, tel, idioma:'es'|'en'|'pt', ci:'AAAA-MM-DD', co:'AAAA-MM-DD',
@@ -250,7 +267,8 @@ function enviarContrato(s) {
   var campos = camposContrato_(s, cod);
   var mpl = mpLineas_(s.medios, s.idioma);
   if (!mpl.length) throw new Error('Elegí al menos un medio de pago para el contrato.');
-  if (prop_('MEDIOS_PAGO_ZOHO') === '1') campos.medios_pago = mpl.join(' | ');   // solo cuando las plantillas de Zoho ya tienen el campo
+  var mpw = mpWrap_(mpl);   // la fila «Datos para el pago» de la plantilla v10 tiene 4 renglones
+  for (var q = 0; q < MP_RENGLONES; q++) campos['medios_pago_' + (q + 1)] = mpw[q] || '';
 
   var embebida = prop_('FIRMA_EMBEBIDA') === '1';   // 1 = el huesped firma desde Mis reservas (Zoho no le manda su email)
   var accHuesped = { action_id: pl.huesped, recipient_name: s.nombre, recipient_email: s.email, language: s.idioma, verify_recipient: false };
@@ -616,7 +634,8 @@ function mensajeHuesped_(s, cod, firmaEmbebida) {
 // Prueba sin tocar nada: ejecutar desde el editor y mirar el registro.
 function pruebaEnviar() {
   var r = enviarContrato({ nombre: 'Prueba Huesped', email: 'casabelacembalo@gmail.com', tel: '+59899000000',
-    idioma: 'es', ci: '2027-08-10', co: '2027-08-15', noches: 5, huespedes: 4, estadia: 824 });
+    idioma: 'es', ci: '2027-08-10', co: '2027-08-15', noches: 5, huespedes: 4, estadia: 824,
+    medios: mpFilas_().slice(0, 1).map(function (m) { return m.id; }) });
   Logger.log(JSON.stringify(r, null, 2));
 }
 
@@ -1614,7 +1633,7 @@ var TEXTO_CONTRATO = {
    },
    {
     "t": "TERCERA – Precio, pago y depósito.",
-    "p": "El precio total indicado en Datos de la reserva incluye la estadía, la limpieza final (US$ 60), ropa de cama y toallas, incluidas las de playa; en estadías largas las limpiezas extra se cobran aparte. Se paga por transferencia a la cuenta Prex indicada, en dos partes: (a) seña del 50 % al reservar; la reserva queda confirmada solo con la seña acreditada y este contrato firmado; (b) hasta 48 horas antes del check-in, el saldo del 50 % más un depósito de garantía reembolsable del 20 % del precio total. Si este pago no se realiza en plazo, el Arrendador puede cancelar la reserva y aplicar la cláusula cuarta. El depósito garantiza daños, faltantes, consumos, limpieza extraordinaria y multas; se devuelve dentro de 7 días del check-out, descontando los importes justificados con detalle y fotos. Si los daños lo superan, el Arrendatario abona la diferencia."
+    "p": "El precio total indicado en Datos de la reserva incluye la estadía, la limpieza final (US$ 60), ropa de cama y toallas, incluidas las de playa; en estadías largas las limpiezas extra se cobran aparte. Se paga por transferencia a la cuenta de pago indicada, en dos partes: (a) seña del 50 % al reservar; la reserva queda confirmada solo con la seña acreditada y este contrato firmado; (b) hasta 48 horas antes del check-in, el saldo del 50 % más un depósito de garantía reembolsable del 20 % del precio total. Si este pago no se realiza en plazo, el Arrendador puede cancelar la reserva y aplicar la cláusula cuarta. El depósito garantiza daños, faltantes, consumos, limpieza extraordinaria y multas; se devuelve dentro de 7 días del check-out, descontando los importes justificados con detalle y fotos. Si los daños lo superan, el Arrendatario abona la diferencia."
    },
    {
     "t": "CUARTA – Cancelación.",
@@ -1725,7 +1744,7 @@ var TEXTO_CONTRATO = {
    },
    {
     "t": "THIRD – Price, payment and security deposit.",
-    "p": "The total price shown in Booking Details includes the stay, the final cleaning (US$ 60), bed linen and towels, beach towels included; for long stays, extra cleanings are charged separately. Payment is made by transfer to the Prex account shown, in two parts: (a) a 50% deposit upon booking; the booking is confirmed only once the deposit has been received and this agreement has been signed; (b) no later than 48 hours before check-in, the 50% balance plus a refundable security deposit of 20% of the total price. If this payment is not made on time, the Landlord may cancel the booking and apply the fourth clause. The security deposit covers damage, missing items, consumption, extraordinary cleaning and penalties; it is refunded within 7 days after check-out, less any amounts justified with details and photos. If the damage exceeds it, the Tenant pays the difference."
+    "p": "The total price shown in Booking Details includes the stay, the final cleaning (US$ 60), bed linen and towels, beach towels included; for long stays, extra cleanings are charged separately. Payment is made by transfer to the account shown, in two parts: (a) a 50% deposit upon booking; the booking is confirmed only once the deposit has been received and this agreement has been signed; (b) no later than 48 hours before check-in, the 50% balance plus a refundable security deposit of 20% of the total price. If this payment is not made on time, the Landlord may cancel the booking and apply the fourth clause. The security deposit covers damage, missing items, consumption, extraordinary cleaning and penalties; it is refunded within 7 days after check-out, less any amounts justified with details and photos. If the damage exceeds it, the Tenant pays the difference."
    },
    {
     "t": "FOURTH – Cancellation.",
@@ -1836,7 +1855,7 @@ var TEXTO_CONTRATO = {
    },
    {
     "t": "TERCEIRA – Preço, pagamento e caução.",
-    "p": "O preço total indicado em Dados da reserva inclui a estadia, a limpeza final (US$ 60), roupa de cama e toalhas, incluídas as de praia; em estadias longas, as limpezas extras são cobradas à parte. O pagamento é feito por transferência para a conta Prex indicada, em duas partes: (a) sinal de 50% ao reservar; a reserva só fica confirmada com o sinal creditado e este contrato assinado; (b) até 48 horas antes do check-in, o saldo de 50% mais uma caução reembolsável de 20% do preço total. Se esse pagamento não for feito no prazo, o Locador pode cancelar a reserva e aplicar a cláusula quarta. A caução garante danos, faltas, consumos, limpeza extraordinária e multas; é devolvida em até 7 dias após o check-out, descontados os valores justificados com detalhes e fotos. Se os danos a superarem, o Locatário paga a diferença."
+    "p": "O preço total indicado em Dados da reserva inclui a estadia, a limpeza final (US$ 60), roupa de cama e toalhas, incluídas as de praia; em estadias longas, as limpezas extras são cobradas à parte. O pagamento é feito por transferência para a conta indicada, em duas partes: (a) sinal de 50% ao reservar; a reserva só fica confirmada com o sinal creditado e este contrato assinado; (b) até 48 horas antes do check-in, o saldo de 50% mais uma caução reembolsável de 20% do preço total. Se esse pagamento não for feito no prazo, o Locador pode cancelar a reserva e aplicar a cláusula quarta. A caução garante danos, faltas, consumos, limpeza extraordinária e multas; é devolvida em até 7 dias após o check-out, descontados os valores justificados com detalhes e fotos. Se os danos a superarem, o Locatário paga a diferença."
    },
    {
     "t": "QUARTA – Cancelamento.",
