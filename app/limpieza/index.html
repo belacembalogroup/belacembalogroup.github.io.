@@ -52,7 +52,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .tk input:checked~.tx{color:#5a6266}
 .ro .tk{cursor:default;opacity:.8}
 .gd{padding:0 16px 8px 64px}
-.gb{background:none;border:0;padding:6px 0;min-height:40px;color:#0f4c5c;font-weight:700;font-size:15px;text-decoration:underline;cursor:pointer}
+.gb{background:none;border:0;padding:6px 0;min-height:44px;color:#0f4c5c;font-weight:700;font-size:15px;text-decoration:underline;cursor:pointer}
 .gl{margin:2px 0 6px;padding-left:20px;font-size:15px;color:#3b464b}
 .gl li{margin:4px 0}
 .acts{display:flex;flex-wrap:wrap;gap:10px;padding:8px 16px 0}
@@ -67,7 +67,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .cs .lv button{flex:1;min-height:52px;border-radius:12px;border:2px solid #8a9296;background:#fff;font-weight:700;font-size:17px;cursor:pointer}
 .cs .lv button[aria-pressed=true]{background:#0f1d24;border-color:#0f1d24;color:#fff}
 .cs .lv button:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
-.cs .hint{margin:0;font-size:15px;color:#5a6266}
+.cs .hint{margin:0;font-size:15px;color:#5a6266}.cs .hint+.cr{margin-top:10px}
 .cs .lv.ll{flex-wrap:wrap}.cs .lv.ll button{flex:1 1 30%;min-height:48px;font-size:15px}
 .cs .cr{margin:0 0 8px}.cs .ct{font-size:14px;color:#5a6266;margin:0 0 4px}.cs .cd{font-size:14px;font-weight:700;color:#1f7a4d;margin:0 0 6px}
 .st{padding:6px 16px 0;font-size:15px;color:#5a6266;min-height:24px}
@@ -183,7 +183,7 @@ function render(){
     h+='<section class="area"><button class="ah" data-a="'+i+'" aria-expanded="'+op+'"><span class="nm">'+esc(a.area)+'</span><span class="ct'+(n&&d===n?' full':'')+'">'+d+'/'+n+'</span><span class="ch" aria-hidden="true"></span></button>';
     if(op){
       h+='<div class="ab">';
-      if(a.area==="Llegada"&&!ro)h+='<div class="cs" style="padding:6px 0 10px">'+llegadaHtml()+'</div>';
+      if(a.area==="Llegada"&&!ro)h+='<div class="cs">'+llegadaHtml()+'</div>';
       a.tareas.forEach(x=>{h+='<label class="tk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(x.ok?' checked':'')+(ro?' disabled':'')+'><span class="bx"></span><span class="tx">'+esc(x.t)+'</span></label>';
         if(x.g&&x.g.length){const og=GD.has(String(x.id));h+='<div class="gd"><button class="gb" data-gd="'+esc(x.id)+'" aria-expanded="'+og+'">'+(og?'Ocultar detalle':'Ver qué incluye')+'</button>'+(og?'<ul class="gl">'+x.g.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+'</div>'}});
       const nuevo=a.foto!==undefined,conFoto=!nuevo||a.foto===true;
