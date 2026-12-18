@@ -884,6 +884,69 @@ function mantPrevQuitar(a) {
     return { ok: true, preventivo: limPreventivo_() };
   });
 }
+/** Tareas de la limpiadora ("Limpieza plantilla"): lista completa, con las desactivadas. */
+function limPlantillaTodas_() {
+  var sh = limHoja_('Limpieza plantilla'), v = sh.getDataRange().getValues(), out = [];
+  for (var i = 1; i < v.length; i++) {
+    var id = String(v[i][0] || '').trim(); if (!id) continue;
+    out.push({ fila: i + 1, id: id, area: String(v[i][1] || 'General'), orden: +v[i][2] || 0, t: String(v[i][3] || ''), activa: !/^no$/i.test(String(v[i][4] || '').trim()),
+      g: String(v[i][5] || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(String) });
+  }
+  out.sort(function (a, b) { return a.orden - b.orden; });
+  return out;
+}
+function limPlantillaLista() { return { ok: true, plantilla: limPlantillaTodas_() }; }
+/** Guía: una línea por viñeta (máx. 12 líneas de 200 letras). */
+function limGuiaTexto_(g) {
+  return String(g == null ? '' : g).split(/\r?\n/).map(function (x) { return limTexto_(x, 200); }).filter(String).slice(0, 12).join('\n');
+}
+/** Orden para una tarea que va al final de un área (si el área no existe, queda como área nueva al final). */
+function limPlantillaOrden_(todas, area) {
+  var mx = 0, blk = 0;
+  todas.forEach(function (x) {
+    blk = Math.max(blk, Math.floor(x.orden / 100));
+    if (x.area.toLowerCase() === area.toLowerCase()) mx = Math.max(mx, x.orden);
+  });
+  return mx ? mx + 1 : (blk + 1) * 100 + 1;
+}
+function limPlantillaArea_(todas, area) {
+  for (var i = 0; i < todas.length; i++) if (todas[i].area.toLowerCase() === area.toLowerCase()) return todas[i].area;
+  return area;
+}
+/** Editor de tareas de la limpiadora. accion: agregar | editar | quitar | mover. Vale para las limpiezas nuevas (las ya creadas guardan su copia). */
+function limPlantillaGuardar(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Limpieza plantilla'), todas = limPlantillaTodas_(), accion = String(a.accion || '');
+    var x = null;
+    if (accion !== 'agregar') {
+      todas.forEach(function (y) { if (y.id === String(a.id || '').trim()) x = y; });
+      if (!x) return { error: 'nf', msg: 'No encontré esa tarea. Actualizá los datos.' };
+    }
+    var activas = todas.filter(function (y) { return y.activa; }).length;
+    if (accion === 'agregar' || accion === 'editar') {
+      var t = limTexto_(a.t, 120), area = limTexto_(a.area, 40);
+      if (!t) return { error: 'nf', msg: 'Escribí la tarea.' };
+      if (!area) return { error: 'nf', msg: 'Elegí o escribí el área.' };
+      var guia = limGuiaTexto_(a.g), act = a.activa === false || a.activa === 'No' ? false : true;
+      area = limPlantillaArea_(todas, area);
+      if (accion === 'agregar') {
+        var n = 0; todas.forEach(function (y) { var m = /^L(\d+)$/.exec(y.id); if (m) n = Math.max(n, +m[1]); });
+        sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setNumberFormat('@').setValues([['L' + ('0' + (n + 1)).slice(-2), area, limPlantillaOrden_(todas, area), t, 'Sí', guia]]);
+      } else {
+        if (!act && x.activa && activas <= 1) return { error: 'nf', msg: 'Tiene que quedar al menos una tarea activa.' };
+        var ord = area.toLowerCase() === x.area.toLowerCase() ? x.orden : limPlantillaOrden_(todas, area);
+        sh.getRange(x.fila, 2, 1, 5).setNumberFormat('@').setValues([[area, ord, t, act ? 'Sí' : 'No', guia]]);
+      }
+    } else if (accion === 'quitar') {
+      if (x.activa && activas <= 1) return { error: 'nf', msg: 'Tiene que quedar al menos una tarea activa.' };
+      sh.deleteRow(x.fila);
+    } else if (accion === 'mover') {
+      var dir = +a.dir < 0 ? -1 : 1, mis = todas.filter(function (y) { return y.area.toLowerCase() === x.area.toLowerCase(); }), k = mis.indexOf(x), o = mis[k + dir];
+      if (o) { sh.getRange(x.fila, 3).setNumberFormat('@').setValue(o.orden); sh.getRange(o.fila, 3).setNumberFormat('@').setValue(x.orden); }
+    } else return { error: 'nf', msg: 'Acción no válida.' };
+    return { ok: true, plantilla: limPlantillaTodas_() };
+  });
+}
 function limpiezaPreventivoHecho(a) {
   return limLock_(function () {
     var sh = limHoja_('Preventivo'), fila = parseInt(a.fila, 10);

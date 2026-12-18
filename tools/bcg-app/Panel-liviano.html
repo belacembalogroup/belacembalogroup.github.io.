@@ -1189,8 +1189,42 @@ function drawLim(){
   if(LIMTAB==="sal"){limTabla(body);if(LIMSEL&&(LIMD.salidas||[]).some(s=>s.codigo===LIMSEL))limAbrir(LIMSEL,true);else{LIMSEL=null;det.hidden=true}}
   else{det.hidden=true;limDrawEnc(body)}
   stackTables()}
-function limNuevaHtml(){const h=ymd(today);return'<div class="lim-f"><button type="button" class="btn" id="lim-new">+ Agregar limpieza</button></div><div class="lim-f" id="lim-newbox" hidden><label class="muted">Fecha <input type="date" id="lim-nf" value="'+h+'" style="min-height:40px;padding:0 10px;border:1px solid #d6c9b3;border-radius:10px"></label><input type="text" id="lim-nm" maxlength="100" placeholder="Motivo (ej: limpieza a fondo antes de obra)" aria-label="Motivo" style="flex:1;min-width:200px;min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><input type="text" id="lim-nr" maxlength="60" placeholder="Responsable (opcional)" aria-label="Responsable" style="min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><button type="button" class="btn" id="lim-nok">Crear limpieza</button></div>'}
-function limNuevaWire(body){const b=$("lim-new");if(!b)return;b.onclick=()=>{$("lim-newbox").hidden=!$("lim-newbox").hidden};
+function limNuevaHtml(){const h=ymd(today);return'<div class="lim-f"><button type="button" class="btn" id="lim-new">+ Agregar limpieza</button><button type="button" class="btn" id="lim-tpl">Editar tareas de la limpiadora</button></div><div class="lim-f" id="lim-newbox" hidden><label class="muted">Fecha <input type="date" id="lim-nf" value="'+h+'" style="min-height:40px;padding:0 10px;border:1px solid #d6c9b3;border-radius:10px"></label><input type="text" id="lim-nm" maxlength="100" placeholder="Motivo (ej: limpieza a fondo antes de obra)" aria-label="Motivo" style="flex:1;min-width:200px;min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><input type="text" id="lim-nr" maxlength="60" placeholder="Responsable (opcional)" aria-label="Responsable" style="min-height:40px;padding:0 12px;border:1px solid #d6c9b3;border-radius:10px"><button type="button" class="btn" id="lim-nok">Crear limpieza</button></div>'}
+async function limTplAbrir(){
+  const old=document.getElementById("tplmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="tplmod";d.className="mod-bg";document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d)d.remove()};
+  let P=null,ED=null,ERR="Cargando…";
+  const msg=(t,mal)=>{const m=d.querySelector("#tpl-msg");if(m){m.textContent=t||"";m.style.color=mal?"#b3261e":""}};
+  const guarda=async(args,ok,b,t0,busy)=>{if(b){b.disabled=true;b.textContent=busy}try{const p=await limCall("limPlantillaGuardar",args);P=p.plantilla||[];ED=null;draw();msg(ok)}catch(e){if(b){b.disabled=false;b.textContent=t0}msg((e&&e.message)||String(e),true)}};
+  const draw=()=>{
+    if(!P){d.innerHTML='<div class="mod" style="max-width:600px"><h3 style="margin:0 0 6px">Editar tareas de la limpiadora</h3><p class="muted">'+esc(ERR)+'</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="tpl-x">Cerrar</button></div></div>';d.querySelector("#tpl-x").onclick=()=>d.remove();return}
+    const K=a=>String(a).toLowerCase(),AR=[];P.forEach(x=>{if(!AR.some(a=>K(a)===K(x.area)))AR.push(x.area)});
+    const E=ED?P.find(x=>x.id===ED):null;
+    let h='<div class="mod" style="max-width:600px;max-height:88vh;overflow:auto"><h3 style="margin:0 0 4px">Editar tareas de la limpiadora</h3><p class="muted" style="margin:0 0 10px">Es la lista que ve ella en su celular, con la guía de «Ver qué incluye». Los cambios se guardan al instante y valen para las limpiezas nuevas (las ya creadas conservan su lista).</p><div id="tpl-msg" class="ln" style="min-height:18px"></div>';
+    AR.forEach(a=>{const L=P.filter(x=>K(x.area)===K(a));h+='<h4 style="margin:12px 0 4px">'+esc(a)+' <span class="muted">('+L.length+')</span></h4>'+L.map((x,i)=>'<div class="ln" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0"><span style="flex:1;min-width:150px'+(x.activa?'':';opacity:.55;text-decoration:line-through')+'">'+esc(x.t)+(x.g.length?' <span class="muted">· guía</span>':'')+(x.activa?'':' <span class="muted">(desactivada)</span>')+'</span><button type="button" class="chip" data-m="'+esc(x.id)+'|-1" aria-label="Subir"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="chip" data-m="'+esc(x.id)+'|1" aria-label="Bajar"'+(i===L.length-1?' disabled':'')+'>↓</button><button type="button" class="chip" data-e="'+esc(x.id)+'">Editar</button><button type="button" class="chip" data-q="'+esc(x.id)+'">Quitar</button></div>').join("")});
+    h+='<h4 style="margin:16px 0 6px">'+(E?'Editar tarea':'Agregar tarea')+'</h4><div class="lim-f"><input id="tpl-a" maxlength="40" list="tpl-al" placeholder="Área (ej. Cocina)" aria-label="Área" value="'+esc(E?E.area:"")+'" style="min-width:140px"><datalist id="tpl-al">'+AR.map(a=>'<option value="'+esc(a)+'">').join("")+'</datalist><input id="tpl-t" maxlength="120" placeholder="Tarea (ej. Limpiar el horno)" aria-label="Tarea" value="'+esc(E?E.t:"")+'" style="flex:1;min-width:200px"></div>'
+      +'<div class="lim-f"><textarea id="tpl-g" rows="4" placeholder="Qué incluye (opcional): una línea por punto" aria-label="Qué incluye" style="flex:1;min-width:240px">'+esc(E?E.g.join("\n"):"")+'</textarea></div>'
+      +(E?'<label class="muted" style="display:block;margin:4px 0"><input type="checkbox" id="tpl-on"'+(E.activa?' checked':'')+'> Activa (si la destildás, no aparece en las limpiezas nuevas)</label>':'')
+      +'<div class="lim-f"><button type="button" class="btn" id="tpl-ok">'+(E?'Guardar cambios':'Agregar')+'</button>'+(E?'<button type="button" class="chip" id="tpl-no">Cancelar</button>':'')+'</div>'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="chip" id="tpl-con">Editar consumibles</button><button type="button" id="tpl-x">Cerrar</button></div></div>';
+    d.innerHTML=h;
+    d.querySelector("#tpl-x").onclick=()=>d.remove();
+    d.querySelector("#tpl-con").onclick=()=>{d.remove();const b=document.querySelector('[data-v="consumibles"]');if(b)b.click()};
+    d.querySelectorAll("button[data-m]").forEach(b=>b.onclick=()=>{const z=b.dataset.m.split("|");guarda({accion:"mover",id:z[0],dir:+z[1]},"Orden guardado.",b,b.textContent,"…")});
+    d.querySelectorAll("button[data-e]").forEach(b=>b.onclick=()=>{ED=b.dataset.e;draw();const t=d.querySelector("#tpl-t");if(t)t.focus()});
+    d.querySelectorAll("button[data-q]").forEach(b=>b.onclick=()=>{
+      if(b.dataset.r!=="1"){b.dataset.r="1";b.textContent="¿Seguro? Tocá otra vez";setTimeout(()=>{if(b.isConnected&&b.dataset.r==="1"){b.dataset.r="";b.textContent="Quitar"}},4000);return}
+      guarda({accion:"quitar",id:b.dataset.q},"Tarea quitada.",b,"Quitar","Quitando…")});
+    const no=d.querySelector("#tpl-no");if(no)no.onclick=()=>{ED=null;draw()};
+    d.querySelector("#tpl-ok").onclick=function(){const b=this,a=d.querySelector("#tpl-a").value.trim(),t=d.querySelector("#tpl-t").value.trim(),g=d.querySelector("#tpl-g").value;
+      if(!a){msg("Escribí o elegí el área.",true);return}if(!t){msg("Escribí la tarea.",true);return}
+      const on=d.querySelector("#tpl-on");
+      if(E)guarda({accion:"editar",id:E.id,area:a,t:t,g:g,activa:on?on.checked:true},"Cambios guardados.",b,b.textContent,"Guardando…");
+      else guarda({accion:"agregar",area:a,t:t,g:g},"Tarea agregada.",b,b.textContent,"Agregando…")}};
+  draw();
+  try{const p=await limCall("limPlantillaLista",{});P=p.plantilla||[];draw()}catch(e){ERR="No se pudo cargar: "+((e&&e.message)||e);draw()}}
+function limNuevaWire(body){const tb=$("lim-tpl");if(tb)tb.onclick=limTplAbrir;const b=$("lim-new");if(!b)return;b.onclick=()=>{$("lim-newbox").hidden=!$("lim-newbox").hidden};
   $("lim-nok").onclick=function(){limBtn(this,"Creando…","✓ Limpieza creada",async()=>{const f=$("lim-nf").value;if(!f)throw new Error("Elegí una fecha.");const p=await limCall("limpiezaManual",{fecha:f,motivo:$("lim-nm").value,responsable:$("lim-nr").value});limMsg("Limpieza creada para el "+limFL(f)+".");await limCargar();if(p&&p.resumen)limAbrir(p.resumen.codigo)})}}
 function limTabla(body){
   const L=LIMD.salidas||[];
