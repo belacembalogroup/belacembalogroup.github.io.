@@ -1329,7 +1329,7 @@ function mantDrawPen(body){
   const I=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta").sort((a,b)=>((b.prio==="Urgente")-(a.prio==="Urgente"))||String(b.fecha).localeCompare(String(a.fecha)));
   const P=LIMD.preventivo||[],areas=(LIMDET&&LIMDET.areas)?LIMDET.areas.map(a=>a.area):[];
   let h='<div class="card"><h2>Problemas e incidencias</h2><div class="lim-f"><input id="lim-na" list="lim-al" placeholder="Área (ej. Cocina)" aria-label="Área"><datalist id="lim-al">'+areas.map(a=>'<option value="'+esc(a)+'">').join("")+'</datalist>'
-    +'<input id="lim-nt" placeholder="Qué pasa" aria-label="Descripción del problema" style="flex:1;min-width:200px"><select id="lim-np" aria-label="Prioridad">'+limOpts(["Media","Urgente","Baja"],"Media")+'</select><button type="button" class="btn" id="lim-nok">Agregar</button></div>';
+    +'<input id="lim-nt" placeholder="Qué pasa" aria-label="Descripción del problema" style="flex:1;min-width:200px"><select id="lim-np" aria-label="Prioridad">'+limOpts(["Media","Urgente","Baja"],"Media")+'</select><button type="button" class="btn" id="lim-ink">Agregar</button></div>';
   h+=I.length?'<div class="tbl stk" style="margin-top:12px"><table style="min-width:900px"><thead><tr><th>Fecha</th><th>Área</th><th>Descripción</th><th>Prioridad</th><th>Encargado</th><th>Estado</th><th>Costo U</th><th>Nota</th><th></th></tr></thead><tbody>'+I.map(x=>
     '<tr data-f="'+x.fila+'"><td>'+esc(x.fecha)+'</td><td>'+esc(x.area)+'</td><td>'+esc(x.txt)+limFotosInc(x)+'</td><td><span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio)+'</span></td><td>'+mantEnvHtml(x,"inc",x.id,"p")+'</td><td><select data-k="e" aria-label="Estado">'+limOpts(["Abierta","En seguimiento","Resuelta"],x.estado)+'</select></td><td><input data-k="c" value="'+esc(x.costo)+'" style="width:96px" aria-label="Costo en pesos"></td><td><input data-k="n" value="'+esc(x.nota)+'" aria-label="Nota"></td><td><button type="button" class="chip" data-k="g">Guardar</button></td></tr>').join("")+'</tbody></table></div>':'<p class="muted" style="margin-top:10px">No hay problemas pendientes.</p>';
   h+='</div><div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Revisiones periódicas</h2><button type="button" class="btn" id="mp-ed">Editar</button></div>';
@@ -1345,7 +1345,7 @@ function mantDrawPen(body){
   body.innerHTML=h;
   mantEnvWire(body);
   $("mp-ed").onclick=mantPrevEditar;
-  $("lim-nok").onclick=function(){const t=$("lim-nt").value.trim();if(!t){limMsg("Escribí qué pasa.",true);return}
+  $("lim-ink").onclick=function(){const t=$("lim-nt").value.trim();if(!t){limMsg("Escribí qué pasa.",true);return}
     limBtn(this,"Agregando…","✓ Agregado",async()=>{await limCall("limpiezaIncidencia",{accion:"nueva",area:$("lim-na").value,txt:t,prio:$("lim-np").value,limpieza:LIMSEL||""});limMsg("Problema agregado.");await limCargar()})};
   body.querySelectorAll("button[data-k=g]").forEach(b=>b.onclick=()=>{const tr=b.closest("tr");
     limBtn(b,"Guardando…","✓ Guardado",async()=>{await limCall("limpiezaIncidencia",{accion:"estado",fila:+tr.dataset.f,estado:tr.querySelector("[data-k=e]").value,costo:tr.querySelector("[data-k=c]").value,nota:tr.querySelector("[data-k=n]").value});limMsg("Guardado.");await limCargar()})});
