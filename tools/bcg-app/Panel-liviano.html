@@ -1916,7 +1916,7 @@ try{$("c-new").onclick=nuevoCliente;$("r-new").onclick=nuevaReserva;$("d-rec").o
 /* ===== Medios de pago del contrato ===== */
 let MPL=null,MPE={};const MPS={};const mpClave=s=>ymdS(s.ci)+"|"+String(s.mail||"").toLowerCase();const mpGuard=s=>(MPE[mpClave(s)]||[]).filter(id=>(MPL||[]).some(m=>m.id===id));
 function mpSel(k){return (MPS[k]||[]).filter(id=>(MPL||[]).some(m=>m.id===id))}
-function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex"?" · "+esc(m.cuenta):m.tipo==="Zelle"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):" · cuenta "+esc(m.cuenta))}
+function mpRot(m){return esc(m.tipo)+" · "+esc(m.nombre)+(m.tipo==="Prex"?" · "+esc(m.cuenta):m.tipo==="Zelle"?" · "+esc([m.tel,m.email].filter(Boolean).join(" / ")):(m.banco?" · "+esc(m.banco):"")+" · cuenta "+esc(m.cuenta))}
 async function mpCargar(){try{const r=await mcp.callTool("BCG","mediosPagoLista",{}),p=pj(r.payload)||{};if(p.ok){MPL=p.medios||[];MPE=p.elegidos||{}}}catch(_){if(MPL===null)MPL=[]}return MPL}
 async function mpBox(box,k,onChange){if(!box)return;box.innerHTML='<span class="muted">Cargando medios de pago…</span>';await mpCargar();
   if(!MPL.length){box.innerHTML='<div class="ln" style="color:#b3261e">Medio de pago: no hay tipos cargados. Agregá al menos uno en Contratos → «Agregar tipo de pago» para poder revisar y enviar el contrato.</div>';return}
@@ -1930,8 +1930,8 @@ function mpDraw(){const b=$("mp-list");if(!b)return;
     try{const r=await mcp.callTool("BCG","mediosPagoQuitar",{id:m.id,fila:m.fila}),p=pj(r.payload)||{};if(!p.ok)throw new Error(p.error||"No se pudo quitar");MPL=p.medios;mpDraw()}catch(e){x.disabled=false;alert((e&&e.message)||e)}})}
 function mpForm(m){m=m||{};const old=document.getElementById("mpmod");if(old)old.remove();
   const d=document.createElement("div");d.id="mpmod";d.className="mod-bg";document.body.appendChild(d);
-  const F=[["n","Nombre"],["d","Dirección"],["c","Número de cuenta"],["s","Swift"],["t","Teléfono"],["e","Email"]],V={n:m.nombre,d:m.dir,c:m.cuenta,s:m.swift,t:m.tel,e:m.email},
-    VIS={Prex:"nc",Zelle:"nte",Transferencia:"ndcste"};
+  const F=[["b","Nombre del banco"],["n","Nombre"],["d","Dirección"],["c","Número de cuenta"],["s","Swift"],["t","Teléfono"],["e","Email"]],V={b:m.banco,n:m.nombre,d:m.dir,c:m.cuenta,s:m.swift,t:m.tel,e:m.email},
+    VIS={Prex:"nc",Zelle:"nte",Transferencia:"bndcste"};
   d.innerHTML='<div class="mod" style="max-width:460px"><h3 style="margin:0 0 4px">'+(m.id?"Editar":"Agregar")+' tipo de pago</h3><div id="mpf-msg" class="ln" style="min-height:18px;color:#b3261e"></div>'
     +'<label style="display:block;margin-top:6px;font-size:13px">Tipo<select id="mpf-tipo" style="width:100%"><option value="Prex">Prex</option><option value="Zelle">Zelle</option><option value="Transferencia">Transferencia bancaria</option></select></label>'
     +F.map(f=>'<label data-f="'+f[0]+'" style="display:block;margin-top:8px;font-size:13px">'+f[1]+'<input id="mpf-'+f[0]+'" type="'+(f[0]==="e"?"email":"text")+'" value="'+esc(V[f[0]]||"")+'" style="width:100%"></label>').join("")
@@ -1941,7 +1941,7 @@ function mpForm(m){m=m||{};const old=document.getElementById("mpmod");if(old)old
   d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#mpf-cancelar").onclick=()=>d.remove();
   d.querySelector("#mpf-guardar").onclick=async function(){const b=this;b.disabled=true;b.textContent="Guardando…";msg.textContent="";
     const g=id=>d.querySelector("#mpf-"+id).value.trim();
-    try{const r=await mcp.callTool("BCG","mediosPagoGuardar",{id:m.id||"",fila:m.fila||0,tipo:tipo.value,nombre:g("n"),dir:g("d"),cuenta:g("c"),swift:g("s"),tel:g("t"),email:g("e")}),p=pj(r.payload)||{};
+    try{const r=await mcp.callTool("BCG","mediosPagoGuardar",{id:m.id||"",fila:m.fila||0,tipo:tipo.value,banco:g("b"),nombre:g("n"),dir:g("d"),cuenta:g("c"),swift:g("s"),tel:g("t"),email:g("e")}),p=pj(r.payload)||{};
       if(!p.ok)throw new Error(p.error||"No se pudo guardar");MPL=p.medios;d.remove();mpDraw()}catch(e){b.disabled=false;b.textContent="Guardar";msg.textContent=(e&&e.message)||String(e)}}}
 try{$("mp-new").onclick=()=>mpForm()}catch(e){errBanner(e)}
 /* ===== Huespedes recurrentes ===== */
