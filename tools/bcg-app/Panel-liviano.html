@@ -609,7 +609,7 @@ function abrirCancelar(row){const s=SO.find(x=>x.row===row);if(!s)return;
   document.body.appendChild(d);$("cn-no").onclick=()=>d.remove();
   const go=async avisar=>{["cn-no","cn-sin","cn-ok"].forEach(i=>$(i).disabled=true);$("cn-msg").textContent="Procesando…";
     try{const r=await mcp.callTool("BCG","reservaCancelada",{codigo:s.codres,accion:"cancelar",avisar:avisar,nosotros:!!($("cn-nos")&&$("cn-nos").checked)});const p=pj(r.payload)||{};
-      if(!p.ok){$("cn-msg").textContent=p.error||"Error";$("cn-no").disabled=false;return}
+      if(!p.ok){$("cn-msg").textContent=p.error||"Error";["cn-no","cn-sin","cn-ok"].forEach(i=>$(i).disabled=false);return}
       const lista=(p.previstos||[]).map(x=>"• "+esc(x)).join("<br>");
       if(p.modo!=="REAL"){$("cn-msg").innerHTML="<b>Lo que se haría:</b><br>"+lista+"<br><br><b>MODO PRUEBA</b>: no se guardó nada.";$("cn-no").disabled=false;$("cn-no").textContent="Cerrar";return}
       await solSet(s.row,21,"'"+ymdS(new Date()));
@@ -722,7 +722,7 @@ function abrirFirmado(row){const s=SO.find(x=>x.row===row);if(!s)return;
   d.innerHTML=`<div class="mod" style="max-width:460px">
   <h3 style="margin:0 0 8px">Contrato firmado</h3><div class="ln"><b>${esc(s.nombre)}</b> · ${esc(s.codres||"sin código")}</div>
   <div id="fi-msg" class="ln" style="margin-top:10px">Revisando en Zoho…</div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="fi-no">Cerrar</button><button type="button" id="fi-ok" hidden>Marcar como firmado</button></div></div>`;
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="fi-no">Cerrar</button></div></div>`;
   document.body.appendChild(d);$("fi-no").onclick=()=>d.remove();
   if(!s.codres){$("fi-msg").textContent="Esta solicitud no tiene código de reserva: enviá el contrato primero.";return}
   mcp.callTool("BCG","contratoFirmado",{codigo:s.codres}).then(async r=>{const p=pj(r.payload)||{};
@@ -985,7 +985,7 @@ const atnFijo=html=>`<div style="border-top:1px solid var(--line);padding-top:6p
 const atnItem=(k,html)=>{if(k.indexOf("devolucion|")===0)return`<div style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px">${html}</div>`;const on=ASES.has(k);if(visto(k)&&!on)return"";return`<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><input type="checkbox" data-ak="${esc(k)}"${on?" checked":""} style="width:20px;height:20px;margin-top:12px;flex:none"><div style="flex:1;${on?"text-decoration:line-through;opacity:.6":""}">${html}</div></div>`};
 const visto=k=>VISTOS&&VISTOS.some(r=>String(r[0]||"").replace(/^'/,"")===k&&(!r[2]||String(r[2]).replace(/^'/,"")>ymd(today)));
 // Actualización automática de «Hoy» cada 5 min (solo con la pestaña visible, sin formularios abiertos ni cursor en un campo).
-setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||$("envmod")||window.__lr||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;window.__lr=1;Promise.resolve(loadAll(true,true)).catch(()=>{}).then(()=>{window.__lr=0})}catch(_){window.__lr=0}},30000);
+setInterval(()=>{try{const a=document.activeElement,t=a&&a.tagName;if(document.hidden||$("v-hoy").hidden||document.querySelector(".mod-bg")||window.__lr||t==="INPUT"&&a.type!=="checkbox"||t==="TEXTAREA"||t==="SELECT")return;window.__lr=1;Promise.resolve(loadAll(true,true)).catch(()=>{}).then(()=>{window.__lr=0})}catch(_){window.__lr=0}},30000);
 // ---- Hoy ----
 let RESP=null,ACC=null;
 let SYNC=null;
