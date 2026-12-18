@@ -68,6 +68,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 .cs .lv button[aria-pressed=true]{background:#0f1d24;border-color:#0f1d24;color:#fff}
 .cs .lv button:focus-visible{outline:3px solid #e2694f;outline-offset:2px}
 .cs .hint{margin:0;font-size:15px;color:#5a6266}
+.cs .lv.ll{flex-wrap:wrap}.cs .lv.ll button{flex:1 1 30%;min-height:48px;font-size:15px}
 .cs .cr{margin:0 0 8px}.cs .ct{font-size:14px;color:#5a6266;margin:0 0 4px}.cs .cd{font-size:14px;font-weight:700;color:#1f7a4d;margin:0 0 6px}
 .st{padding:6px 16px 0;font-size:15px;color:#5a6266;min-height:24px}
 .st.bad{color:#b3261e;font-weight:600}
@@ -132,6 +133,7 @@ function actionErr(code){
          code==="limite"?"Llegaste al máximo de fotos.":
          code==="foto"?"No se pudo subir la foto (formato o tamaño).":
          code==="vacio"?"Escribí qué pasó.":
+         code==="llegada"?"Primero marcá cómo encontraste la casa, en Llegada.":
          "No se pudo guardar. Probá de nuevo.";
 }
 
@@ -154,6 +156,7 @@ async function load(){
 }
 function reload(){get().then(j=>{if(j&&j.ok){V=norm(j);render()}else showError(j&&j.error)})}
 
+function llegadaHtml(){return'<p class="hint">¿Cómo encontraste la casa? Hace falta marcarlo para avisar que terminaste.</p><div class="cr"><div class="lv ll" role="group" aria-label="Cómo encontraste la casa">'+["Muy sucia","Sucia","Normal","Bien","Super bien"].map(v=>'<button type="button" data-ll="'+v+'" aria-pressed="'+(V.llegada===v)+'">'+v+'</button>').join("")+'</div></div>'}
 function badgeCls(e){return e==="Aprobada"?"ap":e==="Lista para inspección"?"li":e==="En limpieza"?"en":""}
 
 function render(){
@@ -173,11 +176,14 @@ function render(){
   else h+='<p class="line"><b>Sin ingreso próximo</b></p>';
   h+='<div class="pt line"><span>Avance</span><span>'+s.h+' de '+s.t+' · '+s.p+' %</span></div>';
   h+='<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.p+'"><i style="width:'+s.p+'%"></i></div></div>';
+  const sinLl=!V.areas.some(a=>a.area==="Llegada");
+  if(!ro&&sinLl)h+='<section class="area"><div class="ah" style="cursor:default"><span class="nm">Cómo estaba la casa</span></div><div class="cs">'+llegadaHtml()+'</div></section>';
   V.areas.forEach((a,i)=>{
     const n=a.tareas.length,d=a.tareas.filter(x=>x.ok).length,op=OPEN.has(i),st=UP[i];
     h+='<section class="area"><button class="ah" data-a="'+i+'" aria-expanded="'+op+'"><span class="nm">'+esc(a.area)+'</span><span class="ct'+(n&&d===n?' full':'')+'">'+d+'/'+n+'</span><span class="ch" aria-hidden="true"></span></button>';
     if(op){
       h+='<div class="ab">';
+      if(a.area==="Llegada"&&!ro)h+='<div class="cs" style="padding:6px 0 10px">'+llegadaHtml()+'</div>';
       a.tareas.forEach(x=>{h+='<label class="tk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(x.ok?' checked':'')+(ro?' disabled':'')+'><span class="bx"></span><span class="tx">'+esc(x.t)+'</span></label>';
         if(x.g&&x.g.length){const og=GD.has(String(x.id));h+='<div class="gd"><button class="gb" data-gd="'+esc(x.id)+'" aria-expanded="'+og+'">'+(og?'Ocultar detalle':'Ver qué incluye')+'</button>'+(og?'<ul class="gl">'+x.g.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+'</div>'}});
       const nuevo=a.foto!==undefined,conFoto=!nuevo||a.foto===true;
@@ -218,6 +224,8 @@ document.addEventListener("click",function(e){
   const ah=e.target.closest(".ah");
   if(ah){const i=+ah.dataset.a;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);render();return}
   const pb=e.target.closest("[data-pb]");if(pb){problemSheet(+pb.dataset.pb);return}
+  const lb=e.target.closest("[data-ll]");
+  if(lb){guardarLlegada(lb.dataset.ll);return}
   const cb=e.target.closest("[data-ci]");
   if(cb){const i=+cb.dataset.ci,v=+cb.dataset.cv,k=cb.dataset.ck,c=V.consumibles[i];if(c){const o=CD[i]||{e:Number(c.p),p:Number(c.p)};if(k==="e"){if(o.p===o.e)o.p=v;o.e=v;if(o.p<o.e)o.p=o.e}else{o.p=Math.max(v,o.e)}if(o.e===Number(c.p)&&o.p===Number(c.p))delete CD[i];else CD[i]=o;render()}return}
   if(e.target.closest("#gc")){guardarCons(e.target.closest("#gc"));return}
@@ -304,6 +312,11 @@ function problemSheet(i){
   };
   o.querySelector("#pt").focus();
 }
+async function guardarLlegada(v){
+  const r=await post({tipo:"limpieza_llegada",v:v});
+  if(r&&r.ok){V=norm(r);render();toast("Anotado: "+v+".")}
+  else{const c=r&&r.error;if(c==="aprobada"||c==="vencido"||c==="cancelada"||c==="nf"){reload();toast("Este link ya no sirve.",true);return}toast(actionErr(c),true)}
+}
 async function guardarCons(b){
   const v=Object.keys(CD).map(i=>({n:V.consumibles[i].n,e:CD[i].e,p:CD[i].p}));
   if(!v.length)return;
@@ -313,6 +326,7 @@ async function guardarCons(b){
   else{const c=r&&r.error;if(c==="aprobada"||c==="vencido"||c==="cancelada"||c==="nf"){reload();toast("Este link ya no sirve.",true);return}b.disabled=false;b.textContent="Guardar consumibles";toast(actionErr(c),true)}
 }
 function listoSheet(){
+  if(!V.llegada){toast("Primero marcá cómo encontraste la casa, en Llegada.",true);return}
   const s=stats(),falta=s.t-s.h,sf=V.areas.filter(a=>a.foto===true&&!a.fotos).map(a=>a.area);
   const o=openSheet('<h2>¿Terminaste todo?</h2><p>'+(sf.length?'Todavía no sacaste fotos en: <b>'+esc(sf.join(" y "))+'</b>. ':'')+(falta>0?'Todavía faltan <b>'+falta+'</b> '+(falta===1?'tarea':'tareas')+' sin tildar. ':'')+'Vas a avisar al propietario que la limpieza está lista para inspección.</p><p class="err" id="le" role="alert"></p><div class="row"><button class="btn" id="lx">'+(falta>0?'Volver':'Todavía no')+'</button><button class="btn pri" id="ls">'+(falta>0?'Avisar igual':'Sí, avisar')+'</button></div>');
   o.querySelector("#lx").onclick=closeSheet;
