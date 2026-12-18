@@ -255,7 +255,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
   <div class="msg" id="gmsg" hidden></div>
 
   <section id="v-marketing" hidden>
-    <p class="muted">Solo lectura: no envía nada. Cada botón copia el texto o abre WhatsApp con el mensaje escrito para que lo mandes vos. Los textos son los definidos por la charla BCG Marketing.</p>
+    <p class="muted">Solo lectura: no envía nada. El botón WhatsApp abre el chat con el mensaje escrito y marca la fila como enviada (gris); si destildás la casilla, vuelve a quedar pendiente. Los textos son los definidos por la charla BCG Marketing.</p>
     <div class="card"><h2>Volver a invitar clientes</h2><p class="muted" id="mk-inv-n" style="margin:0 0 8px"></p><div id="mk-inv"></div></div>
     <div class="card"><h2>Fechas libres para promover</h2><p class="muted" style="margin:0 0 8px">Próximos 5 meses. Incluye huecos cortos de enero a marzo, que salen sin precio fijo. Precio directo por noche más limpieza.</p><input id="mk-nom" type="text" placeholder="Nombre del cliente (opcional, va en el saludo)" style="width:100%;max-width:340px;min-height:40px;margin-bottom:6px"><div id="mk-lib"></div></div>
     <div class="card"><h2>Pedir reseñas y recomendaciones</h2><p class="muted" style="margin:0 0 8px">Huéspedes de reserva directa que salieron en los últimos 14 días. Las reservas de Airbnb se piden desde Airbnb.</p><div id="mk-res"></div></div>
@@ -2069,8 +2069,11 @@ function mkLibMsg(r,x,l,nom){const a=mkFecha(r.a,l),b=mkFecha(r.b,l),n=r.n,pn=r.
   en:ev?"For *"+ev+"* we have availability *"+a+" to "+b+"*"+nn:sinP?"We have availability *"+a+" to "+b+"*":"Available: *"+a+" to "+b+"*"+nn,
   pt:ev?"Para *"+ev+"* temos datas livres *de "+a+" a "+b+"*"+nn:sinP?"Temos datas livres *de "+a+" a "+b+"*":"Datas livres: *de "+a+" a "+b+"*"+nn};
   return mkFill(MKT[sinP?"libB":"libA"][l],{nombre:nom,fl:F[l],precio:pn,limpieza:MKCLEAN,total:pn*n+MKCLEAN,web:MKWEB})}
-function mkBtns(id){return`<button type="button" class="btn" data-mkc="${id}" style="min-height:34px;padding:0 14px;font-size:13px">Copiar</button><button type="button" class="btn" data-mkw="${id}" style="min-height:34px;padding:0 14px;font-size:13px">WhatsApp</button><button type="button" class="btn" data-mkl="${id}" style="min-height:34px;padding:0 12px;font-size:13px" title="Cambiar idioma">${(MK[id].l||"es").toUpperCase()}</button>`}
-function mkRow(left,id){return`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eee7da"><div style="min-width:0;flex:1 1 200px">${left}</div><div style="display:flex;gap:6px;flex-wrap:wrap" id="mkb-${id}">${mkBtns(id)}</div></div>`}
+function mkBtns(id){return`<button type="button" class="btn" data-mkw="${id}" style="min-height:34px;padding:0 14px;font-size:13px">WhatsApp</button><button type="button" class="btn" data-mkl="${id}" style="min-height:34px;padding:0 12px;font-size:13px" title="Cambiar idioma">${(MK[id].l||"es").toUpperCase()}</button>`}
+function mkSent(k){const r=VISTOS&&VISTOS.find(x=>String(x[0]||"").replace(/^'/,"")===k);return r&&r[1]?String(r[1]).replace(/^'/,""):""}
+function mkRow(left,id){const d=mkSent(MK[id].k),on=!!d;return`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eee7da"><input type="checkbox" data-mks="${id}"${on?" checked":""}${VISTOS?"":" disabled"} title="Marcar como enviado" style="width:20px;height:20px;flex:none"><div style="min-width:0;flex:1 1 180px;${on?"opacity:.5;filter:grayscale(1)":""}">${left}${on?`<div class="muted">Enviado ${esc(fd(pd(d))||d)}</div>`:""}</div><div style="display:flex;gap:6px;flex-wrap:wrap;${on?"opacity:.5":""}" id="mkb-${id}">${mkBtns(id)}</div></div>`}
+let MKQ=Promise.resolve();
+function mkMarcar(id,on){const m=MK[id];if(!m||!VISTOS)return;MKQ=MKQ.then(()=>avisoMarcar(m.k,on)).catch(e=>errBanner(e)).then(()=>{try{drawMkt()}catch(e){errBanner(e)}})}
 function mkInvitar(){const hoyI=di(today),seen=new Set(),out=[];
   (CL||[]).forEach(c=>{const d=String(c.tel||"").replace(/\D/g,"");if(d.length<8)return;const k=d.slice(-8);if(seen.has(k))return;
     const ids=recIds(c.id),st=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st));if(st.some(s=>di(s.co)>=hoyI))return;
@@ -2092,24 +2095,24 @@ function drawMkt(){if(!CL||!ST){["mk-inv","mk-lib","mk-res","mk-cal"].forEach(i=
   Object.keys(MK).forEach(k=>delete MK[k]);
   const inv=mkInvitar(),lim=MKALL?inv:inv.slice(0,15);
   $("mk-inv-n").textContent=inv.length?inv.length+" clientes con teléfono, sin una estadía en curso ni futura, del más reciente al más antiguo.":"No hay clientes anteriores con teléfono cargado.";
-  $("mk-inv").innerHTML=lim.map((o,i)=>{const id="i"+i,l=mkLang(o.c.pais,o.c.tel);MK[id]={l,tel:o.c.tel,f:x=>mkFill(MKT.inv[x],{nombre:mkNom(o.c.name),web:MKWEB})};
+  $("mk-inv").innerHTML=lim.map((o,i)=>{const id="i"+i,l=mkLang(o.c.pais,o.c.tel);MK[id]={l,tel:o.c.tel,k:"mk|inv|"+o.c.id,f:x=>mkFill(MKT.inv[x],{nombre:mkNom(o.c.name),web:MKWEB})};
     return mkRow(`<b>${esc(o.c.name)}</b> <span class="muted">${esc(o.c.pais||"")}</span><div class="muted">${o.n} estadía${o.n>1?"s":""}${o.last?" · última salida "+esc(fd(o.last)):" · cargado a mano"}</div>`,id)}).join("")+(inv.length>15?`<div style="margin-top:10px"><button type="button" class="btn" id="mk-todos">${MKALL?"Ver menos":"Ver todos ("+inv.length+")"}</button></div>`:"");
   const lib=mkLibres().slice(0,12);
-  $("mk-lib").innerHTML=lib.length?lib.map((r,i)=>{const id="l"+i;MK[id]={l:"es",tel:"",f:x=>mkLibMsg(r,0,x,mkNom(($("mk-nom")||{}).value))};
+  $("mk-lib").innerHTML=lib.length?lib.map((r,i)=>{const id="l"+i;MK[id]={l:"es",tel:"",k:"mk|lib|"+r.a+"|"+r.b,f:x=>mkLibMsg(r,0,x,mkNom(($("mk-nom")||{}).value))};
     const det=r.h?"Hueco corto: sin precio fijo, se arma propuesta a medida":(r.pn?"Directo desde US$ "+r.pn+" por noche · total estimado US$ "+(r.pn*r.n+MKCLEAN):"Sin precio cargado: sale sin precio fijo");
     return mkRow(`<b>${esc(fd(pd(r.a)))}</b> al <b>${esc(fd(pd(r.b)))}</b> <span class="muted">· ${r.n} noche${r.n>1?"s":""}</span>${r.ev?` <span class="pill p-info">${esc(MKEV[r.ev].es)}</span>`:""}<div class="muted">${det}</div>`,id)}).join(""):'<p class="muted">No hay fechas libres reservables en los próximos 5 meses.</p>';
   const hoyI=di(today),rs=(ST||[]).filter(s=>s.ci&&s.co&&chan(s)!=="Airbnb"&&!/cancel/i.test(s.st)&&di(s.co)<=hoyI&&di(s.co)>=hoyI-14).sort((a,b)=>b.co-a.co);
-  $("mk-res").innerHTML=rs.length?rs.map((s,i)=>{const id="r"+i,c=(CL||[]).find(x=>x.id===s.id)||{},l=mkLang(c.pais,c.tel);MK[id]={l,tel:c.tel||"",f:x=>mkResMsg(s,x)};
+  $("mk-res").innerHTML=rs.length?rs.map((s,i)=>{const id="r"+i,c=(CL||[]).find(x=>x.id===s.id)||{},l=mkLang(c.pais,c.tel);MK[id]={l,tel:c.tel||"",k:"mk|res|"+String(s.cod||"")+"|"+ymd(s.co)+"|"+String(s.name||""),f:x=>mkResMsg(s,x)};
     return mkRow(`<b>${esc(s.name||"–")}</b> <span class="muted">${esc(chan(s))}</span><div class="muted">Salió el ${esc(fd(s.co))} · ${s.n} noche${s.n>1?"s":""}${c.tel?"":" · sin teléfono (WhatsApp te deja elegir el contacto)"}</div>`,id)}).join(""):'<p class="muted">No salió ninguna reserva directa en los últimos 14 días.</p>';
   $("mk-cal").innerHTML=mkCal()}
-document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkc],[data-mkw],[data-mkl],#mk-todos");if(!t||!$("v-marketing")||$("v-marketing").hidden)return;
+document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkw],[data-mkl],#mk-todos");if(!t||!$("v-marketing")||$("v-marketing").hidden)return;
   if(t.id==="mk-todos"){MKALL=!MKALL;drawMkt();return}
-  const id=t.dataset.mkc||t.dataset.mkw||t.dataset.mkl,m=MK[id];if(!m)return;
+  const id=t.dataset.mkw||t.dataset.mkl,m=MK[id];if(!m)return;
   if(t.dataset.mkl){m.l=m.l==="es"?"en":m.l==="en"?"pt":"es";const b=$("mkb-"+id);if(b)b.innerHTML=mkBtns(id);return}
-  const txt=m.f(m.l);
-  if(t.dataset.mkc){copiar(txt);const o=t.textContent;t.textContent="Copiado";setTimeout(()=>{t.textContent=o},1500);return}
   const d=String(m.tel||"").replace(/\D/g,"").replace(/^00/,"");
-  window.open("https:\/\/wa.me/"+(d.length>=8?d:"")+"?text="+encodeURIComponent(txt),"_blank","noopener")}catch(err){errBanner(err)}});
+  window.open("https:\/\/wa.me/"+(d.length>=8?d:"")+"?text="+encodeURIComponent(m.f(m.l)),"_blank","noopener");
+  if(!mkSent(m.k))mkMarcar(id,true)}catch(err){errBanner(err)}});
+document.addEventListener("change",e=>{try{const c=e.target.closest("input[data-mks]");if(!c||!$("v-marketing")||$("v-marketing").hidden)return;c.disabled=true;mkMarcar(c.dataset.mks,c.checked)}catch(err){errBanner(err)}});
 /* ===== Documentos en Revisar: responder desde el panel ===== */
 let DCATS=null;
 const DRIVE=id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";
