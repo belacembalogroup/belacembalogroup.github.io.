@@ -117,6 +117,7 @@ function doGet(e) {
   if (p.tipo === 'ics') return calendarioDirectas_();
   if (p.tipo === 'directas') return directasJson_();
   if (p.tipo === 'ajustes') return ajustesJson_();
+  if (p.tipo === 'recurrente') return recurrenteJson_(p);        // descuento por huésped recurrente (la web lo muestra)
   if (p.tipo !== 'resenas') return ContentService.createTextOutput('ok');
   const hoja = SpreadsheetApp.openById(HOJA_RESENAS).getSheets()[0];
   const filas = hoja.getLastRow() > 1 ? hoja.getRange(2, 1, hoja.getLastRow() - 1, 10).getValues() : [];
@@ -129,6 +130,19 @@ function doGet(e) {
     i: String(f[6])
   })).reverse();
   return ContentService.createTextOutput(JSON.stringify(lista)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---- Descuento por huésped recurrente -----------------------------------
+// La web pregunta: .../exec?tipo=recurrente&tel=+598...&email=...&n=NOCHES
+// Responde solo el porcentaje {d:0|5|10} (3 a 6 noches = 5, 7 o más = 10, no se acumulan); nunca datos del cliente.
+// Usa esHuespedRecurrente_ (archivo Recurrente.gs del mismo proyecto). Ante cualquier error responde {d:0}.
+function recurrenteJson_(p) {
+  let d = 0;
+  try {
+    const n = parseInt(p.n, 10);
+    if (n >= 3 && esHuespedRecurrente_(p.tel, p.email)) d = n >= 7 ? 10 : 5;
+  } catch (_) { d = 0; }
+  return ContentService.createTextOutput(JSON.stringify({ d: d })).setMimeType(ContentService.MimeType.JSON);
 }
 
 // ---- Ajustes del calendario hechos desde el panel -----------------------
