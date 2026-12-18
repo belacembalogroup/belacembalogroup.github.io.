@@ -814,7 +814,7 @@ function limConsCompra(a) {
     var u = limConsU_(r[5]), delta = u === 'u' ? cant : cant * 100, inv = Math.round(((limConsInv_(r[6]) || 0) + delta) * 100) / 100;
     sh.getRange(fila, 7).setNumberFormat('0.##').setValue(inv);
     var costo = Number(a.costo); costo = costo > 0 && costo <= 1000000 ? Math.round(costo * 100) / 100 : 0;
-    limConsMov_(String(r[0]).trim(), 'Compra', delta, inv, u, 'Compra de ' + cant + (u === 'u' ? '' : ' (cada unidad = 100 %)'), costo);
+    limConsMov_(String(r[0]).trim(), 'Compra', delta, inv, u, (a.lista ? 'Compra de la lista: ' : 'Compra de ') + cant + (u === 'u' ? '' : ' (cada unidad = 100 %)'), costo);
     return { ok: true, consumibles: limConsumibles_(), movs: limConsMovs_() };
   });
 }
