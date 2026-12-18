@@ -1481,7 +1481,7 @@ var FLJ = {
 var FLJ_VENTANA = '10:00-16:00';
 var FLJ_VENTANA_TXT = '10:00 a 16:00';
 
-function fljPesos_(n) { return 'U ' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fljPesos_(n) { return '$U ' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function fljHoraTxt_(h) { return h === FLJ_VENTANA ? FLJ_VENTANA_TXT : String(h || ''); }
 function fljFechaOk_(f) {
   f = String(f || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
