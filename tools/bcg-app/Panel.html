@@ -62,7 +62,7 @@ main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px);display:flex;flex-direct
 .card h2{font-size:26px;margin-bottom:10px}
 .list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee7da;font-size:14px}.list li:last-child{border:0}
 .alert{padding:10px 12px;border-radius:12px;font-size:14px;margin-bottom:8px}
-html[data-rol=L] nav button[data-v=contratos],html[data-rol=L] nav button[data-v=reservas],html[data-rol=L] nav button[data-v=resumen],html[data-rol=L] nav button[data-v=temporada],html[data-rol=L] nav button[data-v=docs],html[data-rol=L] #ng-admin,html[data-rol=L] #h-cobp,html[data-rol=L] .kpi:has(#h-cob){display:none!important}
+html[data-rol=L] nav button[data-v=contratos],html[data-rol=L] nav button[data-v=marketing],html[data-rol=L] nav button[data-v=reservas],html[data-rol=L] nav button[data-v=resumen],html[data-rol=L] nav button[data-v=temporada],html[data-rol=L] nav button[data-v=docs],html[data-rol=L] #ng-admin,html[data-rol=L] #h-cobp,html[data-rol=L] .kpi:has(#h-cob){display:none!important}
 .a-warn{background:#faf3dc;color:#5c4708}.a-bad{background:#fbeee9;color:#7a2f1f}.a-info{background:#eef2f3;color:#24343b}
 .tbl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
@@ -234,6 +234,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <button type="button" data-v="consumibles">Consumibles</button>
     <button type="button" data-v="mantenimiento">Mantenimiento</button>
     <div class="ng" id="ng-admin">Administración</div>
+    <button type="button" data-v="marketing">Marketing</button>
     <button type="button" data-v="resumen">Resumen e ingresos</button>
     <button type="button" data-v="temporada">Reporte de temporadas</button>
     <button type="button" data-v="docs">Carga de documentos</button>
@@ -253,6 +254,13 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
   <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bver" type="button">Abrir en PDF</button><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><span class="rld"><button class="btn" id="reload" type="button">Actualizar datos</button><span id="upd"></span></span></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
+  <section id="v-marketing" hidden>
+    <p class="muted">Solo lectura: no envía nada. Cada botón copia el texto o abre WhatsApp con el mensaje escrito para que lo mandes vos. Los textos son de ejemplo; los finales los define la charla BCG Marketing.</p>
+    <div class="card"><h2>Volver a invitar clientes</h2><p class="muted" id="mk-inv-n" style="margin:0 0 8px"></p><div id="mk-inv"></div></div>
+    <div class="card"><h2>Fechas libres para promover</h2><p class="muted" style="margin:0 0 8px">Próximos 5 meses, solo fechas que se pueden reservar (sin huecos menores a la estadía mínima). Precio directo por noche más limpieza.</p><div id="mk-lib"></div></div>
+    <div class="card"><h2>Pedir reseñas y recomendaciones</h2><p class="muted" style="margin:0 0 8px">Huéspedes que salieron en los últimos 14 días.</p><div id="mk-res"></div></div>
+    <div class="card"><h2>Calendario de ideas</h2><p class="muted" style="margin:0 0 8px">Fechas clave que vienen, con una idea de promo y cuándo conviene publicar.</p><div id="mk-cal"></div></div>
+  </section>
   <section id="v-resumen" hidden>
     <div class="kpis">
       <div class="kpi"><span>Check-ins próximos 7 días</span><b id="k-ci">–</b><small id="k-ci2"></small></div>
@@ -476,9 +484,9 @@ document.getElementById("dm").addEventListener("click",()=>{const on=!document.d
 
 let LIMCACHED=false,LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();try{const c=JSON.parse(sessionStorage.getItem("bcg_limcache")||"null");if(c&&c.d&&!c.d.err&&Date.now()-c.t<21600000){LIMD=c.d;LIMCACHED=true}}catch(_){}
 // views
-const TITLES={hoy:"Hoy",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",consumibles:"Consumibles",mantenimiento:"Mantenimiento"};
+const TITLES={hoy:"Hoy",marketing:"Marketing",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",consumibles:"Consumibles",mantenimiento:"Mantenimiento"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{try{sessionStorage.setItem("bcg_vista",b.dataset.v)}catch(_){}document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="consumibles"){drawCon();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="marketing")drawMkt();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="consumibles"){drawCon();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
 try{const v0=sessionStorage.getItem("bcg_vista"),b0=v0&&v0!=="hoy"&&TITLES[v0]?document.querySelector('nav button[data-v="'+v0+'"]'):null;if(b0){document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b0.setAttribute("aria-current","page");Object.keys(TITLES).forEach(k=>{$("v-"+k).hidden=k!==v0});$("vt").textContent=TITLES[v0];try{setActs(v0)}catch(_){}}}catch(_){}
 document.querySelectorAll("#lim-tabs button").forEach(b=>b.addEventListener("click",()=>{LIMTAB=b.dataset.t;limMsg("");drawLim()}));
 document.querySelectorAll("#mant-tabs button").forEach(b=>b.addEventListener("click",()=>{MANTTAB=b.dataset.t;limMsg("");drawMant()}));
@@ -531,7 +539,7 @@ async function loadAll(fresh,auto){
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
   try{await readSol(fresh)}catch(_){}mergeSol();
-  drawSum();drawRes();try{if(!auto||EXT===null)extCargar();if(!auto||LLEG===null)llCargar()}catch(e){errBanner(e)}try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawCobPend,drawManHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();
+  drawSum();drawRes();try{if(!auto||EXT===null)extCargar();if(!auto||LLEG===null)llCargar()}catch(e){errBanner(e)}try{if(!window.__cp||Date.now()-window.__cp>120000){window.__cp=Date.now();loadCarp()}}catch(e){errBanner(e)}drawTemp();drawCli();drawPhone();[drawHoy,drawCobPend,drawManHoy,drawPend,drawRut].forEach(f=>{try{f()}catch(e){errBanner(e)}});try{loadSync()}catch(e){errBanner(e)}try{loadWA()}catch(e){errBanner(e)}stackTables();loadExtra(fresh);if(!$("v-calendario").hidden)drawCal();if(!$("v-solicitudes").hidden)drawSol();try{if(!$("v-marketing").hidden)drawMkt()}catch(e){errBanner(e)}
   try{$("upd").textContent="Actualizado "+new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"})}catch(_){}
 }
 
@@ -2041,6 +2049,64 @@ function editarCliente(c){
     await Promise.all(ch);
     c.tel=v.t;c.mail=v.e;c.pais=v.p;c.tipo=v.y;c.obs=v.o;
     drawCli();drawDet();limMsg("Cliente "+c.id+" actualizado.")})}
+/* ===== Marketing (solo lectura) ===== */
+const MKCLEAN=60,MK={};let MKALL=false;
+function mkLang(pais,tel){const p=String(pais||""),t=String(tel||"").replace(/\D/g,"");
+  if(/brasil|brazil/i.test(p))return"pt";if(/argentin|urugua|chile|paraguay|bolivia|colombia|per[uú]|m[eé]xic|venezuel|ecuador|espa[nñ]a|spain/i.test(p))return"es";if(p)return"en";
+  if(/^55/.test(t))return"pt";if(/^(598|54|56|595|591|57|51|52|34)/.test(t))return"es";return t?"en":"es"}
+function mkResMsg(nom,l){const p=(nom||"").split(" ")[0]||"";
+  if(l==="en")return"Hi "+p+"! Thank you for staying at Casa Bela Cembalo. We hope you enjoyed Atlantida. If you have a minute, a review would help us a lot. And whenever you want to come back, booking direct at belacembalogroup.com/atlantida gives you the best price. Warm regards!";
+  if(l==="pt")return"Olá "+p+"! Obrigado por se hospedar na Casa Bela Cembalo. Esperamos que tenha aproveitado Atlántida. Se tiver um minuto, sua avaliação nos ajuda muito. E quando quiser voltar, reservando direto em belacembalogroup.com/atlantida você tem o melhor preço. Um abraço!";
+  return"Hola "+p+"! Gracias por alojarte en Casa Bela Cembalo. Esperamos que hayas disfrutado Atlántida. Si tenés un minuto, tu reseña nos ayuda muchísimo. Y cuando quieras volver, reservando directo en belacembalogroup.com/atlantida tenés el mejor precio. Un abrazo!"}
+function mkLibMsg(a,b,n,pn,l){const loc=l==="en"?"en-US":l==="pt"?"pt-BR":"es-UY",f=k=>pd(k).toLocaleDateString(loc,{weekday:"short",day:"numeric",month:"short"}),pr=pn?(l==="en"?" Book direct: US$ "+pn+" per night plus a US$ "+MKCLEAN+" cleaning fee.":l==="pt"?" Reservando direto: US$ "+pn+" por noite mais limpeza de US$ "+MKCLEAN+".":" Reservando directo: US$ "+pn+" por noche más limpieza US$ "+MKCLEAN+"."):"";
+  if(l==="en")return"Casa Bela Cembalo, Atlantida: available "+f(a)+" to "+f(b)+" ("+n+" nights)."+pr+" Book at belacembalogroup.com/atlantida";
+  if(l==="pt")return"Casa Bela Cembalo, Atlántida: livre de "+f(a)+" a "+f(b)+" ("+n+" noites)."+pr+" Reserve em belacembalogroup.com/atlantida";
+  return"Casa Bela Cembalo, Atlántida: libre del "+f(a)+" al "+f(b)+" ("+n+" noches)."+pr+" Reservá en belacembalogroup.com/atlantida"}
+function mkBtns(id){return`<button type="button" class="btn" data-mkc="${id}" style="min-height:34px;padding:0 14px;font-size:13px">Copiar</button><button type="button" class="btn" data-mkw="${id}" style="min-height:34px;padding:0 14px;font-size:13px">WhatsApp</button><button type="button" class="btn" data-mkl="${id}" style="min-height:34px;padding:0 12px;font-size:13px" title="Cambiar idioma">${(MK[id].l||"es").toUpperCase()}</button>`}
+function mkRow(left,id){return`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eee7da"><div style="min-width:0;flex:1 1 200px">${left}</div><div style="display:flex;gap:6px;flex-wrap:wrap" id="mkb-${id}">${mkBtns(id)}</div></div>`}
+function mkInvitar(){const hoyI=di(today),seen=new Set(),out=[];
+  (CL||[]).forEach(c=>{const d=String(c.tel||"").replace(/\D/g,"");if(d.length<8)return;const k=d.slice(-8);if(seen.has(k))return;
+    const ids=recIds(c.id),st=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st));if(st.some(s=>di(s.co)>=hoyI))return;
+    const past=st.filter(s=>di(s.co)<hoyI).sort((a,b)=>b.co-a.co);if(!past.length&&!/^anterior$/i.test(c.tipo||""))return;
+    seen.add(k);out.push({c,last:past[0]?past[0].co:null,n:Math.max(1,recInfo(c.id).n)})});
+  return out.sort((a,b)=>(b.last?b.last.getTime():0)-(a.last?a.last.getTime():0))}
+function mkLibres(){calcGaps();const out=[];let run=[];const flush=()=>{if(run.length>=2)out.push(run.slice());run=[]};
+  for(let i=0;i<150;i++){const k=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+i));if(inBlk(k)||GAPS[k])flush();else run.push(k)}flush();return out}
+function mkIdea(t){t=String(t||"");
+  if(/carnaval/i.test(t))return"Fin de semana largo: ofrecer 3 a 4 noches directas y avisar primero a clientes anteriores.";
+  if(/semana de turismo/i.test(t))return"Semana completa: paquete de 5 a 7 noches con precio directo y aviso a clientes anteriores de Argentina y Uruguay.";
+  if(/navidad|a[nñ]o nuevo/i.test(t))return"Alta demanda: confirmar mínimas, avisar a recurrentes y publicar las pocas fechas que queden.";
+  if(/verano/i.test(t))return"Mensaje a clientes anteriores con 8 a 10 semanas de anticipación y promoción de los huecos de enero a marzo.";
+  if(/invierno/i.test(t))return"Familias: escapada de 3 a 5 noches con fotos de la casa y la chimenea o estufa si hay.";
+  if(/fin de semana largo/i.test(t))return"Escapada corta: anunciar 2 a 3 noches directas, ideal para Montevideo y Buenos Aires.";
+  return"Anunciar las fechas libres con precio directo y avisar a clientes anteriores."}
+function mkCal(){const hoyI=di(today),ev=(typeof EVT!=="undefined"?EVT:[]).map(e=>({e,a:dI(...e.a),b:dI(...e.b)})).filter(x=>x.b>=hoyI&&x.a-hoyI<=400).sort((x,y)=>x.a-y.a).slice(0,8);
+  if(!ev.length)return'<p class="muted">No hay fechas clave cargadas para los próximos meses.</p>';
+  return ev.map(x=>{const dd=x.a-hoyI,ini=new Date(x.a*864e5),fin=new Date(x.b*864e5),f=d=>d.toLocaleDateString("es-UY",{day:"numeric",month:"short",timeZone:"UTC"}),pub=dd>56?"Publicar desde el "+new Date((x.a-56)*864e5).toLocaleDateString("es-UY",{day:"numeric",month:"short",timeZone:"UTC"})+" (8 semanas antes)":dd>0?"Es buen momento de publicar":"En curso",pill=dd<=0?'<span class="pill p-ok">En curso</span>':dd<=56?'<span class="pill p-warn">En '+dd+' días</span>':'<span class="pill p-off">En '+dd+' días</span>';
+    return`<div style="padding:10px 0;border-bottom:1px solid #eee7da"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.e.t)}</b>${pill}</div><div class="muted">${f(ini)} al ${f(fin)} · ${esc(x.e.o||"")}</div><div style="margin-top:4px">${esc(mkIdea(x.e.t))}</div><div class="muted" style="margin-top:2px">${esc(pub)}</div></div>`}).join("")}
+function drawMkt(){if(!CL||!ST){["mk-inv","mk-lib","mk-res","mk-cal"].forEach(i=>{const e=$(i);if(e)e.innerHTML='<p class="muted">Cargando…</p>'});return}
+  Object.keys(MK).forEach(k=>delete MK[k]);
+  const inv=mkInvitar(),lim=MKALL?inv:inv.slice(0,15);
+  $("mk-inv-n").textContent=inv.length?inv.length+" clientes con teléfono, sin una estadía en curso ni futura, del más reciente al más antiguo.":"No hay clientes anteriores con teléfono cargado.";
+  $("mk-inv").innerHTML=lim.map((o,i)=>{const id="i"+i,l=mkLang(o.c.pais,o.c.tel);MK[id]={l,tel:o.c.tel,f:x=>recMsg(o.c.name,o.n,x)};
+    return mkRow(`<b>${esc(o.c.name)}</b> <span class="muted">${esc(o.c.pais||"")}</span><div class="muted">${o.n} estadía${o.n>1?"s":""}${o.last?" · última salida "+esc(fd(o.last)):" · cargado a mano"}</div>`,id)}).join("")+(inv.length>15?`<div style="margin-top:10px"><button type="button" class="btn" id="mk-todos">${MKALL?"Ver menos":"Ver todos ("+inv.length+")"}</button></div>`:"");
+  const lib=mkLibres().slice(0,10);
+  $("mk-lib").innerHTML=lib.length?lib.map((r,i)=>{const id="l"+i,a=r[0],b=ymdAdd(r[r.length-1],1),n=r.length,ps=r.map(pxv).filter(Boolean),pn=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*(1-(PRX.discount||0.1))):0;
+    MK[id]={l:"es",tel:"",f:x=>mkLibMsg(a,b,n,pn,x)};
+    return mkRow(`<b>${esc(fd(pd(a)))}</b> al <b>${esc(fd(pd(b)))}</b> <span class="muted">· ${n} noche${n>1?"s":""}</span><div class="muted">${pn?"Directo desde US$ "+pn+" por noche · total estimado US$ "+(pn*n+MKCLEAN):"Sin precio cargado"}</div>`,id)}).join(""):'<p class="muted">No hay fechas libres reservables en los próximos 5 meses.</p>';
+  const hoyI=di(today),rs=(ST||[]).filter(s=>s.ci&&s.co&&!/cancel/i.test(s.st)&&di(s.co)<=hoyI&&di(s.co)>=hoyI-14).sort((a,b)=>b.co-a.co);
+  $("mk-res").innerHTML=rs.length?rs.map((s,i)=>{const id="r"+i,c=(CL||[]).find(x=>x.id===s.id)||{},l=mkLang(c.pais,c.tel);MK[id]={l,tel:c.tel||"",f:x=>mkResMsg(s.name,x)};
+    return mkRow(`<b>${esc(s.name||"–")}</b> <span class="muted">${esc(chan(s))}</span><div class="muted">Salió el ${esc(fd(s.co))} · ${s.n} noche${s.n>1?"s":""}${c.tel?"":" · sin teléfono (usá Copiar)"}</div>`,id)}).join(""):'<p class="muted">No salió nadie en los últimos 14 días.</p>';
+  $("mk-cal").innerHTML=mkCal()}
+document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkc],[data-mkw],[data-mkl],#mk-todos");if(!t||!$("v-marketing")||$("v-marketing").hidden)return;
+  if(t.id==="mk-todos"){MKALL=!MKALL;drawMkt();return}
+  const id=t.dataset.mkc||t.dataset.mkw||t.dataset.mkl,m=MK[id];if(!m)return;
+  if(t.dataset.mkl){m.l=m.l==="es"?"en":m.l==="en"?"pt":"es";const b=$("mkb-"+id);if(b)b.innerHTML=mkBtns(id);return}
+  const txt=m.f(m.l);
+  if(t.dataset.mkc){copiar(txt);const o=t.textContent;t.textContent="Copiado";setTimeout(()=>{t.textContent=o},1500);return}
+  const d=String(m.tel||"").replace(/\D/g,"").replace(/^00/,"");
+  if(d.length<8){copiar(txt);const o=t.textContent;t.textContent="Sin teléfono: copiado";setTimeout(()=>{t.textContent=o},2000);return}
+  window.open("https://wa.me/"+d+"?text="+encodeURIComponent(txt),"_blank","noopener")}catch(err){errBanner(err)}});
 /* ===== Documentos en Revisar: responder desde el panel ===== */
 let DCATS=null;
 const DRIVE=id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";
