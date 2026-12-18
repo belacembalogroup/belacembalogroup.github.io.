@@ -742,6 +742,16 @@ function limpiezaIncidencia(a) {
     return { ok: true, id: id };
   });
 }
+/** Borra un problema o incidencia de la lista (fila + código para no borrar otro si la lista se movió). */
+function limpiezaIncidenciaBorrar(a) {
+  return limLock_(function () {
+    var sh = limHoja_('Incidencias'), fila = parseInt(a.fila, 10) || 0;
+    if (fila < 2 || fila > sh.getLastRow()) return { error: 'nf' };
+    if (String(sh.getRange(fila, 1).getValue()) !== String(a.id || '')) return { error: 'cambio', msg: 'La lista cambió de lugar. Actualizá los datos.' };
+    sh.deleteRow(fila);
+    return { ok: true };
+  });
+}
 function limpiezaConsumible(a) {
   return limLock_(function () {
     var sh = limHoja_('Consumibles'), fila = parseInt(a.fila, 10);
