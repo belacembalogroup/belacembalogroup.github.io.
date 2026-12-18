@@ -7,6 +7,7 @@
  * Definicion aprobada por el propietario (16/12/2026): recurrente = el telefono (ultimos 8 digitos) o el email
  * coincide con un cliente de la hoja Clientes que tenga AL MENOS UNA estadia en Estadias que ya se hizo
  * (Salida hasta hoy, sea de Airbnb, directa o historica) o que cancelamos nosotros ("Cancelada (anfitrión)").
+ * Tambien es recurrente un cliente cargado a mano con Tipo de cliente = Anterior (ya se alojo antes de usar el panel).
  * No cuentan: una solicitud anterior sin estadia, una reserva futura todavia no hecha ni una cancelada por el huesped.
  */
 var REC_CLIENTES_SHEET = '1XQDnPaMtF6NJlZkSnxzseTpWC29ovnC0J4pkDBpTKKs';
@@ -25,11 +26,14 @@ function esHuespedRecurrente_(telefono, email) {
     var cv = ss.getSheetByName('Clientes').getDataRange().getDisplayValues(), ch = cv[0];
     var iId = ch.indexOf('ID cliente'), iTel = ch.indexOf('Teléfono completo'), iMail = ch.indexOf('Email');
     if (iId < 0) return false;
-    var ids = {};
+    var ids = {}, iTipo = ch.indexOf('Tipo de cliente');
     for (var i = 1; i < cv.length; i++) {
       var okTel = t8 && iTel >= 0 && recDigitos_(cv[i][iTel]) === t8;
       var okMail = mail && iMail >= 0 && String(cv[i][iMail]).trim().toLowerCase() === mail;
-      if ((okTel || okMail) && cv[i][iId]) ids[String(cv[i][iId]).trim()] = true;
+      if ((okTel || okMail) && cv[i][iId]) {
+        if (iTipo >= 0 && /^anterior$/i.test(String(cv[i][iTipo]).trim())) return true;   // cliente anterior cargado a mano: ya estuvo en la casa
+        ids[String(cv[i][iId]).trim()] = true;
+      }
     }
     if (!Object.keys(ids).length) return false;
     var ev = ss.getSheetByName('Estadias').getDataRange().getDisplayValues(), eh = ev[0];
