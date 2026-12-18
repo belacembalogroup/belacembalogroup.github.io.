@@ -277,11 +277,13 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
 
   <section id="v-reservas" hidden>
     <div class="tabs" id="rtabs"><button type="button" data-f="prox" aria-pressed="true">Próximas</button><button type="button" data-f="temp">Esta temporada</button><button type="button" data-f="todas">Todas</button></div>
+    <div style="margin-top:10px"><button type="button" class="chip" id="r-new">+ Reserva manual</button></div>
     <div class="tbl stk" style="margin-top:12px"><table><thead><tr><th>Huésped</th><th>Canal</th><th>Llegada</th><th>Salida</th><th>Noches</th><th>Neto US$</th><th>Estado</th><th>Pago Airbnb / banco</th><th>Archivos</th></tr></thead><tbody id="rbody"><tr><td colspan="9" class="muted">Cargando…</td></tr></tbody></table></div>
   </section>
 
   <section id="v-clientes" hidden>
     <div id="cphone"></div>
+    <div style="margin-bottom:8px"><button type="button" class="chip" id="c-new">+ Cliente manual</button></div>
     <input type="search" id="q" placeholder="Buscar por nombre, país o teléfono" aria-label="Buscar cliente">
     <div class="grid2" style="margin-top:12px;align-items:start">
       <div class="tbl stk"><table style="min-width:600px"><thead><tr><th>Cliente</th><th>País</th><th>Tipo</th><th>Canal</th><th>Teléfono</th><th>Estadías</th></tr></thead><tbody id="cbody"><tr><td colspan="6" class="muted">Cargando…</td></tr></tbody></table></div>
@@ -376,7 +378,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
       <label class="dz" id="d-dz" for="d-file"><input type="file" id="d-file" multiple accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.heic,.txt"><div class="ic">⬆</div><b>Arrastrá los archivos acá</b><span class="muted">o <span class="lk">elegí desde tu dispositivo</span></span></label>
       <div class="dfl" id="d-list"></div>
       <div class="dac"><span class="muted" id="d-cnt">Se guardan en Drive, carpeta «Por procesar».</span><button type="button" class="go" id="d-subir" disabled>Subir</button></div>
-      <div id="d-msg" class="muted" style="margin-top:8px"></div></div>
+      <div id="d-msg" class="muted" style="margin-top:8px"></div><div style="margin-top:10px"><button type="button" class="chip" id="d-rec">+ Recibo de compra manual</button></div></div>
     <div class="card" id="d-run" style="margin-top:16px"></div>
     <div class="card" id="d-revc" style="margin-top:16px" hidden><h2>Para revisar</h2><div id="d-rev"></div></div>
     <div class="card" style="margin-top:16px"><h2>Registro</h2><div class="tbl"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="d-body"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div></div>
@@ -522,7 +524,7 @@ async function loadAll(fresh,auto){
     ST=e.slice(1).filter(r=>r[ix("Ingreso")]).map(r=>({cod:r[ix("Código Airbnb")],id:r[ix("ID cliente")],name:r[ix("Huésped")],ci:pd(r[ix("Ingreso")]),co:pd(r[ix("Salida")]),n:+r[ix("Noches")]||0,g:r[ix("Huéspedes")]||"",
       net:String(r[ix("Neto con ajustes USD")]||"").trim()!==""?num(r[ix("Neto con ajustes USD")]):num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
     const HC=c[0]||[],jx=n=>HC.indexOf(n);
-    CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
+    ESTH=H.slice();ESN=e.length;CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
     CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||"",estp:r[jx("Estado país")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
@@ -1425,11 +1427,23 @@ function conComprar(x){const mx=x.max===null||x.max===undefined?Number(x.min)*2:
 function conUnid(n){return n+(n===1?" unidad":" unidades")}
 function conListaTexto(){const C=(LIMD.consumibles||[]).filter(x=>x.comprar);if(!C.length)return"";
   return"Lista de compras · Casa Bela Cembalo\n"+C.map(x=>"• "+x.nombre+": "+conUnid(conComprar(x))).join("\n")}
-function conLista(){const t=conListaTexto();const old=document.getElementById("cpmod");if(old)old.remove();
+function conLista(){const C=(LIMD.consumibles||[]).filter(x=>x.comprar),t=conListaTexto(),old=document.getElementById("cpmod");if(old)old.remove();
   const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";document.body.appendChild(d);
-  d.innerHTML='<div class="mod" style="max-width:420px"><h3 style="margin:0 0 4px">Lista de compras</h3><p class="muted" style="margin:0 0 10px">Cantidad = máximo − inventario, en unidades (100 % = 1 unidad). Si un consumible no tiene máximo, se usa el doble del mínimo.</p>'+(t?'<textarea id="cl-t" readonly rows="'+Math.min(12,t.split("\n").length+1)+'" style="width:100%">'+esc(t)+'</textarea>':'<p>No hay nada para comprar.</p>')+'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="cl-c">Cerrar</button>'+(t?'<span><button type="button" id="cl-pdf">Descargar PDF</button> <button type="button" class="btn" id="cl-ok">Copiar</button></span>':'')+'</div></div>';
+  d.innerHTML='<div class="mod" style="max-width:420px"><h3 style="margin:0 0 4px">Lista de compras</h3><p class="muted" style="margin:0 0 10px">Cantidad = máximo − inventario, en unidades (100 % = 1 unidad). Si un consumible no tiene máximo, se usa el doble del mínimo. Destildá lo que no conseguiste antes de tocar «Ya compré la lista».</p>'
+    +(C.length?'<div id="cl-l">'+C.map((x,i)=>'<label class="ln" style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line,#e9e2d3)"><input type="checkbox" data-i="'+i+'" checked style="width:20px;height:20px;flex:none"><span>'+esc(x.nombre)+': <b>'+conUnid(conComprar(x))+'</b></span></label>').join("")+'</div><div id="cl-m" class="ln" style="min-height:18px;color:#b3261e;margin-top:6px"></div>':'<p>No hay nada para comprar.</p>')
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" id="cl-c">Cerrar</button>'+(C.length?'<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="cl-ok">Copiar</button><button type="button" id="cl-pdf">Descargar PDF</button><button type="button" class="btn" id="cl-ya">✓ Ya compré la lista</button></span>':'')+'</div></div>';
   d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#cl-c").onclick=()=>d.remove();
-  const b=d.querySelector("#cl-ok");if(b){b.onclick=()=>{copiar(t);b.textContent="Copiado ✓"};d.querySelector("#cl-pdf").onclick=function(){conDescargar(this)}}}
+  if(!C.length)return;
+  const b=d.querySelector("#cl-ok");b.onclick=()=>{copiar(t);b.textContent="Copiado ✓"};d.querySelector("#cl-pdf").onclick=function(){conDescargar(this)};
+  const ya=d.querySelector("#cl-ya"),m=d.querySelector("#cl-m");let conf=0,tm=0;
+  const sel=()=>Array.from(d.querySelectorAll("#cl-l input:checked")).map(i=>C[+i.dataset.i]);
+  d.querySelectorAll("#cl-l input").forEach(i=>i.onchange=()=>{conf=0;ya.textContent="✓ Ya compré la lista";m.textContent=""});
+  ya.onclick=()=>{const S=sel();if(!S.length){m.textContent="Tildá al menos un ítem.";return}
+    if(!conf){conf=1;m.style.color="";m.textContent="Se suma al inventario lo tildado ("+S.length+").";ya.textContent="Confirmar: sumar "+S.length+" al inventario";clearTimeout(tm);tm=setTimeout(()=>{conf=0;ya.textContent="✓ Ya compré la lista";m.textContent=""},8000);return}
+    const body=$("con-body");
+    S.forEach(x=>{const cant=conComprar(x),delta=x.u==="u"?cant:cant*100,inv=Math.round(((Number(x.inv)||0)+delta)*100)/100;
+      conLocal(x,"Compra",delta,inv,"Compra de la lista: "+cant+(x.u==="u"?"":" (cada unidad = 100 %)"),0);conBg("limConsCompra",{fila:x.fila,nombre:x.nombre,cant:String(cant),lista:1},body)});
+    try{limDrawCon(body)}catch(_){}d.remove();limMsg("Listo: se sumaron "+S.length+(S.length===1?" ítem":" ítems")+" al inventario.")}}
 function conHist(x){const M=(LIMD.movs||[]).filter(m=>m.n===x.nombre),old=document.getElementById("cpmod");if(old)old.remove();
   const d=document.createElement("div");d.id="cpmod";d.className="mod-bg";document.body.appendChild(d);
   const lim=new Date(Date.now()-30*864e5),ls=lim.getFullYear()+"-"+String(lim.getMonth()+1).padStart(2,"0")+"-"+String(lim.getDate()).padStart(2,"0");
@@ -1772,7 +1786,7 @@ function drawRes(){if(!ST)return;let r=ST.slice();
    return `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.cod)}${s.g?" · "+esc(s.g)+" huéspedes":""}</div></td><td><span class="pill ${c==="Airbnb"?"p-air":"p-dir"}">${c}</span></td><td>${esc(fd(s.ci))}</td><td>${esc(fd(s.co))}</td><td>${s.n}</td><td>${s.net?esc("US$ "+Math.round(s.net).toLocaleString("es-UY")):"–"}</td><td><span class="pill ${st}">${esc(s.st||"–")}</span></td><td><span class="pill ${okb?"p-ok":"p-info"}">${okb?"Acreditado":/^enviado/i.test(s.pay)?"Enviado":"Pendiente"}</span></td><td>${carpLink(s)}</td></tr>`}).join("")||'<tr><td colspan="9" class="muted">Sin reservas en este filtro.</td></tr>'}
 
 /* ---- Teléfono faltante de reservas próximas (se carga a mano y actualiza Clientes y Estadias) ---- */
-let CLH=[],CLN=0,CLROW={},ESTROW={},EIDC=-1,PPEND=[];
+let ESTH=[],ESN=0,CLH=[],CLN=0,CLROW={},ESTROW={},EIDC=-1,PPEND=[];
 const normN=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 const noTel=t=>{t=String(t||"").trim();return !t||/^(no disponible|n\/?d|falta|-|–)$/i.test(t)};
 function phoneOk(v){const t=String(v||"").trim().replace(/\s+/g," ");if(!/^\+[\d\s().-]+$/.test(t))return null;const d=t.replace(/\D/g,"");return d.length>=8&&d.length<=15?t:null}
@@ -1821,6 +1835,67 @@ async function applyPhone(i,btn){
     msg.textContent=soloVincular?"Vinculada a "+id+" (ya tenía teléfono, no lo cambié).":"Guardado."+paisMsg;await loadAll(true)
   }catch(err){btn.disabled=false;msg.textContent="No se pudo guardar: "+((err&&err.message)||err)}
 }
+/* ===== Altas manuales: cliente, reserva y recibo ===== */
+function mForm(tit,txt,campos,ok,fn){
+  const old=document.getElementById("mfmod");if(old)old.remove();
+  const d=document.createElement("div");d.id="mfmod";d.className="mod-bg";document.body.appendChild(d);
+  d.innerHTML='<div class="mod" style="max-width:460px"><h3 style="margin:0 0 4px">'+esc(tit)+'</h3>'+(txt?'<p class="muted" style="margin:0 0 6px">'+esc(txt)+'</p>':'')+'<div id="mf-msg" class="ln" style="min-height:18px;color:#b3261e"></div>'
+    +campos.map(c=>'<label style="display:block;margin-top:8px;font-size:13px">'+esc(c.l)+(c.req?' *':'')+(c.sel?'<select id="mf-'+c.id+'" style="width:100%">'+c.sel.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("")+'</select>':'<input id="mf-'+c.id+'" type="'+(c.t||"text")+'"'+(c.t==="number"?' step="'+(c.step||"any")+'" min="0" inputmode="decimal"':'')+' placeholder="'+esc(c.ph||"")+'" value="'+esc(c.v||"")+'" style="width:100%">')+'</label>').join("")
+    +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button type="button" id="mf-c">Cancelar</button><button type="button" class="btn" id="mf-ok">'+esc(ok)+'</button></div></div>';
+  d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector("#mf-c").onclick=()=>d.remove();
+  const msg=d.querySelector("#mf-msg");
+  d.querySelector("#mf-ok").onclick=function(){const b=this,v={};
+    for(const c of campos){v[c.id]=String(d.querySelector("#mf-"+c.id).value||"").trim();if(c.req&&!v[c.id]){msg.textContent="Falta completar: "+c.l+".";return}}
+    b.disabled=true;b.textContent="Guardando…";msg.textContent="";
+    new Promise(r=>r(fn(v))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;msg.textContent=(e&&e.message)||String(e)})}}
+function mWr(range,vals){return mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range,values:vals})}
+function nuevoCliente(){
+  mForm("Agregar cliente","Se guarda en la planilla Clientes.",[{id:"n",l:"Nombre y apellido",req:1},{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456"},{id:"e",l:"Email",t:"email"},{id:"p",l:"País (si lo sabés)"},{id:"o",l:"Observaciones"}],"Guardar cliente",async v=>{
+    if(!mcp||!CLH.length)throw new Error("Tocá Actualizar datos y probá de nuevo.");
+    const dg=s=>String(s||"").replace(/\D/g,""),mail=v.e.toLowerCase();
+    const dup=(CL||[]).find(c=>(dg(v.t).length>=8&&dg(c.tel)===dg(v.t))||(mail&&String(c.mail||"").trim().toLowerCase()===mail));
+    if(dup)throw new Error("Ya existe: "+dup.name+" ("+dup.id+").");
+    const nums=CL.map(c=>/^CBC-(\d+)$/.exec(c.id)).filter(Boolean).map(m=>+m[1]),id="CBC-"+String(Math.max(0,...nums)+1).padStart(3,"0"),hoyS=ymd(today),r=CLN+1;
+    const o={"ID cliente":id,"Nombre y apellido":v.n,"Email":v.e,"Observaciones":v.o,"Tipo de cliente":"Futuro","Origen del dato":"Cargado a mano desde el panel "+hoyS};
+    if(v.t){o["Teléfono completo"]="'"+v.t;o["Últimos 4 teléfono"]="'"+dg(v.t).slice(-4)}
+    if(v.p){o["País de origen"]=v.p;o["Fuente país"]="Cargado a mano desde el panel "+hoyS}
+    else{const pt=v.t?paisTel(v.t):null;if(pt){o["País de origen"]=pt.pais;o["Fuente país"]="Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS;o["Estado país"]="Inferido por teléfono; origen/nacionalidad NO confirmados"}}
+    await mWr("Clientes!A"+r+":"+colL(CLH.length-1)+r,[CLH.map(h=>o[h]||"")]);
+    await loadAll(true);limMsg("Cliente "+id+" guardado.")})}
+function nuevaReserva(){
+  if(!ESTH.length){alert("Tocá Actualizar datos y probá de nuevo.");return}
+  const cl=(CL||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"es"));
+  mForm("Agregar reserva manual","Se guarda en Reservas y bloquea las fechas en el calendario.",[
+    {id:"n",l:"Huésped",req:1},
+    {id:"c",l:"Cliente existente (opcional)",sel:[["","— ninguno —"]].concat(cl.map(c=>[c.id,c.name+" · "+c.id]))},
+    {id:"a",l:"Ingreso",t:"date",req:1},{id:"b",l:"Salida",t:"date",req:1},
+    {id:"g",l:"Huéspedes",t:"number",step:"1",ph:"2"},
+    {id:"m",l:"Total que cobrás, en US$",t:"number",step:"0.01",ph:"0",req:1},
+    {id:"f",l:"Canal",sel:[["Directa","Directa"],["Airbnb","Airbnb"],["Otro","Otro"]]},
+    {id:"o",l:"Observaciones"}],"Guardar reserva",async v=>{
+    const a=v.a,b=v.b;if(!(b>a))throw new Error("La salida tiene que ser después del ingreso.");
+    const n=Math.round((pd(b)-pd(a))/864e5),clash=(ST||[]).find(s=>s.ci&&s.co&&!/cancel/i.test(s.st)&&ymd(s.ci)<b&&ymd(s.co)>a);
+    if(clash)throw new Error("Esas fechas se superponen con la reserva de "+clash.name+" ("+fd(clash.ci)+" → "+fd(clash.co)+").");
+    const ymdc=a.replace(/-/g,"");let k=1,cod;do{cod="MAN-"+ymdc+"-"+k++}while(ESTROW[cod]);
+    const tot="'$"+Number(v.m).toFixed(2).replace(".",","),hoyS=ymd(today),cn=v.c?(CL.find(c=>c.id===v.c)||{}):{},
+      d={"Código Airbnb":cod,"ID cliente":v.c,"Huésped":v.n,"Ingreso":"'"+a,"Salida":"'"+b,"Noches":"'"+n,"Huéspedes":"'"+(v.g||""),"Total pagado huésped USD":tot,"Neto anfitrión esperado USD":tot,"Estado reserva":"Confirmada","Fuente":v.f==="Directa"?"Directa manual":v.f+" manual","Observaciones":(v.o?v.o+" · ":"")+"Cargada a mano desde el panel","Fecha de reserva":"'"+hoyS,"Fuente fecha reserva":"Cargada a mano desde el panel"};
+    const r=ESN+1;await mWr("Estadias!A"+r+":"+colL(ESTH.length-1)+r,[ESTH.map(h=>d[h]!==undefined?String(d[h]):"")]);
+    try{const bl=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:SHEET,range:"'Bloqueos directos'!A1:C500"}),nb=rows(bl.payload).length+1;
+      await mWr("'Bloqueos directos'!A"+nb+":C"+nb,[[cod,"'"+a,"'"+b]])}catch(e){throw new Error("La reserva se guardó ("+cod+") pero no pude bloquear las fechas: "+((e&&e.message)||e)+". Anotalas en «Bloqueos directos».")}
+    await loadAll(true);try{BLK.busy.push([v.a,v.b])}catch(_){}try{await initCal();drawCal();calWeb()}catch(_){}limMsg("Reserva "+cod+" guardada y fechas bloqueadas.")})}
+async function nuevoRecibo(){
+  if(DCATS===null){try{await loadCats()}catch(_){}}
+  const cats=(DCATS||[]).map(c=>[c,c]).concat([["Sin categoría (decidir al procesar)","Otra / no sé"]]);
+  mForm("Agregar recibo de compra","Se guarda como un documento más en «Por procesar» y se carga igual que los demás.",[
+    {id:"f",l:"Fecha de la compra",t:"date",v:ymd(today),req:1},{id:"p",l:"Proveedor o comercio",req:1},
+    {id:"m",l:"Monto",t:"number",step:"0.01",req:1},{id:"u",l:"Moneda",sel:[["US$","US$ (dólares)"],["$U","$U (pesos uruguayos)"]]},
+    {id:"c",l:"Categoría del gasto",sel:cats},{id:"d",l:"Descripción de lo comprado"}],"Guardar recibo",async v=>{
+    const txt="RECIBO MANUAL (cargado a mano desde el panel)\nFecha: "+v.f+"\nProveedor: "+v.p+"\nMonto: "+v.m.replace(".",",")+"\nMoneda: "+v.u+"\nCategoría: "+v.c+"\nDescripción: "+v.d+"\n";
+    const b64=btoa(unescape(encodeURIComponent(txt))),nombre="Recibo manual "+v.f+" "+v.p.replace(/[^A-Za-z0-9 ]/g,"").trim().slice(0,30)+".txt";
+    const r=await mcp.callTool("BCG","subirDocumento",{nombre,mime:"text/plain",b64}),p=pj(r.payload)||{};
+    if(!p.ok)throw new Error(p.error||"No se pudo guardar el recibo.");
+    try{await loadDocs()}catch(_){}limMsg("Recibo guardado en «Por procesar».")})}
+try{$("c-new").onclick=nuevoCliente;$("r-new").onclick=nuevaReserva;$("d-rec").onclick=nuevoRecibo}catch(e){errBanner(e)}
 /* ===== Huespedes recurrentes ===== */
 function recIds(id){const set=new Set([id]),c=(CL||[]).find(x=>x.id===id);if(!c)return set;const dg=t=>String(t||"").replace(/\D/g,""),t0=dg(c.tel),m0=String(c.mail||"").trim().toLowerCase();(CL||[]).forEach(x=>{if((t0.length>=8&&dg(x.tel)===t0)||(m0.indexOf("@")>0&&String(x.mail||"").trim().toLowerCase()===m0))set.add(x.id)});return set}
 function recInfo(id){const ids=recIds(id),q=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&!/cancel/i.test(s.st)).sort((a,b)=>a.ci-b.ci),qh=(ST||[]).filter(s=>ids.has(s.id)&&s.ci&&s.co&&/cancel.*anfitri/i.test(s.st)),all=q.concat(qh).sort((a,b)=>a.ci-b.ci),n=all.length,noches=q.reduce((x,s)=>x+(s.n||0),0),neto=q.reduce((x,s)=>x+(s.net||0),0);return{q,qh,all,n,noches,neto,rec:n>=2}}
