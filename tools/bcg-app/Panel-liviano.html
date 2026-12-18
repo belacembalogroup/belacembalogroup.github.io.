@@ -1403,11 +1403,11 @@ function mantDrawEnc(body){
 function drawMantHoy(){
   const c=$("h-mant");if(!c)return;
   if(!LIMD||LIMD.err){c.hidden=true;return}
-  const I=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta"&&x.prio==="Urgente"),P=(LIMD.preventivo||[]).filter(x=>x.dias!=null&&x.dias<=15).sort((a,b)=>a.dias-b.dias);
+  const PR={Urgente:0,Media:1,Baja:2},I=(LIMD.incidencias||[]).filter(x=>x.estado!=="Resuelta").sort((a,b)=>(PR[a.prio]??1)-(PR[b.prio]??1)),P=(LIMD.preventivo||[]).filter(x=>x.dias!=null&&x.dias<=15).sort((a,b)=>a.dias-b.dias);
   if(!I.length&&!P.length){c.hidden=true;return}
   c.hidden=false;
   const fila=(t,x,tipo,ref)=>'<div class="ln" style="margin:8px 0 12px"><div>'+t+'</div><div style="margin-top:6px">'+mantEnvHtml(x,tipo,ref,"h")+'</div></div>';
-  c.innerHTML='<h2>Mantenimiento</h2>'+((I.length||P.length)?I.map(x=>fila('🔧 <b>'+esc(x.txt)+'</b> · '+esc(x.area||"General")+' · <span class="pill p-red">Urgente</span>',x,"inc",x.id)).join("")+P.map(x=>fila('🗓️ <b>'+esc(x.nombre)+'</b> · '+mantPrev(x),x,"prev",x.nombre)).join(""):'<p class="muted">Nada urgente ni por vencer en los próximos 15 días.</p>')
+  c.innerHTML='<h2>Mantenimiento</h2>'+((I.length||P.length)?I.map(x=>fila('🔧 <b>'+esc(x.txt)+'</b> · '+esc(x.area||"General")+' · <span class="pill '+(x.prio==="Urgente"?"p-red":x.prio==="Baja"?"p-off":"p-warn")+'">'+esc(x.prio||"Media")+'</span>',x,"inc",x.id)).join("")+P.map(x=>fila('🗓️ <b>'+esc(x.nombre)+'</b> · '+mantPrev(x),x,"prev",x.nombre)).join(""):'<p class="muted">No hay problemas pendientes ni revisiones por vencer en los próximos 15 días.</p>')
     +'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" id="h-mantgo" style="min-height:36px;padding:0 16px">Ir a Mantenimiento →</button></div>';
   $("h-mantgo").onclick=()=>{document.querySelector('nav button[data-v="mantenimiento"]').click()};mantEnvWire(c)}
 function clBar(pct,min,edit){
