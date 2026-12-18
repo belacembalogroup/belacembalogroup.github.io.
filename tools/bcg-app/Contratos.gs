@@ -259,6 +259,48 @@ function mpWrap_(lineas) {
   return out;
 }
 
+/* ---------- Entrada temprana / salida tarde de una reserva (hoja «Extras reserva», clave = código de la reserva) ---------- */
+var EXT_HOJA = 'Extras reserva';
+var EXT_ENC = ['Reserva', 'Entrada temprana', 'Hora de entrada', 'Salida tarde', 'Hora de salida', 'Costo US$', 'Actualizado'];
+function extHoja_() {
+  var ss = SpreadsheetApp.openById(CLIENTES_SHEET), sh = ss.getSheetByName(EXT_HOJA);
+  if (!sh) { sh = ss.insertSheet(EXT_HOJA); sh.getRange(1, 1, 1, EXT_ENC.length).setValues([EXT_ENC]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+/** { ok, extras: { codigo: { et: bool, he: 'HH:MM', st: bool, hs: 'HH:MM', costo: '' } } } */
+function extrasReservaLista() {
+  var sh = extHoja_(), n = sh.getLastRow(), out = {};
+  if (n < 2) return { ok: true, extras: out };
+  sh.getRange(2, 1, n - 1, EXT_ENC.length).getDisplayValues().forEach(function (r) {
+    var cod = String(r[0]).trim();
+    if (!cod) return;
+    out[cod] = { et: /^s[ií]/i.test(r[1]), he: r[2], st: /^s[ií]/i.test(r[3]), hs: r[4], costo: r[5] };
+  });
+  return { ok: true, extras: out };
+}
+/** a = { cod, et, he, st, hs, costo }. Sin entrada temprana, sin salida tarde y sin costo: borra la fila. */
+function extrasReservaGuardar(a) {
+  var cod = String(a.cod || '').trim(), et = !!a.et, st = !!a.st;
+  var he = String(a.he || '').trim(), hs = String(a.hs || '').trim(), costo = String(a.costo == null ? '' : a.costo).trim().replace(',', '.');
+  if (!/^[A-Za-z0-9_-]{3,40}$/.test(cod)) return { ok: false, error: 'Falta el código de la reserva.' };
+  if (et && !/^([01]\d|2[0-3]):[0-5]\d$/.test(he)) return { ok: false, error: 'Poné la hora de la entrada temprana (HH:MM).' };
+  if (st && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hs)) return { ok: false, error: 'Poné la hora de la salida tarde (HH:MM).' };
+  if (costo !== '' && !(/^\d{1,4}(\.\d{1,2})?$/.test(costo))) return { ok: false, error: 'El costo no es válido (número en US$, por ejemplo 25).' };
+  if (!et) he = '';
+  if (!st) hs = '';
+  return limLock_(function () {
+    var sh = extHoja_(), n = sh.getLastRow(), fila = 0;
+    if (n > 1) sh.getRange(2, 1, n - 1, 1).getDisplayValues().forEach(function (r, i) { if (String(r[0]).trim() === cod) fila = i + 2; });
+    if (!et && !st && costo === '') {
+      if (fila) sh.deleteRow(fila);
+      return { ok: true, extras: extrasReservaLista().extras };
+    }
+    if (!fila) fila = n + 1;
+    sh.getRange(fila, 1, 1, EXT_ENC.length).setNumberFormat('@').setValues([[cod, et ? 'Sí' : 'No', he, st ? 'Sí' : 'No', hs, costo, Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd HH:mm')]]);
+    return { ok: true, extras: extrasReservaLista().extras };
+  });
+}
+
 /* ---------- Enviar contrato ---------- */
 /**
  * s = { nombre, email, tel, idioma:'es'|'en'|'pt', ci:'AAAA-MM-DD', co:'AAAA-MM-DD',
