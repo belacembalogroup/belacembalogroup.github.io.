@@ -11,6 +11,8 @@ function doPost(e) {
   if (p.tipo === 'resena') return guardarResena(p);
   const t = v => String(v || '').trim().slice(0, 1000);
   const ci = t(p.ci), co = t(p.co), nombre = t(p.nombre), tel = t(p.tel), email = t(p.email);
+  // Medio de pago elegido (valores exactos, no se traducen). Cualquier otro valor (o ninguno, formulario viejo) queda vacio.
+  const pago = ['Prex Uruguay', 'Zelle USA', 'Internacional Banco BROU'].indexOf(t(p.pago)) >= 0 ? t(p.pago) : '';
   const fecha = /^\d{4}-\d{2}-\d{2}$/;
   if (!fecha.test(ci) || !fecha.test(co) || !nombre || !tel) return listo();
 
@@ -31,6 +33,7 @@ function doPost(e) {
     'Email: ' + (email || '-'),
     // Consentimiento de WhatsApp (formulario nuevo). Sin esta linea (formulario viejo) el panel envia igual.
     ({ si: 'Acepta WhatsApp: Sí', no: 'Acepta WhatsApp: No' }[t(p.acepta)] || null),
+    (pago ? 'Pago elegido: ' + pago : null),
     '',
     'Mensaje: ' + (t(p.mensaje) || '-'),
     '',
@@ -48,7 +51,7 @@ function doPost(e) {
     fila = agregarFilaSolicitud_({
       ci: ci, co: co, nombre: nombre, tel: tel, email: email, noches: t(p.noches), huespedes: t(p.huespedes),
       precio: t(p.precio) || 'Precio noches: a confirmar', canal: t(p.canal),
-      idioma: { es: 'Español', en: 'English', pt: 'Português' }[t(p.idioma)] || 'Español', mensaje: t(p.mensaje)
+      idioma: { es: 'Español', en: 'English', pt: 'Português' }[t(p.idioma)] || 'Español', mensaje: t(p.mensaje), pago: pago
     });
   } catch (err) {
     try {
@@ -406,6 +409,7 @@ function actualizarCalendario_(p) {
 // ═════════ CAMBIO 2: la solicitud directa tambien entra en la hoja Solicitudes ═════════
 // Misma fila que arma el panel con "Actualizar datos": A hilo, B recibida, C nombre, D telefono, E email,
 // F llegada, G salida, H noches, I huespedes, J precio, K canal, L idioma, M mensaje (N a X las completa el panel).
+// AE (31) = «Pago elegido» (Prex Uruguay / Zelle USA / Internacional Banco BROU), como texto; el panel lo lee y lo tilda en «Revisar contrato».
 // Fechas y telefono van como texto. No duplica: si ya hay una fila con el mismo nombre y fechas (como hace el panel), no agrega otra.
 // El "hilo" es "web-..." porque el email todavia no existe como hilo de Gmail: despues el panel lee el email
 // y, al ver mismo huesped y fechas, lo marca como duplicado.
@@ -438,6 +442,14 @@ function agregarFilaSolicitud_(d) {
     rango.setValues([[hilo, rec, d.nombre, d.tel, d.email === '-' ? '' : d.email, d.ci, d.co,
       Number(d.noches) || 0, d.huespedes, d.precio, d.canal === '-' ? '' : d.canal, d.idioma,
       String(d.mensaje || '').replace(/^-$/, '').replace(/\s*\n\s*/g, ' ')]]);
+    // Pago elegido en AE (columna 31), como texto; el encabezado se pone solo si falta.
+    try {
+      const ae = sh.getRange(fila, 31);
+      ae.setNumberFormat('@');
+      ae.setValue(d.pago || '');
+      const enc = sh.getRange(1, 31);
+      if (!String(enc.getValue()).trim()) enc.setValue('Pago elegido');
+    } catch (_) {}
     return 'agregada';
   } finally {
     lock.releaseLock();
