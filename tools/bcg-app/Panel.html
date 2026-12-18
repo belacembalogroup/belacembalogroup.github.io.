@@ -2110,7 +2110,8 @@ document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkw],[
   const id=t.dataset.mkw||t.dataset.mkl,m=MK[id];if(!m)return;
   if(t.dataset.mkl){m.l=m.l==="es"?"en":m.l==="en"?"pt":"es";const b=$("mkb-"+id);if(b)b.innerHTML=mkBtns(id);return}
   const d=String(m.tel||"").replace(/\D/g,"").replace(/^00/,"");
-  window.open("https:\/\/wa.me/"+(d.length>=8?d:"")+"?text="+encodeURIComponent(m.f(m.l)),"_blank","noopener");
+  const tx=encodeURIComponent(m.f(m.l)),mov=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
+  window.open(mov?"https:\/\/wa.me/"+(d.length>=8?d:"")+"?text="+tx:"https:\/\/web.whatsapp.com/send?"+(d.length>=8?"phone="+d+"&":"")+"text="+tx,"_blank","noopener");
   if(!mkSent(m.k))mkMarcar(id,true)}catch(err){errBanner(err)}});
 document.addEventListener("change",e=>{try{const c=e.target.closest("input[data-mks]");if(!c||!$("v-marketing")||$("v-marketing").hidden)return;c.disabled=true;mkMarcar(c.dataset.mks,c.checked)}catch(err){errBanner(err)}});
 /* ===== Documentos en Revisar: responder desde el panel ===== */
