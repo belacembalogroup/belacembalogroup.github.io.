@@ -360,7 +360,9 @@ function fechaEmail_(iso, idioma) {
   var p = String(iso).split('-'), t = EMAIL_L[idioma] || EMAIL_L.es;
   if (p.length < 3) return String(iso);
   var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
-  return t.dias[d.getUTCDay()] + ' ' + (+p[2]) + ' ' + t.meses[d.getUTCMonth()] + ' ' + p[0];
+  // Formato del huesped segun su idioma (pedido del dueño, 19/12/2026): es y pt DD/MM/AAAA, en MM/DD/AAAA; con dia de la semana: 'lun 01/03/2027'.
+  var dd = ('0' + (+p[2])).slice(-2), mm = ('0' + (+p[1])).slice(-2);
+  return t.dias[d.getUTCDay()] + ' ' + (idioma === 'en' ? mm + '/' + dd : dd + '/' + mm) + '/' + p[0];
 }
 
 /** Datos del resumen: cod, llegada, salida, noches (llegada/salida AAAA-MM-DD). */
