@@ -558,30 +558,6 @@ function emailResena_(j, cod, k) {
 }
 
 /**
- * Contrato firmado AUTOMATICO: cada hora mira en Zoho los contratos enviados y todavia no marcados como firmados; si las dos partes ya firmaron,
- * hace lo mismo que el boton del panel (guarda PDF en Drive, cliente, aviso al huesped, marca la hoja Solicitudes). En MODO_PRUEBA solo lo anota.
- */
-function firmadosAuto_(prueba) {
-  var hechos = [];
-  var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0], v = sh.getDataRange().getValues();
-  var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-  for (var i = 1; i < v.length; i++) {
-    var cod = String(v[i][24] || '').trim();
-    if (!cod || v[i][21] || v[i][22]) continue;
-    if (!String(v[i][13] || '').trim() || String(v[i][14] || '').trim()) continue;   // N = contrato enviado, O = contrato firmado
-    try {
-      var r = contratoFirmado({ codigo: cod });
-      if (!r.ok) { hechos.push(cod + ' firma: ' + r.error); continue; }
-      if (!r.firmado) continue;
-      if (prueba) { hechos.push(cod + ' firmado en Zoho: PRUEBA, no se guarda'); continue; }
-      sh.getRange(i + 1, 15).setNumberFormat('@').setValue(hoy);
-      hechos.push(cod + ' firmado: guardado en Drive y marcado' + (r.aviso ? ' · aviso por ' + (r.aviso.canal || '-') + (r.aviso.atencion ? ' · ' + r.aviso.atencion : '') : ''));
-    } catch (e) { hechos.push(cod + ' firma: ' + e.message); }
-  }
-  return hechos;
-}
-
-/**
  * Lo corre revisarInstrucciones cada hora (desde las 8:00 de Montevideo). Con la etapa "salida" hecha y sin resena en la hoja de resenas:
  * recordatorio 1 a los 3 dias de la salida (hasta el dia 9); recordatorio final 7 dias despues del primero. Despues no se manda nada mas.
  * Unico registro: resena_rec { r1, r2 } dentro de <codigo>.json (invisible en el panel). En MODO_PRUEBA solo anota lo que haria.
@@ -656,7 +632,6 @@ function emailFirmaRec_(j, cod) {
  */
 function revisarFirmas_(ahora, hora, prueba) {
   var hechos = [];
-  hechos = hechos.concat(firmadosAuto_(prueba));
   if (hora < 8) return hechos;
   var v = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getDataRange().getValues(), DIA = 86400000;
   for (var i = 1; i < v.length; i++) {
