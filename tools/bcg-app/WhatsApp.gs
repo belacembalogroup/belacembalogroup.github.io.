@@ -222,16 +222,16 @@ function canalAviso_(j, cod) {
 /** Variables de la plantilla {nombre, variables, boton} segun el tipo de aviso. opt.pdfId = id del PDF de Drive (check-in / check-out). */
 function waDatosAviso_(tipo, j, cod, opt) {
   var idioma = WA_IDIOMAS_[String(j.idioma || '')] ? String(j.idioma) : 'es';
-  var v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma), fechaEmail_(j.salida, idioma), String(j.noches)];
+  var v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma, true), fechaEmail_(j.salida, idioma, true), String(j.noches)];
   var boton = cod;
   if (tipo === 'confirmada') {
     var m = montos_(Number(j.estadia)), p = String(j.llegada).split('-'), lim = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 2));
     var limIso = lim.getUTCFullYear() + '-' + ('0' + (lim.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + lim.getUTCDate()).slice(-2);
-    v.push(usdEmail_(m.sena, idioma), usdEmail_(m.pagoFinal, idioma), fechaEmail_(limIso, idioma));
+    v.push(usdEmail_(m.sena, idioma), usdEmail_(m.pagoFinal, idioma), fechaEmail_(limIso, idioma, true));
   } else if (tipo === 'firmado') {
     v.push(usdEmail_(montos_(Number(j.estadia)).sena, idioma));
   } else if (tipo === 'cancelada') {
-    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma), fechaEmail_(j.salida, idioma)];   // el boton lleva el codigo de reserva (boton = cod)
+    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma, true), fechaEmail_(j.salida, idioma, true)];   // el boton lleva el codigo de reserva (boton = cod)
   } else if (tipo === 'devolucion') {
     var mt = Number((j.devolucion || {}).monto) || 0, mtxt = mt.toFixed(2);
     v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', idioma === 'en' ? mtxt : mtxt.replace('.', ','), cod];   // devolucion_reserva_v3: {{1}} nombre, {{2}} monto (la plantilla ya dice "US$"), {{3}} codigo; el boton lleva el codigo
