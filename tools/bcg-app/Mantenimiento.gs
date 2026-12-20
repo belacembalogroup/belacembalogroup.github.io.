@@ -1507,7 +1507,7 @@ function fljHist_(vis, de, acc, extra) {
 /** Vista corta de la visita para el panel (sin historial largo). */
 function fljVisPanel_(vis) {
   if (!vis) return null;
-  return { e: vis.e, f: vis.f || '', h: vis.h || '', p: vis.p || 0, de: vis.de || '', rec: vis.rec ? (vis.rec === 'omitido' ? 'omitido' : 'enviado') : '', n: vis.n || '' };
+  return { e: vis.e, f: vis.f || '', h: vis.h || '', p: vis.p || 0, de: vis.de || '', rec: vis.rec ? (vis.rec === 'omitido' ? 'omitido' : 'enviado') : '', rf: (!vis.rec && (+vis.fx || 0) >= 3) ? 1 : 0, n: vis.n || '' };
 }
 /** Manda una plantilla del flujo a una persona (por nombre). Devuelve {ok,modo} | {off:true,motivo} | {error}. En MODO_PRUEBA sale solo al número de prueba. */
 function fljEnviar_(area, nombre, plantilla, vars, token) {
@@ -1721,6 +1721,14 @@ function mantVisita(a) {
 }
 
 // ---------------- recordatorio 24 h antes (se llama desde el chequeo horario) ----------------
+/** Cuenta un fallo del recordatorio (vis.fx). A la 3.ª vez seguida (el envío y 2 reintentos horarios) avisa UNA sola vez al dueño (vis.fxa). El panel muestra el aviso en Hoy mientras vis.fx >= 3 y no se haya enviado. */
+function fljRecFallo_(vis, que, error) {
+  vis.fx = (+vis.fx || 0) + 1;
+  if (vis.fx >= 3 && !vis.fxa) {
+    vis.fxa = 1;
+    try { limEmailDueno_('ATENCIÓN: recordatorio de 24 h no enviado', 'No se pudo mandar el WhatsApp de recordatorio de ' + que + ' (falló ' + vis.fx + ' veces).\nMotivo: ' + limTexto_(error, 200) + '\n\nAvisale vos a la persona o revisá el panel > Hoy. Se sigue reintentando cada hora hasta la hora de inicio.'); } catch (e) { Logger.log('fljRecFallo_: ' + (e && e.message)); }
+  }
+}
 /** Manda UNA vez el recordatorio de lo aprobado que empieza dentro de 24 h. Sin envío (apagado) no marca nada, así sale cuando se encienda. */
 function fljRecordatorios_() {
   var ahora = new Date().getTime(), enviados = 0;
@@ -1735,6 +1743,7 @@ function fljRecordatorios_() {
     if (falta > 24 * 3600000) return;
     var env = fljEnviar_('lim', o.responsable, FLJ.limRecordatorio, [fljPrimerNombre_(o.responsable), limFechaLarga_(vis.f), fljHoraTxt_(vis.h)], o.token);
     if (env.ok) { marcar(vis, env); o.visita = vis; limGuardar_(d.sh, o); enviados++; }
+    else if (env.error) { fljRecFallo_(vis, 'limpieza del ' + o.salida + (o.responsable ? ' (' + o.responsable + ')' : ''), env.error); o.visita = vis; limGuardar_(d.sh, o); }
   });
   // mantenimiento: problemas y revisiones (un grupo se recuerda una sola vez)
   ['Incidencias', 'Preventivo'].forEach(function (nombre) {
@@ -1750,6 +1759,7 @@ function fljRecordatorios_() {
       var dd = fljMantDatos_(b);
       var env = fljEnviar_('mant', dd.resp, FLJ.mantRecordatorio, [fljPrimerNombre_(dd.resp), dd.tarea, dd.lugar, limFechaLarga_(vis.f), vis.h, fljPesos_(vis.p)], null);
       if (env.ok) { marcar(vis, env); fljMantGuardarVis_(b, vis); enviados++; }
+      else if (env.error) { fljRecFallo_(vis, 'mantenimiento «' + limTexto_(dd.tarea, 60) + '»' + (dd.resp ? ' (' + dd.resp + ')' : ''), env.error); fljMantGuardarVis_(b, vis); }
     });
   });
   return enviados;
