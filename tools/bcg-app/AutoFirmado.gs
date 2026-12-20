@@ -35,7 +35,8 @@ function vistaAutoFirmado() {
   });
 }
 
-function autoFirmadoPasada() {
+function autoFirmadoPasada() { return vigiaCorrer_('autofirmado', autoFirmadoPasadaCore_); }
+function autoFirmadoPasadaCore_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('MODO_PRUEBA') !== '0') return;
   var lock = LockService.getScriptLock();
