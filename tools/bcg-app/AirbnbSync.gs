@@ -15,7 +15,6 @@
  * Se instala una vez con instalarAirbnbSync() (disparador cada hora).
  * ===================================================================== */
 
-var AB_ANUNCIO = '1327651047403152362';
 var AB_HOJA_REV = 'Revisión Airbnb';
 var AB_DIAS = 7;            // mails de los ultimos 7 dias en cada pasada
 var AB_DIAS_PRUEBA = 60;    // abPrueba() mira los ultimos 60 dias

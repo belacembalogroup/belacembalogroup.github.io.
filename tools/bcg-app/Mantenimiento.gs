@@ -21,7 +21,6 @@ var LIM_ENC = {
   'Preventivo': ['Tarea', 'Cada (días)', 'Última vez', 'Vence', 'Nota', 'Responsable', 'Enviada', 'Token', 'Visita'],
   'Encargados': ['Nombre', 'Teléfono', 'Especialidad', 'Activa']
 };
-var LIM_ESTADOS = ['Pendiente', 'En limpieza', 'Lista para inspección', 'Aprobada', 'Cancelada'];
 var LIM_LINK = 'https://belacembalogroup.com/app/limpieza/#';
 var LIM_DIAS_ADELANTE = 45;
 var LIM_DIAS_VISTA = 30;   // la pestaña Limpieza muestra hasta 30 días adelante (el servidor genera 45)
@@ -517,7 +516,6 @@ function limpiezaEncargadaBorrar(a) {
     return { ok: true, encargadas: limEncargadas_() };
   });
 }
-var LIM_MESES_ = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 /** Elige a la encargada (queda como Responsable) y, con enviar, le manda el WhatsApp con la plantilla. En MODO_PRUEBA solo sale al número de prueba del dueño. */
 function limpiezaEnviar(a) {
   return limLock_(function () {
@@ -1162,7 +1160,8 @@ function limCarpetaLimpieza_(o) {
 
 // ---------------- disparador (cada hora) ----------------
 /** Crea las limpiezas de las proximas salidas y avisa por email si un ingreso del dia no tiene la casa lista. */
-function limpiezaRevisar() {
+function limpiezaRevisar() { return vigiaCorrer_('limpieza', limpiezaRevisarCore_); }
+function limpiezaRevisarCore_() {
   limLock_(function () { limSincronizar_(); });
   try { limLock_(function () { fljRecordatorios_(); }); } catch (e) { Logger.log('fljRecordatorios_: ' + (e && e.message)); }
   var d = limFilasLimpiezas_(), hoy = limHoy_(), hora = parseInt(Utilities.formatDate(new Date(), limTz_(), 'H'), 10), p = PropertiesService.getScriptProperties();
@@ -1327,7 +1326,7 @@ function resumenSemanalEnviar_(prueba) {
 }
 /** Disparador de los lunes: manda el resumen solo si hay algo para avisar. */
 function resumenSemanal() {
-  try { resumenSemanalEnviar_(false); } catch (e) { Logger.log('resumenSemanal: ' + (e && e.message)); }
+  try { resumenSemanalEnviar_(false); vigiaOk_('resumensemanal'); } catch (e) { vigiaError_('resumensemanal', e && e.message); Logger.log('resumenSemanal: ' + (e && e.message)); }
 }
 /** Prueba: manda el resumen AHORA al email del dueño (con [PRUEBA] en el asunto), aunque no haya nada para avisar. No instala nada. */
 function probarResumenSemanal() { return resumenSemanalEnviar_(true); }
@@ -1449,7 +1448,7 @@ function resumenMensualEnviar_(prueba, y, m) {
   return 'Resumen mensual enviado a ' + Session.getEffectiveUser().getEmail();
 }
 /** Disparador del día 1: manda el resumen del mes anterior. */
-function resumenMensual() { try { resumenMensualEnviar_(false); } catch (e) { Logger.log('resumenMensual: ' + (e && e.message)); } }
+function resumenMensual() { try { resumenMensualEnviar_(false); vigiaOk_('resumenmensual'); } catch (e) { vigiaError_('resumenmensual', e && e.message); Logger.log('resumenMensual: ' + (e && e.message)); } }
 /** Prueba: manda AHORA el resumen del mes anterior al email del dueño (con [PRUEBA]). No instala nada. */
 function probarResumenMensual() { return resumenMensualEnviar_(true); }
 /** Instala el disparador: día 1 de cada mes, 8:00 hora de Nueva York (10:00 de Montevideo). Ejecutar una sola vez, después de probar. */
@@ -1816,18 +1815,6 @@ function fljLimpiezasReiniciar() {
     });
     Logger.log('Limpiezas reiniciadas: ' + out.length + (out.length ? '\n' + out.join('\n') : ''));
     return { ok: true, reiniciadas: out };
-  });
-}
-
-/* Se corre UNA sola vez a mano desde el editor: pasa a 25 % los mínimos de Consumibles que quedaron en 30 % (el valor de antes). Los que se cambiaron a mano a otro valor no se tocan. */
-function limConsMinimo25() {
-  return limLock_(function () {
-    var sh = limHoja_('Consumibles'), n = sh.getLastRow(), cambiados = 0;
-    if (n < 2) return { ok: true, cambiados: 0 };
-    var rng = sh.getRange(2, 3, n - 1, 1), v = rng.getValues();
-    v.forEach(function (r, i) { if (Number(r[0]) === 30) { v[i][0] = 25; cambiados++; } });
-    if (cambiados) rng.setValues(v);
-    return { ok: true, cambiados: cambiados };
   });
 }
 

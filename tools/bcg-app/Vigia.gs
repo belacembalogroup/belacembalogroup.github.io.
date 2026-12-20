@@ -10,7 +10,11 @@ var VIGIA_TAREAS = [
   { id: 'firmas', nombre: 'Recordatorios de firma del contrato', maxHoras: 3 },
   { id: 'airbnb', nombre: 'Sincronizacion con Airbnb (airbnbPasada_)', maxHoras: 1 },
   { id: 'respaldo', nombre: 'Respaldo semanal (respaldoSemanal)', maxHoras: 192 },
-  { id: 'tipocambio', nombre: 'Tipo de cambio mensual (tipoCambioActualizar)', maxHoras: 840 }
+  { id: 'tipocambio', nombre: 'Tipo de cambio mensual (tipoCambioActualizar)', maxHoras: 840 },
+  { id: 'limpieza', nombre: 'Revision de limpiezas y recordatorios (limpiezaRevisar)', maxHoras: 3 },
+  { id: 'autofirmado', nombre: 'Contrato firmado automatico (autoFirmadoPasada)', maxHoras: 2 },
+  { id: 'resumensemanal', nombre: 'Resumen semanal por email (resumenSemanal)', maxHoras: 192 },
+  { id: 'resumenmensual', nombre: 'Resumen mensual por email (resumenMensual)', maxHoras: 840 }
 ];
 
 function vigiaOk_(id) {
