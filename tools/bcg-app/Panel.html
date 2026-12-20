@@ -1615,6 +1615,12 @@ function limAtn(at){
     at.push(atnFijo('<div class="alert a-bad"><b>Problema urgente</b> · '+esc(x.area||"General")+' · '+esc(x.txt)+' · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')));
   const cb=(LIMD.consumibles||[]).filter(x=>x.comprar);
   if(cb.length)at.push(atnFijo('<div class="alert a-warn"><b>Consumibles para comprar</b> · '+cb.map(x=>esc(x.nombre)+' ('+(x.inv===null||x.inv===undefined?"sin cargar":conNum(x.inv,x.u))+')').join(", ")+' · <a href="#" class="h-gocon">Ir a Consumibles</a></div>'));
+  (LIMD.salidas||[]).filter(s=>s.vis&&s.vis.rf).forEach(s=>
+    at.push(atnFijo('<div class="alert a-bad"><b>Recordatorio de limpieza no enviado</b> · salida del '+limF(s.salida)+' · '+esc(s.responsable||"Sin asignar")+' · el WhatsApp de 24 h falló; avisale vos · <a href="#" class="h-golim">Ir a Limpieza</a></div>')));
+  (LIMD.incidencias||[]).filter(x=>x.vis&&x.vis.rf).forEach(x=>
+    at.push(atnFijo('<div class="alert a-bad"><b>Recordatorio de mantenimiento no enviado</b> · '+esc(x.txt)+' · '+esc(x.resp||"Sin asignar")+' · el WhatsApp de 24 h falló; avisale vos · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')));
+  (LIMD.preventivo||[]).filter((x,i,a)=>x.vis&&x.vis.rf&&a.findIndex(y=>y.cada===x.cada&&y.vis&&y.vis.rf)===i).forEach(x=>
+    at.push(atnFijo('<div class="alert a-bad"><b>Recordatorio de revisiones no enviado</b> · cada '+x.cada+' días · '+esc(x.resp||"Sin asignar")+' · el WhatsApp de 24 h falló; avisale vos · <a href="#" class="h-gomant">Ir a Mantenimiento</a></div>')));
   (LIMD.salidas||[]).filter(s=>s.vis&&s.vis.e==="Propuesta").forEach(s=>
     at.push(atnFijo('<div class="alert a-warn"><b>Propuesta de limpieza</b> · salida del '+limF(s.salida)+' · '+esc(s.vis.n||"La persona")+' propone '+limF(s.vis.f)+' · '+esc(s.vis.h)+visHtml(s.vis,"lim",s.codigo)+'</div>')));
   const pm=[],vistos={};(LIMD.incidencias||[]).forEach(x=>{if(x.vis&&x.vis.e==="Propuesta")pm.push([x.txt,x.vis,"inc|"+x.fila+"|"+encodeURIComponent(x.id)])});
