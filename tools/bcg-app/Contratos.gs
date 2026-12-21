@@ -116,6 +116,8 @@ function telFmt_(t) {
 
 function usd_(n) { return 'US$ ' + n.toFixed(2).replace('.', ','); }
 function fecha_(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+/** Fecha en el formato unico del huesped (05 Dic 2026 / 05 Dez 2026 / Dec 05 2026), en el idioma del contrato. fecha_ queda para textos internos del dueño. */
+function fechaContrato_(iso, idioma) { return fechaEmail_(iso, TEXTO_CONTRATO[idioma] ? idioma : 'es'); }
 
 function montos_(estadia) {
   var limpieza = 60, total = estadia + limpieza, sena = total / 2, saldo = total / 2, deposito = total * 0.2;
@@ -129,9 +131,9 @@ function camposContrato_(s, cod) {
   var m = montos_(Number(s.estadia));
   var hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
   return {
-    codigo_reserva: cod, fecha_firma: fecha_(hoy),
+    codigo_reserva: cod, fecha_firma: fechaContrato_(hoy, s.idioma),
     huesped_nombre: s.nombre, huesped_email: s.email, huesped_telefono: telFmt_(s.tel),
-    checkin: fecha_(s.ci), checkout: fecha_(s.co), noches: String(s.noches),
+    checkin: fechaContrato_(s.ci, s.idioma), checkout: fechaContrato_(s.co, s.idioma), noches: String(s.noches),
     max_personas: String(s.huespedes),
     precio_estadia: usd_(m.estadia), limpieza: usd_(m.limpieza), precio_total: usd_(m.total),
     sena: usd_(m.sena), saldo: usd_(m.saldo), deposito: usd_(m.deposito), pago_final: usd_(m.pagoFinal),
@@ -342,13 +344,13 @@ function enviarContrato(s) {
 var EMAIL_LOGO = 'https://belacembalogroup.com/atlantida/email-logo.png';
 var EMAIL_L = {
   es: { reserva: 'Reserva', llegada: 'Llegada', salida: 'Salida', noches: 'Noches', desde: 'desde las 16:00', hasta: 'hasta las 10:00',
-    dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], meses: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
     boton: 'Ver el estado de mi reserva', pdf: 'Abrir las instrucciones (PDF)', hola: 'Hola ' },
   en: { reserva: 'Booking', llegada: 'Check-in', salida: 'Check-out', noches: 'Nights', desde: 'from 4:00 PM', hasta: 'until 10:00 AM',
     dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     boton: 'Check my booking status', pdf: 'Open the instructions (PDF)', hola: 'Hi ' },
   pt: { reserva: 'Reserva', llegada: 'Check-in', salida: 'Check-out', noches: 'Noites', desde: 'a partir das 16:00', hasta: 'até as 10:00',
-    dias: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+    dias: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], meses: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
     boton: 'Ver o estado da minha reserva', pdf: 'Abrir as instruções (PDF)', hola: 'Olá ' }
 };
 
@@ -356,15 +358,14 @@ function htmlEsc_(x) {
   return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function fechaEmail_(iso, idioma, letras) {
+function fechaEmail_(iso, idioma) {
+  // Formato unico de fecha para todo lo que ve el huesped (pedido del dueño, 21/12/2026), sin dia de la semana y con dia de 2 digitos:
+  // es '05 Dic 2026', pt '05 Dez 2026', en 'Dec 05 2026'. (El 3.er parametro «letras» que tenia antes ya no existe: WhatsApp usa waFecha_.)
   var p = String(iso).split('-'), t = EMAIL_L[idioma] || EMAIL_L.es;
   if (p.length < 3) return String(iso);
-  var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
-  // letras = true (WhatsApp, decision del dueño 19/12/2026): mes en letras, 'lun 1 mar 2027'.
-  if (letras) return t.dias[d.getUTCDay()] + ' ' + (+p[2]) + ' ' + t.meses[d.getUTCMonth()] + ' ' + p[0];
-  // Formato del huesped segun su idioma (pedido del dueño, 19/12/2026): es y pt DD/MM/AAAA, en MM/DD/AAAA; con dia de la semana: 'lun 01/03/2027'.
-  var dd = ('0' + (+p[2])).slice(-2), mm = ('0' + (+p[1])).slice(-2);
-  return t.dias[d.getUTCDay()] + ' ' + (idioma === 'en' ? mm + '/' + dd : dd + '/' + mm) + '/' + p[0];
+  var dd = ('0' + (+p[2])).slice(-2), mes = t.meses[(+p[1]) - 1];
+  if (!mes) return String(iso);
+  return idioma === 'en' ? mes + ' ' + dd + ' ' + p[0] : dd + ' ' + mes + ' ' + p[0];
 }
 
 /** Datos del resumen: cod, llegada, salida, noches (llegada/salida AAAA-MM-DD). */
