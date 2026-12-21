@@ -99,14 +99,21 @@ var WA_MESES_ = {
   pt: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 };
 
-// Fechas del mensaje: ES "5 Dic 2026", EN "Dec 5, 2026", PT "5 Dez 2026". Si no se puede leer la fecha, se deja como vino.
+// Fechas del mensaje (formato unico, sin dia de la semana): ES "05 Dic 2026", PT "05 Dez 2026", EN "Dec 05 2026".
+// Entra dd/mm/aaaa (texto) o Date. Si no se puede leer la fecha, se deja como vino.
 function waFecha_(f, idioma) {
   var s = f instanceof Date ? Utilities.formatDate(f, 'America/Montevideo', 'dd/MM/yyyy') : String(f || '').trim();
   var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
   var mes = m && WA_MESES_[idioma] && WA_MESES_[idioma][Number(m[2]) - 1];
   if (!mes) return s;
-  var d = Number(m[1]);
-  return idioma === 'en' ? mes + ' ' + d + ', ' + m[3] : d + ' ' + mes + ' ' + m[3];
+  var d = ('0' + Number(m[1])).slice(-2);
+  return idioma === 'en' ? mes + ' ' + d + ' ' + m[3] : d + ' ' + mes + ' ' + m[3];
+}
+
+// Igual que waFecha_ pero la fecha entra como aaaa-mm-dd (lo que guarda el panel). Si no se entiende, se deja como vino.
+function waFechaIso_(iso, idioma) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '').trim());
+  return m ? waFecha_(m[3] + '/' + m[2] + '/' + m[1], idioma) : String(iso || '');
 }
 
 // datos = { nombre, telefono, entrada, salida, idioma }  (entrada/salida: Date o texto dd/mm/aaaa; idioma: es | en | pt, por defecto es)
@@ -222,16 +229,16 @@ function canalAviso_(j, cod) {
 /** Variables de la plantilla {nombre, variables, boton} segun el tipo de aviso. opt.pdfId = id del PDF de Drive (check-in / check-out). */
 function waDatosAviso_(tipo, j, cod, opt) {
   var idioma = WA_IDIOMAS_[String(j.idioma || '')] ? String(j.idioma) : 'es';
-  var v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma, true), fechaEmail_(j.salida, idioma, true), String(j.noches)];
+  var v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, waFechaIso_(j.llegada, idioma), waFechaIso_(j.salida, idioma), String(j.noches)];
   var boton = cod;
   if (tipo === 'confirmada') {
     var m = montos_(Number(j.estadia)), p = String(j.llegada).split('-'), lim = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 2));
     var limIso = lim.getUTCFullYear() + '-' + ('0' + (lim.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + lim.getUTCDate()).slice(-2);
-    v.push(usdEmail_(m.sena, idioma), usdEmail_(m.pagoFinal, idioma), fechaEmail_(limIso, idioma, true));
+    v.push(usdEmail_(m.sena, idioma), usdEmail_(m.pagoFinal, idioma), waFechaIso_(limIso, idioma));
   } else if (tipo === 'firmado') {
     v.push(usdEmail_(montos_(Number(j.estadia)).sena, idioma));
   } else if (tipo === 'cancelada') {
-    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, fechaEmail_(j.llegada, idioma, true), fechaEmail_(j.salida, idioma, true)];   // el boton lleva el codigo de reserva (boton = cod)
+    v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', cod, waFechaIso_(j.llegada, idioma), waFechaIso_(j.salida, idioma)];   // el boton lleva el codigo de reserva (boton = cod)
   } else if (tipo === 'devolucion') {
     var mt = Number((j.devolucion || {}).monto) || 0, mtxt = mt.toFixed(2);
     v = [String(j.nombre || '').trim().split(/\s+/)[0] || 'huesped', idioma === 'en' ? mtxt : mtxt.replace('.', ','), cod];   // devolucion_reserva_v3: {{1}} nombre, {{2}} monto (la plantilla ya dice "US$"), {{3}} codigo; el boton lleva el codigo
