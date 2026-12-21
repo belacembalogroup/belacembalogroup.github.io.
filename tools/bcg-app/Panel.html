@@ -807,7 +807,11 @@ async function solSet(row,col,val){if(!mcp||soBusy)return;soBusy=true;$("smsg").
   catch(err){$("smsg").textContent=why(err)}
   soBusy=false;mergeSol();drawSol();drawRes();if(ST&&CL)drawSum();if(!$("v-calendario").hidden)drawCal()}
 const fld=(b,re)=>{const m=re.exec(b);return m?m[1].trim():""};
-function parseSol(b){const ci=fld(b,/Llegada:[^\n]*?(\d{4}-\d{2}-\d{2})/),co=fld(b,/Salida:[^\n]*?(\d{4}-\d{2}-\d{2})/),nombre=fld(b,/^Nombre:\s*(.+)$/m);if(!ci||!co||!nombre)return null;
+const MESIS={ene:1,jan:1,feb:2,fev:2,mar:3,abr:4,apr:4,may:5,mai:5,jun:6,jul:7,ago:8,aug:8,sep:9,set:9,oct:10,out:10,nov:11,dic:12,dez:12,dec:12};
+const isoDe=(b,etq)=>{const l=(new RegExp(etq+":[^\\n]*")).exec(b);if(!l)return "";const s=l[0];let m=/(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[1]+"-"+m[2]+"-"+m[3];let d,mo,y;
+  if(m=/(\d{1,2})\s+([A-Za-z\u00C0-\u00FF]{3,4})\.?\s+(\d{4})/.exec(s)){d=m[1];mo=m[2];y=m[3]}else if(m=/([A-Za-z\u00C0-\u00FF]{3,4})\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(s)){mo=m[1];d=m[2];y=m[3]}else return "";
+  const n=MESIS[mo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")];if(!n||+d<1||+d>31)return "";return y+"-"+("0"+n).slice(-2)+"-"+("0"+d).slice(-2)};
+function parseSol(b){const ci=isoDe(b,"Llegada"),co=isoDe(b,"Salida"),nombre=fld(b,/^Nombre:\s*(.+)$/m);if(!ci||!co||!nombre)return null;
   let msg=fld(b,/^Mensaje:\s*([\s\S]*?)(?:\n\s*\n?Enviado desde|\nIdioma del huésped|$)/m).replace(/\s*\n\s*/g," ");
   return{ci,co,nombre,noches:fld(b,/^Noches:\s*(.+)$/m),hu:fld(b,/^Huéspedes:\s*(.+)$/m),precio:fld(b,/^(Precio[^\n]*)$/m),tel:fld(b,/^Teléfono:\s*(.+)$/m),mail:(fld(b,/^Email:\s*(.+)$/m)||"").replace(/^-$/,""),
     canal:fld(b,/^Canal elegido[^:\n]*:\s*(.+)$/m).replace(/^-$/,""),pago:(fld(b,/^Pago elegido:\s*(.+)$/m).match(/Prex Uruguay|Zelle USA|Internacional Banco BROU/)||[""])[0],idioma:fld(b,/^Idioma:\s*(.+)$/m)||fld(b,/^Idioma del huésped:\s*(.+)$/m),msg}}
