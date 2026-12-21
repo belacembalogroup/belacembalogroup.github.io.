@@ -628,7 +628,7 @@ $("req").addEventListener("submit",e=>{
   DATA={ci,co,noches:String(n),huespedes:$("fguests").value,nombre:name,tel:phone,email,pago,mensaje:msg,precio:ptxt,idioma:LANG,web:$("fweb")?$("fweb").value:""};
   $("msgtxt").textContent=viewText;
   $("wa").href="https://wa.me/14108414952?text="+encodeURIComponent(text);
-  $("mail").href="mailto:casabelacembalo@gmail.com?subject="+encodeURIComponent(`Solicitud de reserva directa - Casa Bela Cembalo, Atlántida: ${ci} a ${co}`)+"&body="+encodeURIComponent(text);
+  $("mail").href="mailto:casabelacembalo@gmail.com?subject="+encodeURIComponent(`Solicitud de reserva directa - Casa Bela Cembalo, Atlántida: ${fmtES(ci)} a ${fmtES(co)}`)+"&body="+encodeURIComponent(text);
   $("done").classList.add("on");document.documentElement.classList.add("mopen");$("done").querySelector(".dcard").scrollTop=0;$("done").querySelector(".dcard").focus();
   chequearRec(phone,email,n,qq);
 });

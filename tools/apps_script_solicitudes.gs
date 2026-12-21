@@ -4,6 +4,14 @@ const DESTINO = 'casabelacembalo@gmail.com';
 
 const HOJA_RESENAS = '1CP8ytn7LVs9Z_UZ6b5k4tW8JiMzGnp-_1rnl4c5WE3s';   // "Reseñas CBC - Casa Bela Cembalo"
 
+// AAAA-MM-DD -> «01 Mar 2027» (español, dia de 2 digitos, mes abreviado). Solo para textos de email.
+function fechaEmailAviso_(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return String(iso || '');
+  var MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  return m[3] + ' ' + (MES[parseInt(m[2], 10) - 1] || m[2]) + ' ' + m[1];
+}
+
 function doPost(e) {
   const p = (e && e.parameter) || {};
   if (p.tipo === 'actualizar') return actualizarCalendario_(p);   // CAMBIO 1 (ver abajo): lo llama el panel
@@ -16,14 +24,16 @@ function doPost(e) {
   const fecha = /^\d{4}-\d{2}-\d{2}$/;
   if (!fecha.test(ci) || !fecha.test(co) || !nombre || !tel) return listo();
 
-  const asunto = 'Solicitud de reserva directa - Casa Bela Cembalo, Atlántida: ' + ci + ' a ' + co;
+  // Formato unico de fecha para quien lo lee: «01 Mar 2027» (sin dia de la semana). El POST y las hojas siguen en AAAA-MM-DD.
+  const ciTxt = fechaEmailAviso_(ci), coTxt = fechaEmailAviso_(co);
+  const asunto = 'Solicitud de reserva directa - Casa Bela Cembalo, Atlántida: ' + ciTxt + ' a ' + coTxt;
   const cuerpo = [
     'Solicitud de reserva directa - Casa Bela Cembalo, Atlántida',
     'Canal elegido por el huésped: ' + (t(p.canal) || '-'),
     'Idioma: ' + ({ es: 'Español', en: 'English', pt: 'Português' }[t(p.idioma)] || 'Español'),
     '',
-    'Llegada: ' + ci,
-    'Salida: ' + co,
+    'Llegada: ' + ciTxt,
+    'Salida: ' + coTxt,
     'Noches: ' + t(p.noches),
     'Huéspedes: ' + t(p.huespedes),
     t(p.precio) || 'Precio noches: a confirmar',
@@ -55,7 +65,7 @@ function doPost(e) {
     });
   } catch (err) {
     try {
-      var avCuerpo = 'La solicitud de ' + nombre + ' (' + ci + ' a ' + co + ') llego por email pero no se agrego a la hoja Solicitudes.\nError: ' + err +
+      var avCuerpo = 'La solicitud de ' + nombre + ' (' + ciTxt + ' a ' + coTxt + ') llego por email pero no se agrego a la hoja Solicitudes.\nError: ' + err +
         '\nEl panel la va a tomar igual con "Actualizar datos".';
       var avOp = {};
       try { avOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Atención', tono: 'ambar', titulo: 'No se pudo agregar la solicitud a la hoja', cuerpo: avCuerpo }); } catch (_) {}
