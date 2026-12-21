@@ -442,7 +442,7 @@ function limpiezaListo(a) {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
     if (r.o.estado === 'Aprobada') return { error: 'aprobada' };
     r.o.estado = 'Lista para inspección'; r.o.lista = limAhora_(); limGuardar_(r.sh, r.o);
-    limEmailDueno_('Limpieza lista para aprobar: salida del ' + r.o.salida, 'La limpieza de la salida del ' + r.o.salida + ' quedó lista para inspección (' + r.o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
+    limEmailDueno_('Limpieza lista para aprobar: salida del ' + limFechaLarga_(r.o.salida), 'La limpieza de la salida del ' + limFechaLarga_(r.o.salida) + ' quedó lista para inspección (' + r.o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
     return { ok: true, resumen: limResumen_(r.o) };
   });
 }
@@ -689,8 +689,9 @@ function limCarpetaReporte_(h) {
   return { carpeta: limSubcarpeta_(padre, 'Limpieza temporal'), donde: 'Limpieza temporal' };
 }
 function limEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-/** Fecha DD-MM-AAAA para los WhatsApp y el PDF del reporte (acordado con el dueño, 18/12/2026). Definida una sola vez. */
-function limFechaLarga_(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(ymd || ''); }
+/** Formato único de fecha (21/12/2026): «05 Dic 2026» (día de 2 dígitos, mes abreviado, sin día de la semana) para WhatsApp, emails y PDF. Definida una sola vez. */
+var LIM_MES_ABR_ = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+function limFechaLarga_(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || '')); return m && +m[2] >= 1 && +m[2] <= 12 ? m[3] + ' ' + LIM_MES_ABR_[+m[2] - 1] + ' ' + m[1] : String(ymd || ''); }
 function limReporteHtml_(o, h) {
   var cam = limCamas_(o.hu), hechas = {}, inc = limIncidencias_().filter(function (x) { return x.limpieza === o.codigo; });
   o.hechas.forEach(function (id) { hechas[id] = 1; });
@@ -1106,7 +1107,7 @@ function limpiezaPublicoPost_(b) {
     if (tipo === 'limpieza_listo') {
       if (!limLlegada_(o)) return { error: 'llegada' };
       o.estado = 'Lista para inspección'; o.lista = limAhora_(); limGuardar_(r.sh, o);
-      limEmailDueno_('Limpieza lista para aprobar: salida del ' + o.salida, 'La persona de limpieza marcó como lista la salida del ' + o.salida + ' (' + o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
+      limEmailDueno_('Limpieza lista para aprobar: salida del ' + limFechaLarga_(o.salida), 'La persona de limpieza marcó como lista la salida del ' + limFechaLarga_(o.salida) + ' (' + o.avance + ' % de las tareas). Abrí el panel > Limpieza para revisarla y aprobarla.');
       return limPublicoVista_(o);
     }
     if (tipo === 'limpieza_consumibles') {
@@ -1131,7 +1132,7 @@ function limpiezaPublicoPost_(b) {
       var txt = limTexto_(b.txt, 500); if (!txt) return { error: 'vacio' };
       var urg = b.prio === 'Urgente', sh = limHoja_('Incidencias'), id = 'INC-' + Utilities.formatDate(new Date(), limTz_(), 'yyMMddHHmmss');
       sh.getRange(sh.getLastRow() + 1, 1, 1, 11).setNumberFormat('@').setValues([[id, limHoy_(), o.codigo, limTexto_(b.area, 60), txt, urg ? 'Urgente' : 'Media', 'Abierta', '', '[]', '', '']]);
-      if (urg) limEmailDueno_('Problema URGENTE en la casa', 'Área: ' + limTexto_(b.area, 60) + '\n' + txt + '\n\nSalida del ' + o.salida + '. Abrí el panel > Mantenimiento.');
+      if (urg) limEmailDueno_('Problema URGENTE en la casa', 'Área: ' + limTexto_(b.area, 60) + '\n' + txt + '\n\nSalida del ' + limFechaLarga_(o.salida) + '. Abrí el panel > Mantenimiento.');
       return { ok: true, id: id };
     }
     if (tipo === 'limpieza_foto') {
@@ -1171,7 +1172,7 @@ function limpiezaRevisarCore_() {
     var clave = 'LIM_AL_' + o.codigo;
     if (o.entra === hoy && hora >= 13 && !p.getProperty(clave)) {
       p.setProperty(clave, '1');
-      limEmailDueno_('ATENCIÓN: hoy entra un huésped y la limpieza no está lista', 'Hoy hay ingreso a las 16:00 y la limpieza de la salida del ' + o.salida + ' está en estado "' + o.estado + '" (' + o.avance + ' %). Abrí el panel > Limpieza.');
+      limEmailDueno_('ATENCIÓN: hoy entra un huésped y la limpieza no está lista', 'Hoy hay ingreso a las 16:00 y la limpieza de la salida del ' + limFechaLarga_(o.salida) + ' está en estado "' + o.estado + '" (' + o.avance + ' %). Abrí el panel > Limpieza.');
     }
   });
 }
@@ -1268,13 +1269,13 @@ function resumenSemanalDatos_() {
     return [c.nombre, f(c.inv, c.u), f(c.min, c.u), f(c.max, c.u), q + (q === 1 ? ' unidad' : ' unidades')];
   });
   var prev = limPreventivo_().filter(function (p) { return p.dias !== null && p.dias <= 7; }).sort(function (a, b) { return a.dias - b.dias; }).map(function (p) {
-    var v = p.vence ? p.vence.split('-').reverse().join('/') : '—';
+    var v = p.vence ? limFechaLarga_(p.vence) : '—';
     return [p.nombre, p.dias < 0 ? 'vencida hace ' + (-p.dias) + (p.dias === -1 ? ' día' : ' días') : p.dias === 0 ? 'vence hoy' : 'vence en ' + p.dias + (p.dias === 1 ? ' día' : ' días'), v];
   });
   var huecos = []; try { huecos = limHuecos_(21).map(function (x) { return [limFechaCorta_(x.desde), limFechaCorta_(x.hasta), x.noches + ' noches']; }); } catch (e) { }
   return { cons: cons, prev: prev, huecos: huecos };
 }
-function limFechaCorta_(y) { var p = y.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function limFechaCorta_(y) { return limFechaLarga_(y); }
 /** HTML de una tabla estilo planilla (encabezado sombreado, líneas, letra grande). La última columna de consumibles va en negrita. */
 function limPdfTabla_(titulo, cols, filas, negritaUltima) {
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
@@ -1554,7 +1555,7 @@ function fljLimPost_(b) {
       fljLimAprobada_(o, vis);
       o.visita = vis; limGuardar_(r.sh, o);
       fljLimMensajeAprobada_(o, vis);
-      limEmailDueno_('Limpieza confirmada: salida del ' + o.salida, (o.responsable || 'La persona de limpieza') + ' confirmó la limpieza de la salida del ' + o.salida + ' (ventana ' + FLJ_VENTANA_TXT + ').');
+      limEmailDueno_('Limpieza confirmada: salida del ' + limFechaLarga_(o.salida), (o.responsable || 'La persona de limpieza') + ' confirmó la limpieza de la salida del ' + limFechaLarga_(o.salida) + ' (ventana ' + FLJ_VENTANA_TXT + ').');
       return fljLimVista_(o);
     }
     if (tipo === 'limpieza_proponer') {
@@ -1562,7 +1563,7 @@ function fljLimPost_(b) {
       if (!fljHoraOk_(b.hora)) return { error: 'hora' };
       vis.e = 'Propuesta'; vis.f = String(b.fecha); vis.h = String(b.hora); vis.de = 'persona'; vis.rec = ''; fljHist_(vis, 'persona', 'propuso', { f: vis.f, h: vis.h });
       o.visita = vis; limGuardar_(r.sh, o);
-      limEmailDueno_('Propuesta de limpieza para aprobar', (o.responsable || 'La persona de limpieza') + ' propuso limpiar el ' + vis.f + ' a las ' + vis.h + ' (salida del ' + o.salida + '). Abrí el panel > Limpieza para aprobarla o rechazarla.');
+      limEmailDueno_('Propuesta de limpieza para aprobar', (o.responsable || 'La persona de limpieza') + ' propuso limpiar el ' + limFechaLarga_(vis.f) + ' a las ' + vis.h + ' (salida del ' + limFechaLarga_(o.salida) + '). Abrí el panel > Limpieza para aprobarla o rechazarla.');
       return fljLimVista_(o);
     }
     return { error: 'tipo' };
@@ -1668,7 +1669,7 @@ function fljMantPost_(b0) {
       var p = Math.round(+b0.presupuesto); if (!(p >= 1 && p <= 99999999) || p !== +b0.presupuesto) return { error: 'presupuesto' };
       vis.e = 'Propuesta'; vis.f = String(b0.fecha); vis.h = String(b0.hora); vis.p = p; vis.de = 'persona'; vis.rec = ''; fljHist_(vis, 'persona', 'propuso', { f: vis.f, h: vis.h, p: p });
       fljMantGuardarVis_(b, vis); d.vis = vis;
-      limEmailDueno_('Propuesta de mantenimiento para aprobar', (d.resp || 'El encargado') + ' propuso para «' + d.tarea + '»: ' + vis.f + ' a las ' + vis.h + ', presupuesto ' + fljPesos_(p) + '. Abrí el panel > Mantenimiento para aprobarla, rechazarla o contraproponer.');
+      limEmailDueno_('Propuesta de mantenimiento para aprobar', (d.resp || 'El encargado') + ' propuso para «' + d.tarea + '»: ' + limFechaLarga_(vis.f) + ' a las ' + vis.h + ', presupuesto ' + fljPesos_(p) + '. Abrí el panel > Mantenimiento para aprobarla, rechazarla o contraproponer.');
       return fljMantVista_(d);
     }
     if (tipo === 'mant_aceptar') {
@@ -1676,7 +1677,7 @@ function fljMantPost_(b0) {
       vis.e = 'Aprobada'; vis.de = 'persona'; fljHist_(vis, 'persona', 'aceptó', { f: vis.f, h: vis.h, p: vis.p }); fljMantAprobada_(vis);
       fljMantGuardarVis_(b, vis); d.vis = vis;
       fljEnviar_('mant', d.resp, FLJ.mantAprobada, [fljPrimerNombre_(d.resp), d.tarea, limFechaLarga_(vis.f), vis.h, fljPesos_(vis.p)], null);
-      limEmailDueno_('Contrapropuesta aceptada: ' + limTexto_(d.tarea, 60), (d.resp || 'El encargado') + ' aceptó ' + vis.f + ' a las ' + vis.h + ', presupuesto ' + fljPesos_(vis.p) + '.');
+      limEmailDueno_('Contrapropuesta aceptada: ' + limTexto_(d.tarea, 60), (d.resp || 'El encargado') + ' aceptó ' + limFechaLarga_(vis.f) + ' a las ' + vis.h + ', presupuesto ' + fljPesos_(vis.p) + '.');
       return fljMantVista_(d);
     }
     return { error: 'tipo' };
