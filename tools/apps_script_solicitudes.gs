@@ -330,15 +330,19 @@ function devolucionPublica_(d, cancelada, fecha) {
   } catch (e) { return null; }
 }
 
-// La dirección exacta solo se envía desde el día de llegada hasta el día de salida (hora de Uruguay),
-// y solo si la reserva no está cancelada y la seña está acreditada. Antes de eso NO viaja al navegador.
+// La dirección exacta solo se envía desde 24 horas antes de la llegada (el día anterior, hora de Uruguay)
+// hasta el día de salida, y solo si la reserva no está cancelada y la seña está acreditada.
+// Antes de eso NO viaja al navegador. Coincide con el email de instrucciones, que sale 24 h antes.
 const DIRECCION_CASA = 'Calle 9 54, 15200 Atlántida, Canelones, Uruguay';
 
 function verReserva(p) {
   const r = leerReserva(String(p.codigo || '').trim().toUpperCase());
   if (r && !r.cancelada && r.pasos && r.pasos.sena === 'ok' && r.llegada && r.salida) {
     const hoy = Utilities.formatDate(new Date(), 'America/Montevideo', 'yyyy-MM-dd');
-    if (hoy >= r.llegada && hoy <= r.salida) r.direccion = DIRECCION_CASA;
+    const ll = new Date(r.llegada + 'T12:00:00Z');
+    ll.setUTCDate(ll.getUTCDate() - 1);
+    const desde = Utilities.formatDate(ll, 'UTC', 'yyyy-MM-dd');
+    if (hoy >= desde && hoy <= r.salida) r.direccion = DIRECCION_CASA;
   }
   return ContentService.createTextOutput(JSON.stringify(r || { error: 'nf' })).setMimeType(ContentService.MimeType.JSON);
 }
