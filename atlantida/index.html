@@ -519,13 +519,15 @@ for(const[s,e]of CLOSED){for(let d=parse(s);key(d)<e;d=addD(d,1))if(!ABR.has(key
 let gap=[];const flush=()=>{gap.forEach(k=>GAP[k]=gap.length);if(gap.length&&gap.length<minFor(gap[0]))gap.forEach(k=>busy.add(k));gap=[]};
 for(let d=parse(today);key(d)<=LAST;d=addD(d,1)){const k=key(d);if(busy.has(k))flush();else gap.push(k)}flush()};
 buildBusy();
-const fnum=s=>{const[y,m,d]=s.split("-");return LANG==="en"?m+"/"+d+"/"+y:d+"/"+m+"/"+y};
-const fmt=s=>parse(s).toLocaleDateString(LOC[LANG],{weekday:"short"}).replace(".","")+" "+fnum(s);
-const fmtES=s=>{const[y,m,d]=s.split("-");return parse(s).toLocaleDateString("es-UY",{weekday:"short"}).replace(".","")+" "+d+"/"+m+"/"+y};
+const MESD={es:["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],pt:["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
+const fdate=(s,L)=>{const[y,m,d]=s.split("-");return L==="en"?MESD.en[m-1]+" "+d+" "+y:d+" "+MESD[L][m-1]+" "+y};
+const fnum=s=>fdate(s,LANG);
+const fmt=s=>fnum(s);
+const fmtES=s=>fdate(s,"es");
 let view=new Date(now.getFullYear(),now.getMonth(),1);
 const first=new Date(view),lastM=new Date(parse(LAST).getFullYear(),parse(LAST).getMonth(),1);
 let ci=null,co=null;
-const drawUpd=()=>{const dd=UPDATED.slice(0,10),tm=UPDATED.length>10?UPDATED.slice(11,16):"";let t=parse(dd).toLocaleDateString(LOC[LANG],{weekday:"long",day:"numeric",month:"long",year:"numeric"});if(tm)t+=", "+T("a las")+" "+tm+" "+T("(hora de Uruguay)");$("upd").textContent=t};drawUpd();
+const drawUpd=()=>{const dd=UPDATED.slice(0,10),tm=UPDATED.length>10?UPDATED.slice(11,16):"";let t=fnum(dd);if(tm)t+=", "+T("a las")+" "+tm+" "+T("(hora de Uruguay)");$("upd").textContent=t};drawUpd();
 $("fguests").innerHTML=Array.from({length:MAXG},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
 $("fguests").value="2";
 function freeRange(a,b){for(let d=parse(a);key(d)<b;d=addD(d,1)){if(busy.has(key(d)))return false}return true}
