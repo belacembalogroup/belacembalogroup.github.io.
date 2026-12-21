@@ -110,7 +110,8 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 let T="",V=null,OPEN=new Set(),GD=new Set(),UP={},PEND=0,TO=0,OPENED=false,CD={};
 
 function token(){const h=decodeURIComponent((location.hash||"").replace(/^#/,"")).trim();return /^[A-Za-z0-9]{8,64}$/.test(h)?h:""}
-function fmt(s){if(!s)return"";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));return m?m[3]+"/"+m[2]:String(s)}
+const MES=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+function fmt(s){if(!s)return"";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));return m&&+m[2]>=1&&+m[2]<=12?m[3]+" "+MES[+m[2]-1]+" "+m[1]:String(s)}
 function toast(t,bad){const e=$("toast");e.textContent=t;e.className="toast"+(bad?" bad":"");e.hidden=false;clearTimeout(TO);TO=setTimeout(()=>{e.hidden=true},4200)}
 
 const ERR={
