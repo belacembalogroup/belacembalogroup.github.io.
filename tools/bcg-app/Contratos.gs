@@ -115,7 +115,17 @@ function telFmt_(t) {
 }
 
 function usd_(n) { return 'US$ ' + n.toFixed(2).replace('.', ','); }
-function fecha_(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+/** Fecha para textos internos del dueño: mismo formato unico que el huesped, en español (05 Dic 2026). */
+function fecha_(iso) { return fechaEmail_(iso, 'es'); }
+/** Fecha y hora de un texto o ISO (ej. de la hoja o de una propiedad) como «05 Dic 2026 18:22» en hora de Montevideo; si no se entiende, devuelve el texto tal cual. */
+function fechaHora_(txt) {
+  var x = String(txt || '').replace(/^'/, ''), m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(x);
+  if (m && !/Z$/.test(x)) return fechaEmail_(m[1], 'es') + (m[2] ? ' ' + m[2] : '');   // ya viene en hora local: solo se reescribe
+  var t = Date.parse(x);
+  if (isNaN(t)) return String(txt || '');
+  var d = new Date(t);
+  return fechaEmail_(Utilities.formatDate(d, 'America/Montevideo', 'yyyy-MM-dd'), 'es') + ' ' + Utilities.formatDate(d, 'America/Montevideo', 'HH:mm');
+}
 /** Fecha en el formato unico del huesped (05 Dic 2026 / 05 Dez 2026 / Dec 05 2026), en el idioma del contrato. fecha_ queda para textos internos del dueño. */
 function fechaContrato_(iso, idioma) { return fechaEmail_(iso, TEXTO_CONTRATO[idioma] ? idioma : 'es'); }
 
@@ -1309,14 +1319,14 @@ function cancelarPublico_(cod, verif) {
     var cuerpo;
     if (c.conSena) {
       cuerpo = ['El huésped canceló la reserva desde Mis reservas.', '',
-        'Huésped: ' + j.nombre, 'Reserva: ' + c.cod, 'Fechas: ' + j.llegada + ' a ' + j.salida, 'Cancelada el: ' + c.hoy,
+        'Huésped: ' + j.nombre, 'Reserva: ' + c.cod, 'Fechas: ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida), 'Cancelada el: ' + fecha_(c.hoy),
         'Retención: ' + Math.round((dv.pct || 0) * 100) + ' % de la seña (' + usd_(dv.retencion || 0) + ')',
-        'A devolver: ' + usd_(dv.aDevolver || 0) + (dv.aDevolver > 0 ? ' · plazo ' + dv.plazo : ''), '',
+        'A devolver: ' + usd_(dv.aDevolver || 0) + (dv.aDevolver > 0 ? ' · plazo ' + fecha_(dv.plazo) : ''), '',
         'Qué hacer:', '1) La devolución aparece en Hoy → Necesita tu atención. Hacela y marcala hecha en Solicitudes → Archivadas.',
         '2) Anulá el contrato en Zoho.', '3) Las fechas ya quedaron libres en la web.'];
     } else {
       cuerpo = ['El huésped canceló la SOLICITUD desde Mis reservas (todavía no había pagado la seña).', '',
-        'Huésped: ' + j.nombre, 'Solicitud: ' + c.cod, 'Fechas: ' + j.llegada + ' a ' + j.salida, 'Cancelada el: ' + c.hoy, '',
+        'Huésped: ' + j.nombre, 'Solicitud: ' + c.cod, 'Fechas: ' + fecha_(j.llegada) + ' a ' + fecha_(j.salida), 'Cancelada el: ' + fecha_(c.hoy), '',
         'Qué hacer:', '1) Anulá el contrato en Zoho (ya estaba enviado).', '2) No hay devolución: no se había recibido seña.',
         '3) La solicitud pasó a Solicitudes → Archivadas.'];
     }
