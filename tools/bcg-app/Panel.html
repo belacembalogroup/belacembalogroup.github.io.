@@ -1046,7 +1046,7 @@ function drawWA(){const b=$("h-wa");if(!b)return;
   +gs.map((g,i)=>{const m=g.m,ok=m.restan>0,tr=!!m.idioma&&m.idioma!=="es"&&!!m.es;
     const body=g.msgs.map(x=>{let c;
       if(x.d==="out")c=esc(x.original||x.texto)+(x.original&&x.original!==x.texto?'<small>Enviado: '+esc(x.texto)+'</small>':'')+(x.estado==="SIMULADO"?'<small>SIMULADO (no se envió)</small>':'');
-      else{const t=inf(x);if(t&&t.idioma&&t.idioma!=="es"&&t.es)c=esc(t.es)+'<small>Original ('+esc(iname(t.idioma))+'): '+esc(x.texto)+'</small>';else c=esc(x.texto||("["+(x.tipo||"mensaje")+"]"))+(t&&t.terr?'<small>No se pudo traducir: '+esc(t.terr)+'</small>':"")}
+      else{const t=inf(x);if(t&&t.idioma&&t.idioma!=="es"&&t.es)c=esc(t.es)+'<small>Enviado: '+esc(x.texto)+'</small>';else c=esc(x.texto||("["+(x.tipo||"mensaje")+"]"))+(t&&t.terr?'<small>No se pudo traducir: '+esc(t.terr)+'</small>':"")}
       return '<div class="msgb '+x.d+'">'+c+'<small>'+esc(fT(mnorm(x.f)))+(x.d==="in"&&x.nuevo?' · nuevo':'')+'</small></div>'}).join("");
     return '<div class="card" style="margin-top:10px;padding:10px"><div><b>'+esc(g.nom)+'</b> · '+esc(g.tel)+(g.cli?' · <span class="muted">'+esc(g.cli.id)+'</span>':'')+' <span class="msgn">'+g.un.length+(g.un.length===1?' nuevo':' nuevos')+'</span> <button type="button" class="btn" data-wv="'+g.k+'" style="margin-left:6px">Ver toda la conversación</button></div>'
     +'<div class="msgth" style="max-height:40vh">'+body+'</div>'
@@ -1093,7 +1093,7 @@ function drawMsgTh(g){const T=$("msg-th");if(!T||!g)return;
   const head='<div style="margin-bottom:8px"><b>'+esc(g.nom)+'</b> · '+esc(g.tel)+(idi?' · '+esc(iname(idi))+'':'')+(g.cli?' · <span class="muted">'+esc(g.cli.id)+'</span>':' · <span class="muted">no está en Clientes</span>')+'</div>';
   const body=g.msgs.map(m=>{const t=m.d==="in"?MSGTR[m.id]:null;let c;
     if(m.d==="out")c=esc(m.original||m.texto)+(m.original&&m.original!==m.texto?'<small>Enviado: '+esc(m.texto)+'</small>':'')+(m.estado==="SIMULADO"?'<small>SIMULADO (no se envió)</small>':'');
-    else if(t&&t.idioma&&t.idioma!=="es"&&t.es)c=esc(t.es)+'<small>Original ('+esc(iname(t.idioma))+'): '+esc(m.texto)+'</small>';
+    else if(t&&t.idioma&&t.idioma!=="es"&&t.es)c=esc(t.es)+'<small>Enviado: '+esc(m.texto)+'</small>';
     else c=esc(m.texto||("["+(m.tipo||"mensaje")+"]"))+(t&&t.terr?'<small>No se pudo traducir: '+esc(t.terr)+'</small>':"");
     return '<div class="msgb '+m.d+'">'+c+'<small>'+esc(fT(mnorm(m.f)))+(m.d==="in"&&m.nuevo?' · nuevo':'')+'</small></div>'}).join("");
   const resp=v?(ok?'<textarea id="msg-tx" rows="2" maxlength="900" placeholder="'+(idi?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px"></textarea><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn" id="msg-send">'+(idi?"Traducir y enviar":"Enviar respuesta")+'</button>'+(g.nuevos?'<button type="button" class="btn" id="msg-read">Marcar leído</button>':'')+'<span class="muted" id="msg-st">'+esc(MSGST||("Quedan "+Math.floor(v.restan)+" h para responder"))+'</span></div>':'<p class="muted" style="margin-top:8px">Pasaron más de 24 h desde su último mensaje: respondé desde el celular.</p>'+(g.nuevos?'<button type="button" class="btn" id="msg-read">Marcar leído</button>':'')):'<p class="muted" style="margin-top:8px">Este cliente todavía no te escribió: no se puede responder desde acá.</p>';
