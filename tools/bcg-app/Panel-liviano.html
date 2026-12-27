@@ -1109,7 +1109,7 @@ function drawMsgTh(g){const T=$("msg-th");if(!T||!g)return;
     sd.disabled=true;let txt=src;
     try{if(idi){st.textContent="Traduciendo y enviando…";const r=await mcp.callTool("BCG","whatsappTraducir",{texto:src,destino:idi});const o=pj(r.payload)||{};if(!o.ok){sd.disabled=false;st.textContent="No se envió: "+(o.error||"no se pudo traducir");return}txt=o.texto}else st.textContent="Enviando…";
       const rr=await mcp.callTool("BCG","whatsappResponder",{fila:v.fila,id:v.id,texto:txt,original:idi?src:""});const o=pj(rr.payload)||{};
-      if(o.ok){delete MSGDR[g.k];MSGST=(o.simulado?"SIMULADO (WHATSAPP_REAL apagado): no se envió nada.":"Respuesta enviada.");await loadMsg();try{loadWA()}catch(_){}}
+      if(o.ok){delete MSGDR[g.k];tx.value="";MSGST=(o.simulado?"SIMULADO (WHATSAPP_REAL apagado): no se envió nada.":"Respuesta enviada.");await loadMsg();try{loadWA()}catch(_){}}
       else{sd.disabled=false;st.textContent="No se envió: "+(o.error||"error desconocido")}}
     catch(e){sd.disabled=false;st.textContent="No se envió: "+((e&&e.message)||e)}}}
 $("msg-q").addEventListener("input",()=>{try{drawMsg()}catch(e){errBanner(e)}});$("msg-ref").addEventListener("click",()=>loadMsg());
