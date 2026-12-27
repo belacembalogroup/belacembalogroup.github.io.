@@ -51,12 +51,12 @@ function vigiaProblemas_(ahora) {
     var okT = ok ? Date.parse(ok) : NaN;
     if (er) {
       var i = er.indexOf('|'), erT = Date.parse(er.slice(0, i));
-      if (isNaN(okT) || erT > okT) { out.push('FALLO: ' + t.nombre + '\n   Error: ' + er.slice(i + 1) + '\n   Hora: ' + er.slice(0, i)); return; }
+      if (isNaN(okT) || erT > okT) { out.push('FALLO: ' + t.nombre + '\n   Error: ' + er.slice(i + 1) + '\n   Hora: ' + fechaHora_(er.slice(0, i))); return; }
     }
     if (!ok) return;   // todavia no se instalo el vigia para esta tarea
     var horas = (ahora - okT) / 3600000;
     if (horas > t.maxHoras) {
-      out.push('NO CORRE: ' + t.nombre + '\n   Ultima corrida correcta: ' + ok + ' (hace ' + (horas < 48 ? Math.round(horas) + ' horas' : Math.round(horas / 24) + ' dias') + ')');
+      out.push('NO CORRE: ' + t.nombre + '\n   Ultima corrida correcta: ' + fechaHora_(ok) + ' (hace ' + (horas < 48 ? Math.round(horas) + ' horas' : Math.round(horas / 24) + ' dias') + ')');
     }
   });
   vigiaCalendario_(ahora).forEach(function (m) { out.push(m); });
@@ -76,14 +76,14 @@ function vigiaCalendario_(ahora) {
     var e1 = String(h.getRange('E1').getValue() || '').trim();
     var t1 = e1 ? Date.parse(e1) : NaN;
     if (!isNaN(t1) && (ahora - t1) / 3600000 > 3) {
-      out.push('NO CORRE: Calendario de la web (sincronizarCalendario, proyecto WebSite/App CBC)\n   Ultima corrida correcta: ' + e1 + ' (hace ' + Math.round((ahora - t1) / 3600000) + ' horas)');
+      out.push('NO CORRE: Calendario de la web (sincronizarCalendario, proyecto WebSite/App CBC)\n   Ultima corrida correcta: ' + fechaHora_(e1) + ' (hace ' + Math.round((ahora - t1) / 3600000) + ' horas)');
     }
     var f = h.getRange('A1:B6').getValues();
     for (var i = 0; i < f.length; i++) {
       if (String(f[i][0]) === 'actualizado') {
         var t2 = Date.parse(String(f[i][1]));
         if (!isNaN(t2) && (ahora - t2) / 3600000 > 9) {
-          out.push('NO SE RENUEVA: calendario.js de la web (tarea de GitHub calendario.yml)\n   Ultima actualizacion: ' + f[i][1] + ' (hace ' + Math.round((ahora - t2) / 3600000) + ' horas)');
+          out.push('NO SE RENUEVA: calendario.js de la web (tarea de GitHub calendario.yml)\n   Ultima actualizacion: ' + fechaHora_(f[i][1]) + ' (hace ' + Math.round((ahora - t2) / 3600000) + ' horas)');
         }
         break;
       }
