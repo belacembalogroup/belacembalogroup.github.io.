@@ -1066,6 +1066,53 @@ function drawWA(){const b=$("h-wa");if(!b)return;
       else{x.disabled=false;st.textContent="No se envió: "+(o.error||"error desconocido")}}
     catch(e){x.disabled=false;st.textContent="No se envió: "+((e&&e.message)||e)}}});
   b.querySelectorAll("button[data-wa]").forEach(x=>{x.onclick=async()=>{const g=gs[+x.dataset.wa];x.disabled=true;try{for(const m of g.un){await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id})}delete WADR["g"+g.k];await loadWA()}catch(e){x.disabled=false;errBanner(e)}}})}
+// ---- Mensajes (cadena de WhatsApp por cliente) ----
+var MSG=null,MSGV={},MSGERR="",MSGSEL="",MSGTR={},MSGST="",MSGDR={},MSGBUSY=false;
+function mnorm(f){const m=/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(f||""));return m?m[1]+" "+(m[2].length<2?"0":"")+m[2]+":"+m[3]:String(f||"")}
+function mkey(t){return String(t||"").replace(/\D/g,"")}
+function mcli(k){const l=(CL||[]).find(c=>{const d=mkey(c.tel);return d.length>=8&&k.length>=8&&d.slice(-8)===k.slice(-8)});return l||null}
+function mgroups(){const G={};(MSG||[]).forEach(m=>{const k=mkey(m.tel);if(!k)return;const g=G[k]||(G[k]={k:k,tel:m.tel,nombre:"",msgs:[],nuevos:0});g.msgs.push(m);if(m.d==="in"&&m.nombre)g.nombre=m.nombre;if(m.d==="in"&&m.nuevo)g.nuevos++});
+  return Object.keys(G).map(k=>{const g=G[k];g.msgs.sort((a,b)=>mnorm(a.f)<mnorm(b.f)?-1:mnorm(a.f)>mnorm(b.f)?1:0);g.last=g.msgs[g.msgs.length-1];const c=mcli(k);g.cli=c;g.nom=(c&&c.name)||g.nombre||g.tel;return g}).sort((a,b)=>mnorm(a.last.f)<mnorm(b.last.f)?1:-1)}
+async function loadMsg(){if(MSGBUSY)return;MSGBUSY=true;try{const r=await mcp.callTool("BCG","whatsappConversaciones",{});const o=pj(r.payload)||{};if(!o.ok)throw new Error(o.error||"sin datos");MSG=o.mensajes||[];MSGV=o.ventana||{};MSGERR=""}catch(e){MSG=null;MSGERR=(e&&e.message)||String(e)}MSGBUSY=false;try{drawMsg()}catch(e){errBanner(e)}}
+function drawMsg(){const L=$("msg-list"),T=$("msg-th");if(!L||!T)return;
+  if(MSGERR){L.innerHTML='<p class="muted" style="padding:10px">No se pudieron leer los mensajes: '+esc(MSGERR)+'</p>';T.innerHTML="";return}
+  if(!MSG){L.innerHTML='<p class="muted" style="padding:10px">Cargando…</p>';return}
+  const q=($("msg-q").value||"").trim().toLowerCase(),qd=mkey(q);
+  let G=mgroups();if(q)G=G.filter(g=>g.nom.toLowerCase().indexOf(q)>=0||(qd&&g.k.indexOf(qd)>=0)||g.msgs.some(m=>String(m.texto||"").toLowerCase().indexOf(q)>=0||String(m.original||"").toLowerCase().indexOf(q)>=0));
+  if(!G.length){L.innerHTML='<p class="muted" style="padding:10px">'+(q?"Sin resultados.":"Todavía no hay mensajes guardados.")+'</p>';T.innerHTML="";return}
+  if(!MSGSEL||!G.some(g=>g.k===MSGSEL))MSGSEL=G[0].k;
+  L.innerHTML=G.map(g=>'<button type="button" class="mc" data-k="'+g.k+'" aria-pressed="'+(g.k===MSGSEL)+'"><b><span>'+esc(g.nom)+'</span>'+(g.nuevos?'<span class="msgn">'+g.nuevos+'</span>':'')+'</b><span class="pv">'+esc(fT(mnorm(g.last.f)))+' · '+esc(String(g.last.d==="out"?(g.last.original||g.last.texto):g.last.texto||"").replace(/\s+/g," "))+'</span></button>').join("");
+  L.querySelectorAll("button.mc").forEach(x=>x.onclick=()=>{MSGSEL=x.dataset.k;MSGST="";drawMsg()});
+  const g=G.find(y=>y.k===MSGSEL);drawMsgTh(g)}
+function mTrad(g){const need=g.msgs.filter(m=>m.d==="in"&&m.texto&&!MSGTR[m.id]).slice(-12);if(!need.length)return;need.forEach(m=>MSGTR[m.id]={p:1});
+  mcp.callTool("BCG","whatsappTraducirLote",{msgs:need.map(m=>({id:m.id,tel:m.tel,texto:m.texto,tipo:m.tipo}))}).then(r=>{const o=pj(r.payload)||{};(o.t||[]).forEach(t=>{MSGTR[t.id]=t});if(MSGSEL===g.k)drawMsgTh(g)}).catch(()=>{need.forEach(m=>{delete MSGTR[m.id]})})}
+function drawMsgTh(g){const T=$("msg-th");if(!T||!g)return;
+  const IN={en:"inglés",pt:"portugués",fr:"francés",de:"alemán",it:"italiano"},iname=c=>IN[c]||c;
+  const ins=g.msgs.filter(m=>m.d==="in"),lastIn=ins[ins.length-1],tr=lastIn&&MSGTR[lastIn.id]&&MSGTR[lastIn.id].idioma?MSGTR[lastIn.id]:null,idi=tr&&tr.idioma!=="es"&&tr.es?tr.idioma:"";
+  const v=MSGV[g.k],ok=!!v&&v.restan>0;
+  const head='<div style="margin-bottom:8px"><b>'+esc(g.nom)+'</b> · '+esc(g.tel)+(idi?' · '+esc(iname(idi))+'':'')+(g.cli?' · <span class="muted">'+esc(g.cli.id)+'</span>':' · <span class="muted">no está en Clientes</span>')+'</div>';
+  const body=g.msgs.map(m=>{const t=m.d==="in"?MSGTR[m.id]:null;let c;
+    if(m.d==="out")c=esc(m.original||m.texto)+(m.original&&m.original!==m.texto?'<small>Enviado: '+esc(m.texto)+'</small>':'')+(m.estado==="SIMULADO"?'<small>SIMULADO (no se envió)</small>':'');
+    else if(t&&t.idioma&&t.idioma!=="es"&&t.es)c=esc(t.es)+'<small>Original ('+esc(iname(t.idioma))+'): '+esc(m.texto)+'</small>';
+    else c=esc(m.texto||("["+(m.tipo||"mensaje")+"]"))+(t&&t.terr?'<small>No se pudo traducir: '+esc(t.terr)+'</small>':"");
+    return '<div class="msgb '+m.d+'">'+c+'<small>'+esc(fT(mnorm(m.f)))+(m.d==="in"&&m.nuevo?' · nuevo':'')+'</small></div>'}).join("");
+  const resp=v?(ok?'<textarea id="msg-tx" rows="2" maxlength="900" placeholder="'+(idi?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px"></textarea><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn" id="msg-send">'+(idi?"Traducir y enviar":"Enviar respuesta")+'</button>'+(g.nuevos?'<button type="button" class="btn" id="msg-read">Marcar leído</button>':'')+'<span class="muted" id="msg-st">'+esc(MSGST||("Quedan "+Math.floor(v.restan)+" h para responder"))+'</span></div>':'<p class="muted" style="margin-top:8px">Pasaron más de 24 h desde su último mensaje: respondé desde el celular.</p>'+(g.nuevos?'<button type="button" class="btn" id="msg-read">Marcar leído</button>':'')):'<p class="muted" style="margin-top:8px">Este cliente todavía no te escribió: no se puede responder desde acá.</p>';
+  const prev=$("msg-tx"),pv=prev?prev.value:(MSGDR[g.k]||"");
+  T.innerHTML=head+'<div class="msgth" id="msg-sc">'+body+'</div>'+resp;
+  const sc=$("msg-sc");if(sc)sc.scrollTop=sc.scrollHeight;
+  const tx=$("msg-tx");if(tx){tx.value=pv;tx.oninput=()=>{MSGDR[g.k]=tx.value}}
+  mTrad(g);
+  const rd=$("msg-read");if(rd)rd.onclick=async()=>{rd.disabled=true;try{for(const m of g.msgs.filter(y=>y.d==="in"&&y.nuevo)){await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id})}await loadMsg();try{loadWA()}catch(_){}}catch(e){rd.disabled=false;errBanner(e)}};
+  const sd=$("msg-send");if(sd)sd.onclick=async()=>{const st=$("msg-st"),src=tx.value.trim();if(!src){st.textContent="Escribí un texto primero.";return}
+    if(!idi&&tr&&tr.terr){st.textContent="No se envió: no se pudo traducir el mensaje original ("+tr.terr+"), así que no sé en qué idioma responder.";return}
+    if(!tr){st.textContent="Esperá un momento: se está detectando el idioma.";return}
+    sd.disabled=true;let txt=src;
+    try{if(idi){st.textContent="Traduciendo y enviando…";const r=await mcp.callTool("BCG","whatsappTraducir",{texto:src,destino:idi});const o=pj(r.payload)||{};if(!o.ok){sd.disabled=false;st.textContent="No se envió: "+(o.error||"no se pudo traducir");return}txt=o.texto}else st.textContent="Enviando…";
+      const rr=await mcp.callTool("BCG","whatsappResponder",{fila:v.fila,id:v.id,texto:txt,original:idi?src:""});const o=pj(rr.payload)||{};
+      if(o.ok){delete MSGDR[g.k];MSGST=(o.simulado?"SIMULADO (WHATSAPP_REAL apagado): no se envió nada.":"Respuesta enviada.");await loadMsg();try{loadWA()}catch(_){}}
+      else{sd.disabled=false;st.textContent="No se envió: "+(o.error||"error desconocido")}}
+    catch(e){sd.disabled=false;st.textContent="No se envió: "+((e&&e.message)||e)}}}
+$("msg-q").addEventListener("input",()=>{try{drawMsg()}catch(e){errBanner(e)}});$("msg-ref").addEventListener("click",()=>loadMsg());
 async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null;}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
 function drawSync(){const el=$("h-sync");if(!el)return;
   if(!SYNC||!SYNC.ok){el.innerHTML='<p class="muted">Todavía no hay datos de la sincronización (se anota desde la próxima corrida).</p>';return}
