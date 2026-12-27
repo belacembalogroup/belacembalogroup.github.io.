@@ -212,6 +212,19 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
 .rld{display:inline-flex;flex-direction:column;align-items:center;gap:4px;align-self:center}#upd{font-size:12px;color:var(--soft);line-height:1}#upd:empty{display:none}
 @media(max-width:640px){.dmb{min-height:36px;padding:0 14px;align-self:center}#upd{display:none}}
 @media print{html.dark,html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.od,html.dark .cd.ob,html.dark .kpi.rojo,html.dark .p-red,html.dark .cl-on,html.dark .cl-mini i.on,html.dark .cl-ok,html.dark .vf{filter:none!important}.dmb,#upd{display:none!important}}
+.msgtop{display:flex;gap:8px;align-items:center;margin:8px 0}.msgtop input{flex:1;min-width:0}
+.msgw{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;align-items:start}
+.msgl{border:1px solid #eee7da;border-radius:12px;overflow:hidden;max-height:70vh;overflow-y:auto;background:#fff}
+.msgl button.mc{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee7da;background:#fff;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;min-height:44px}
+.msgl button.mc[aria-pressed="true"]{background:#faf3e8}.msgl button.mc b{display:flex;justify-content:space-between;gap:8px}
+.msgl button.mc span.pv{display:block;font-size:13px;color:#6b6558;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msgn{background:#c2492d;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;line-height:18px;font-weight:600}
+.msgt{border:1px solid #eee7da;border-radius:12px;padding:12px;background:#fff;min-width:0}
+.msgb{max-width:85%;margin:8px 0;padding:8px 11px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.msgb.in{background:#f3efe6;margin-right:auto}.msgb.out{background:#e2f0ea;margin-left:auto}
+.msgb small{display:block;color:#6b6558;font-size:12px;margin-top:3px}
+.msgth{max-height:52vh;overflow-y:auto;padding-right:4px}
+@media(max-width:720px){.msgw{grid-template-columns:1fr}.msgl{max-height:34vh}}
 </style>
 </head>
 <body>
@@ -228,6 +241,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <button type="button" data-v="reservas">Reservas</button>
     <button type="button" data-v="contratos">Contratos</button>
     <button type="button" data-v="clientes">Clientes</button>
+    <button type="button" data-v="mensajes">Mensajes</button>
     <button type="button" data-v="resenas">Reseñas</button>
     <div class="ng">Casa</div>
     <button type="button" data-v="limpieza">Limpieza</button>
@@ -392,6 +406,12 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <div class="card" id="d-revc" style="margin-top:16px" hidden><h2>Para revisar</h2><div id="d-rev"></div></div>
     <div class="card" style="margin-top:16px"><h2>Registro</h2><div class="tbl"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="d-body"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div></div>
   </section>
+  <section id="v-mensajes" hidden>
+    <p class="muted">Cadena de WhatsApp por cliente: lo que te escriben y lo que respondés desde el panel. Los avisos automáticos del sistema (contrato, seña, recordatorios) no se guardan acá. Horas de Nueva York.</p>
+    <div class="msgtop"><input type="search" id="msg-q" placeholder="Buscar cliente, teléfono o texto" aria-label="Buscar en mensajes" autocomplete="off"><button type="button" class="btn" id="msg-ref">Actualizar</button></div>
+    <div class="msgw"><div id="msg-list" class="msgl"><p class="muted" style="padding:10px">Cargando…</p></div><div id="msg-th" class="msgt"><p class="muted">Elegí un cliente de la lista.</p></div></div>
+  </section>
+
   <section id="v-resenas" hidden>
     <p class="muted">Reseñas que dejan los huéspedes desde Mis reservas. Nada se muestra en la web hasta que lo publicás. Las reseñas de Airbnb se muestran aparte y no pasan por acá.</p>
     <div id="rvlist"><p class="muted">Cargando…</p></div>
@@ -488,9 +508,9 @@ document.getElementById("dm").addEventListener("click",()=>{const on=!document.d
 
 let LIMCACHED=false,LIMD=null,LIMBUSY=false,LIMTAB="sal",MANTTAB="pen",LIMSEL=null,LIMDET=null;const LIMOPEN=new Set();try{const c=JSON.parse(sessionStorage.getItem("bcg_limcache")||"null");if(c&&c.d&&!c.d.err&&Date.now()-c.t<21600000){LIMD=c.d;LIMCACHED=true}}catch(_){}
 // views
-const TITLES={hoy:"Hoy",marketing:"Marketing",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",consumibles:"Consumibles",mantenimiento:"Mantenimiento"};
+const TITLES={hoy:"Hoy",marketing:"Marketing",solicitudes:"Solicitudes",resumen:"Resumen e ingresos",temporada:"Reporte de temporadas",reservas:"Reservas",clientes:"Clientes",mensajes:"Mensajes",contratos:"Contratos",resenas:"Reseñas",calendario:"Calendario",docs:"Carga de documentos",limpieza:"Limpieza",consumibles:"Consumibles",mantenimiento:"Mantenimiento"};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{try{sessionStorage.setItem("bcg_vista",b.dataset.v)}catch(_){}document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
-  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="marketing")drawMkt();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="consumibles"){drawCon();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
+  Object.keys(TITLES).forEach(k=>$("v-"+k).hidden=k!==b.dataset.v);$("vt").textContent=TITLES[b.dataset.v];setActs(b.dataset.v);if(b.dataset.v==="hoy")drawHoy();if(b.dataset.v==="contratos"&&!ZO)loadZoho();if(b.dataset.v==="resenas")loadRev();if(b.dataset.v==="mensajes")loadMsg();if(b.dataset.v==="calendario")initCal();if(b.dataset.v==="solicitudes")drawSol();if(b.dataset.v==="temporada")drawTemp();if(b.dataset.v==="docs")loadDocs();if(b.dataset.v==="marketing")drawMkt();if(b.dataset.v==="limpieza"){LIMTAB=LIMTAB||"sal";drawLim();limCargar()}if(b.dataset.v==="consumibles"){drawCon();limCargar()}if(b.dataset.v==="mantenimiento"){MANTTAB=MANTTAB||"pen";drawMant();limCargar()}}));
 try{const v0=sessionStorage.getItem("bcg_vista"),b0=v0&&v0!=="hoy"&&TITLES[v0]?document.querySelector('nav button[data-v="'+v0+'"]'):null;if(b0){document.querySelectorAll("nav button").forEach(x=>x.removeAttribute("aria-current"));b0.setAttribute("aria-current","page");Object.keys(TITLES).forEach(k=>{$("v-"+k).hidden=k!==v0});$("vt").textContent=TITLES[v0];try{setActs(v0)}catch(_){}}}catch(_){}
 document.querySelectorAll("#lim-tabs button").forEach(b=>b.addEventListener("click",()=>{LIMTAB=b.dataset.t;limMsg("");drawLim()}));
 document.querySelectorAll("#mant-tabs button").forEach(b=>b.addEventListener("click",()=>{MANTTAB=b.dataset.t;limMsg("");drawMant()}));
@@ -1031,6 +1051,53 @@ function drawWA(){const b=$("h-wa");if(!b)return;
       else{x.disabled=false;delete x.dataset.c;x.textContent=tr?"Traducir y enviar":"Enviar respuesta";st.textContent="No se envió: "+(o.error||"error desconocido")}}
     catch(e){x.disabled=false;delete x.dataset.c;x.textContent=tr?"Traducir y enviar":"Enviar respuesta";st.textContent="No se envió: "+((e&&e.message)||e)}}});
   b.querySelectorAll("button[data-wa]").forEach(x=>{x.onclick=async()=>{const m=WAM[+x.dataset.wa];x.disabled=true;try{await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id});delete WADR[m.id];delete WATR[m.id];WAM=WAM.filter(y=>y!==m);drawWA()}catch(e){x.disabled=false;errBanner(e)}}})}
+// ---- Mensajes (cadena de WhatsApp por cliente) ----
+var MSG=null,MSGV={},MSGERR="",MSGSEL="",MSGTR={},MSGST="",MSGDR={},MSGBUSY=false;
+function mnorm(f){const m=/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(f||""));return m?m[1]+" "+(m[2].length<2?"0":"")+m[2]+":"+m[3]:String(f||"")}
+function mkey(t){return String(t||"").replace(/\D/g,"")}
+function mcli(k){const l=(CL||[]).find(c=>{const d=mkey(c.tel);return d.length>=8&&k.length>=8&&d.slice(-8)===k.slice(-8)});return l||null}
+function mgroups(){const G={};(MSG||[]).forEach(m=>{const k=mkey(m.tel);if(!k)return;const g=G[k]||(G[k]={k:k,tel:m.tel,nombre:"",msgs:[],nuevos:0});g.msgs.push(m);if(m.d==="in"&&m.nombre)g.nombre=m.nombre;if(m.d==="in"&&m.nuevo)g.nuevos++});
+  return Object.keys(G).map(k=>{const g=G[k];g.msgs.sort((a,b)=>mnorm(a.f)<mnorm(b.f)?-1:mnorm(a.f)>mnorm(b.f)?1:0);g.last=g.msgs[g.msgs.length-1];const c=mcli(k);g.cli=c;g.nom=(c&&c.name)||g.nombre||g.tel;return g}).sort((a,b)=>mnorm(a.last.f)<mnorm(b.last.f)?1:-1)}
+async function loadMsg(){if(MSGBUSY)return;MSGBUSY=true;try{const r=await mcp.callTool("BCG","whatsappConversaciones",{});const o=pj(r.payload)||{};if(!o.ok)throw new Error(o.error||"sin datos");MSG=o.mensajes||[];MSGV=o.ventana||{};MSGERR=""}catch(e){MSG=null;MSGERR=(e&&e.message)||String(e)}MSGBUSY=false;try{drawMsg()}catch(e){errBanner(e)}}
+function drawMsg(){const L=$("msg-list"),T=$("msg-th");if(!L||!T)return;
+  if(MSGERR){L.innerHTML='<p class="muted" style="padding:10px">No se pudieron leer los mensajes: '+esc(MSGERR)+'</p>';T.innerHTML="";return}
+  if(!MSG){L.innerHTML='<p class="muted" style="padding:10px">Cargando…</p>';return}
+  const q=($("msg-q").value||"").trim().toLowerCase(),qd=mkey(q);
+  let G=mgroups();if(q)G=G.filter(g=>g.nom.toLowerCase().indexOf(q)>=0||(qd&&g.k.indexOf(qd)>=0)||g.msgs.some(m=>String(m.texto||"").toLowerCase().indexOf(q)>=0||String(m.original||"").toLowerCase().indexOf(q)>=0));
+  if(!G.length){L.innerHTML='<p class="muted" style="padding:10px">'+(q?"Sin resultados.":"Todavía no hay mensajes guardados.")+'</p>';T.innerHTML="";return}
+  if(!MSGSEL||!G.some(g=>g.k===MSGSEL))MSGSEL=G[0].k;
+  L.innerHTML=G.map(g=>'<button type="button" class="mc" data-k="'+g.k+'" aria-pressed="'+(g.k===MSGSEL)+'"><b><span>'+esc(g.nom)+'</span>'+(g.nuevos?'<span class="msgn">'+g.nuevos+'</span>':'')+'</b><span class="pv">'+esc(fT(mnorm(g.last.f)))+' · '+esc(String(g.last.d==="out"?(g.last.original||g.last.texto):g.last.texto||"").replace(/\s+/g," "))+'</span></button>').join("");
+  L.querySelectorAll("button.mc").forEach(x=>x.onclick=()=>{MSGSEL=x.dataset.k;MSGST="";drawMsg()});
+  const g=G.find(y=>y.k===MSGSEL);drawMsgTh(g)}
+function mTrad(g){const need=g.msgs.filter(m=>m.d==="in"&&m.texto&&!MSGTR[m.id]).slice(-12);if(!need.length)return;need.forEach(m=>MSGTR[m.id]={p:1});
+  mcp.callTool("BCG","whatsappTraducirLote",{msgs:need.map(m=>({id:m.id,tel:m.tel,texto:m.texto,tipo:m.tipo}))}).then(r=>{const o=pj(r.payload)||{};(o.t||[]).forEach(t=>{MSGTR[t.id]=t});if(MSGSEL===g.k)drawMsgTh(g)}).catch(()=>{need.forEach(m=>{delete MSGTR[m.id]})})}
+function drawMsgTh(g){const T=$("msg-th");if(!T||!g)return;
+  const IN={en:"inglés",pt:"portugués",fr:"francés",de:"alemán",it:"italiano"},iname=c=>IN[c]||c;
+  const ins=g.msgs.filter(m=>m.d==="in"),lastIn=ins[ins.length-1],tr=lastIn&&MSGTR[lastIn.id]&&MSGTR[lastIn.id].idioma?MSGTR[lastIn.id]:null,idi=tr&&tr.idioma!=="es"&&tr.es?tr.idioma:"";
+  const v=MSGV[g.k],ok=!!v&&v.restan>0;
+  const head='<div style="margin-bottom:8px"><b>'+esc(g.nom)+'</b> · '+esc(g.tel)+(idi?' · '+esc(iname(idi))+'':'')+(g.cli?' · <span class="muted">'+esc(g.cli.id)+'</span>':' · <span class="muted">no está en Clientes</span>')+'</div>';
+  const body=g.msgs.map(m=>{const t=m.d==="in"?MSGTR[m.id]:null;let c;
+    if(m.d==="out")c=esc(m.original||m.texto)+(m.original&&m.original!==m.texto?'<small>Enviado: '+esc(m.texto)+'</small>':'')+(m.estado==="SIMULADO"?'<small>SIMULADO (no se envió)</small>':'');
+    else if(t&&t.idioma&&t.idioma!=="es"&&t.es)c=esc(t.es)+'<small>Original ('+esc(iname(t.idioma))+'): '+esc(m.texto)+'</small>';
+    else c=esc(m.texto||("["+(m.tipo||"mensaje")+"]"))+(t&&t.terr?'<small>No se pudo traducir: '+esc(t.terr)+'</small>':"");
+    return '<div class="msgb '+m.d+'">'+c+'<small>'+esc(fT(mnorm(m.f)))+(m.d==="in"&&m.nuevo?' · nuevo':'')+'</small></div>'}).join("");
+  const resp=v?(ok?'<textarea id="msg-tx" rows="2" maxlength="900" placeholder="'+(idi?"Escribí tu respuesta en español…":"Escribí tu respuesta…")+'" style="width:100%;margin-top:8px"></textarea><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn" id="msg-send">'+(idi?"Traducir y enviar":"Enviar respuesta")+'</button>'+(g.nuevos?'<button type="button" class="btn" id="msg-read">Marcar leído</button>':'')+'<span class="muted" id="msg-st">'+esc(MSGST||("Quedan "+Math.floor(v.restan)+" h para responder"))+'</span></div>':'<p class="muted" style="margin-top:8px">Pasaron más de 24 h desde su último mensaje: respondé desde el celular.</p>'+(g.nuevos?'<button type="button" class="btn" id="msg-read">Marcar leído</button>':'')):'<p class="muted" style="margin-top:8px">Este cliente todavía no te escribió: no se puede responder desde acá.</p>';
+  const prev=$("msg-tx"),pv=prev?prev.value:(MSGDR[g.k]||"");
+  T.innerHTML=head+'<div class="msgth" id="msg-sc">'+body+'</div>'+resp;
+  const sc=$("msg-sc");if(sc)sc.scrollTop=sc.scrollHeight;
+  const tx=$("msg-tx");if(tx){tx.value=pv;tx.oninput=()=>{MSGDR[g.k]=tx.value}}
+  mTrad(g);
+  const rd=$("msg-read");if(rd)rd.onclick=async()=>{rd.disabled=true;try{for(const m of g.msgs.filter(y=>y.d==="in"&&y.nuevo)){await mcp.callTool("BCG","whatsappLeido",{fila:m.fila,id:m.id})}await loadMsg();try{loadWA()}catch(_){}}catch(e){rd.disabled=false;errBanner(e)}};
+  const sd=$("msg-send");if(sd)sd.onclick=async()=>{const st=$("msg-st"),src=tx.value.trim();if(!src){st.textContent="Escribí un texto primero.";return}
+    if(!idi&&tr&&tr.terr){st.textContent="No se envió: no se pudo traducir el mensaje original ("+tr.terr+"), así que no sé en qué idioma responder.";return}
+    if(!tr){st.textContent="Esperá un momento: se está detectando el idioma.";return}
+    sd.disabled=true;let txt=src;
+    try{if(idi){st.textContent="Traduciendo y enviando…";const r=await mcp.callTool("BCG","whatsappTraducir",{texto:src,destino:idi});const o=pj(r.payload)||{};if(!o.ok){sd.disabled=false;st.textContent="No se envió: "+(o.error||"no se pudo traducir");return}txt=o.texto}else st.textContent="Enviando…";
+      const rr=await mcp.callTool("BCG","whatsappResponder",{fila:v.fila,id:v.id,texto:txt,original:idi?src:""});const o=pj(rr.payload)||{};
+      if(o.ok){delete MSGDR[g.k];MSGST=(o.simulado?"SIMULADO (WHATSAPP_REAL apagado): no se envió nada.":"Respuesta enviada.");await loadMsg();try{loadWA()}catch(_){}}
+      else{sd.disabled=false;st.textContent="No se envió: "+(o.error||"error desconocido")}}
+    catch(e){sd.disabled=false;st.textContent="No se envió: "+((e&&e.message)||e)}}}
+$("msg-q").addEventListener("input",()=>{try{drawMsg()}catch(e){errBanner(e)}});$("msg-ref").addEventListener("click",()=>loadMsg());
 async function loadSync(){try{const r=await mcp.callTool("BCG","estadoSync",{});SYNC=pj(r.payload)||null;}catch(_){SYNC=null}try{drawSync()}catch(e){errBanner(e)}}
 function drawSync(){const el=$("h-sync");if(!el)return;
   if(!SYNC||!SYNC.ok){el.innerHTML='<p class="muted">Todavía no hay datos de la sincronización (se anota desde la próxima corrida).</p>';return}
