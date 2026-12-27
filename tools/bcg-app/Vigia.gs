@@ -108,6 +108,7 @@ function vigia() {
   try { vgOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Atención', tono: 'rojo', titulo: problemas.length + ' tarea(s) automática(s) con problemas', cuerpo: vgCuerpo }); } catch (_) {}
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + problemas.length + ' tarea(s) automatica(s) con problemas', vgCuerpo, vgOp);
   p.setProperty('VIGIA_AVISO', hoy);
+  ntfyAviso_('BCG: ' + problemas.length + ' tarea(s) con problemas', 'Mira el mail del Vigia para ver cuales son.', 4, 'warning');
   return 'Aviso enviado';
 }
 
@@ -128,4 +129,69 @@ function pruebaVigia() {
   try { pvOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Prueba', tono: problemas.length ? 'rojo' : 'verde', titulo: 'Prueba del vigía', cuerpo: pvCuerpo }); } catch (_) {}
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: prueba del vigia', pvCuerpo, pvOp);
   return problemas.length ? problemas.length + ' problema(s) en el mail de prueba' : 'Todo en orden (mail de prueba enviado)';
+}
+
+
+// ---- Avisos al telefono (app ntfy) ----
+// Propiedad del script (la carga el dueño, nunca en el chat): NTFY_TOPIC = nombre largo y secreto del canal. Opcional: NTFY_CLICK = enlace del panel (al tocar el aviso lo abre).
+// Los avisos NO incluyen el texto de los mensajes de los huespedes, solo el nombre. Nunca falla hacia afuera.
+function ntfyAviso_(titulo, texto, prioridad, etiqueta) {
+  try {
+    var topic = prop_('NTFY_TOPIC');
+    if (!topic) return false;
+    var cuerpo = { topic: topic, title: String(titulo).slice(0, 120), message: String(texto).slice(0, 300), priority: prioridad || 3 };
+    if (etiqueta) cuerpo.tags = [etiqueta];
+    var click = prop_('NTFY_CLICK');
+    if (click) cuerpo.click = click;
+    var r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true });
+    return r.getResponseCode() >= 200 && r.getResponseCode() < 300;
+  } catch (e) { return false; }
+}
+
+/** Disparador cada 5 minutos: avisa de mensajes de WhatsApp nuevos y de solicitudes nuevas (solo lo que llego despues de la ultima revision). */
+function avisosNuevos() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return 'Ocupado';
+  try {
+    var p = PropertiesService.getScriptProperties(), n = 0;
+    // 1) WhatsApp: filas nuevas de la hoja "Mensajes" (un aviso por huesped)
+    var h = waMensajesHoja_(), ult = h.getLastRow(), ya = Number(p.getProperty('NTFY_WA_FILA') || ult);
+    if (ult > ya) {
+      var v = h.getRange(ya + 1, 1, ult - ya, 7).getDisplayValues(), quien = {};
+      v.forEach(function (f) { if (String(f[6]) === 'Nuevo') { var k = String(f[1]); if (!quien[k]) quien[k] = { nombre: f[2] || f[1], n: 0 }; quien[k].n++; } });
+      Object.keys(quien).slice(0, 5).forEach(function (k) {
+        var q = quien[k];
+        ntfyAviso_('WhatsApp: ' + q.nombre, q.n === 1 ? 'Mensaje nuevo.' : q.n + ' mensajes nuevos.', 4, 'speech_balloon'); n++;
+      });
+    }
+    p.setProperty('NTFY_WA_FILA', String(ult));
+    // 2) Solicitudes nuevas (filas nuevas de la hoja de solicitudes)
+    var sh = SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0], us = sh.getLastRow(), ys = Number(p.getProperty('NTFY_SOL_FILA') || us);
+    if (us > ys) {
+      var w = sh.getRange(ys + 1, 1, us - ys, 9).getDisplayValues();
+      w.slice(0, 5).forEach(function (f) {
+        if (!String(f[2]).trim()) return;
+        ntfyAviso_('Solicitud nueva: ' + f[2], 'Llegada ' + fecha_(String(f[5]).slice(0, 10)) + ', ' + (f[7] || '?') + ' noche(s).', 4, 'house'); n++;
+      });
+    }
+    p.setProperty('NTFY_SOL_FILA', String(us));
+    return n ? n + ' aviso(s) enviados' : 'Sin novedades';
+  } catch (e) { return 'Error: ' + e.message; }
+  finally { lock.releaseLock(); }
+}
+
+/** Ejecutar UNA vez desde el editor: crea el disparador de 5 minutos y toma "ahora" como punto de partida (no avisa de lo anterior). */
+function instalarAvisos() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'avisosNuevos') ScriptApp.deleteTrigger(t); });
+  var p = PropertiesService.getScriptProperties();
+  p.setProperty('NTFY_WA_FILA', String(waMensajesHoja_().getLastRow()));
+  p.setProperty('NTFY_SOL_FILA', String(SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getLastRow()));
+  ScriptApp.newTrigger('avisosNuevos').timeBased().everyMinutes(5).create();
+  return 'Avisos instalados: se revisa cada 5 minutos.' + (prop_('NTFY_TOPIC') ? '' : ' ATENCION: falta la propiedad NTFY_TOPIC.');
+}
+
+/** Para probar a mano: manda UN aviso de prueba al telefono. */
+function pruebaAviso() {
+  if (!prop_('NTFY_TOPIC')) return 'Falta la propiedad NTFY_TOPIC en el proyecto.';
+  return ntfyAviso_('BCG: prueba', 'Si ves esto en el telefono, los avisos funcionan.', 3, 'white_check_mark') ? 'Aviso de prueba enviado' : 'No se pudo enviar el aviso (revisa el nombre del canal).';
 }
