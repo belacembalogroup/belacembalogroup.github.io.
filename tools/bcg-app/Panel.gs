@@ -97,6 +97,8 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'guardarVistaPrevia') out = guardarVistaPrevia(a);
   else if (server === 'BCG' && tool === 'whatsappLista') out = waMensajesLista_();
   else if (server === 'BCG' && tool === 'whatsappLeido') out = waMensajeLeido_(a);
+  else if (server === 'BCG' && tool === 'whatsappConversaciones') out = waConversaciones_();
+  else if (server === 'BCG' && tool === 'whatsappTraducirLote') out = waTraducirLote_(a);
   else if (server === 'BCG' && tool === 'whatsappResponder') out = waResponder_(a);
   else if (server === 'BCG' && tool === 'whatsappTraducir') out = waTraducirPanel_(a);
   else if (server === 'BCG' && tool === 'calendarioActualizar') out = webCalendarioActualizar_();
@@ -745,6 +747,39 @@ function waMensajeLeido_(a) {
   h.getRange(fila, 7).setValue('Leido');
   waBorrarAvisos_(h.getRange(fila, 2).getDisplayValue());
   return { ok: true };
+}
+
+// ---- Pantalla «Mensajes»: cadena de WhatsApp por cliente (solo lectura de las hojas "Mensajes" y "Enviados") ----
+// Devuelve los ultimos 1500 mensajes recibidos y los ultimos 1500 enviados desde el panel, y para cada telefono el ultimo mensaje
+// recibido con las horas que quedan para responder (ventana de 24 h). No cambia nada en las hojas. Los avisos automaticos del sistema no se guardan en estas hojas.
+function waConversaciones_() {
+  var h = waMensajesHoja_(), ss = h.getParent(), out = [], ventana = {}, ult = h.getLastRow();
+  if (ult >= 2) {
+    var ini = Math.max(2, ult - 1499), v = h.getRange(ini, 1, ult - ini + 1, 7).getDisplayValues();
+    for (var i = 0; i < v.length; i++) {
+      var k = String(v[i][1]).replace(/\D/g, '');
+      out.push({ d: 'in', f: v[i][0], tel: String(v[i][1]), nombre: v[i][2], tipo: v[i][3], texto: v[i][4], id: v[i][5], nuevo: String(v[i][6]) === 'Nuevo', fila: ini + i });
+      if (k) ventana[k] = { fila: ini + i, id: String(v[i][5]), f: v[i][0] };
+    }
+  }
+  Object.keys(ventana).forEach(function (k) { ventana[k].restan = waHorasRestantes_(ventana[k].f); });
+  var env = ss.getSheetByName('Enviados');
+  if (env && env.getLastRow() >= 2) {
+    var u2 = env.getLastRow(), i2 = Math.max(2, u2 - 1499), w = env.getRange(i2, 1, u2 - i2 + 1, 6).getDisplayValues();
+    for (var j = 0; j < w.length; j++) out.push({ d: 'out', f: w[j][0], tel: String(w[j][1]), nombre: w[j][2], texto: w[j][3], estado: w[j][4], original: w[j][5] });
+  }
+  return { ok: true, mensajes: out, ventana: ventana };
+}
+
+// Traduce al español (con cache de 6 h) hasta 12 mensajes recibidos: a = { msgs: [{ id, tel, texto, tipo }] } -> { ok, t: [{ id, idioma, es, terr }] }
+function waTraducirLote_(a) {
+  var t = [];
+  (a.msgs || []).slice(0, 12).forEach(function (x) {
+    var m = { texto: String(x.texto || ''), tipo: String(x.tipo || ''), id: String(x.id || ''), tel: String(x.tel || '') };
+    waTraducirEntrante_(m);
+    t.push({ id: m.id, idioma: m.idioma || '', es: m.es || '', terr: m.terr || '' });
+  });
+  return { ok: true, t: t };
 }
 
 // Horas que quedan para responder con texto libre (ventana de 24 h desde el mensaje del huesped). Fecha en hora de Nueva York.
