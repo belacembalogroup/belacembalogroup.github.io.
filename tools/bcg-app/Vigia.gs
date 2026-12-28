@@ -66,7 +66,7 @@ function vigiaProblemas_(ahora) {
 /**
  * Calendario de la web (4/12/2026): la copia de bloqueos y precios que arma sincronizarCalendario (otro proyecto de Apps Script)
  * en la hoja "Calendario CBC". Se mira desde aca: celda E1 = ultima corrida de sincronizarCalendario (maximo 3 h;
- * si todavia esta vacia no avisa) y fila "actualizado" = ultima vez que GitHub renovo calendario.js (maximo 9 h).
+ * si todavia esta vacia no avisa) y fila "actualizado" = ultima vez que GitHub renovo calendario.js (maximo 24 h: GitHub corre la tarea de forma irregular, a veces con 9 h entre corridas).
  */
 var VIGIA_HOJA_CALENDARIO = '1FiQPa-c3Oa4VEOp6W8G8VpMVtVtwRMpK8dVq9Dbb2f8';
 function vigiaCalendario_(ahora) {
@@ -82,7 +82,7 @@ function vigiaCalendario_(ahora) {
     for (var i = 0; i < f.length; i++) {
       if (String(f[i][0]) === 'actualizado') {
         var t2 = Date.parse(String(f[i][1]));
-        if (!isNaN(t2) && (ahora - t2) / 3600000 > 9) {
+        if (!isNaN(t2) && (ahora - t2) / 3600000 > 24) {
           out.push('NO SE RENUEVA: calendario.js de la web (tarea de GitHub calendario.yml)\n   Ultima actualizacion: ' + fechaHora_(f[i][1]) + ' (hace ' + Math.round((ahora - t2) / 3600000) + ' horas)');
         }
         break;
