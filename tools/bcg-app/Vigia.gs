@@ -135,17 +135,21 @@ function pruebaVigia() {
 // ---- Avisos al telefono (app ntfy) ----
 // Propiedad del script (la carga el dueño, nunca en el chat): NTFY_TOPIC = nombre largo y secreto del canal. Opcional: NTFY_CLICK = enlace del panel (al tocar el aviso lo abre).
 // Los avisos NO incluyen el texto de los mensajes de los huespedes, solo el nombre. Nunca falla hacia afuera.
-function ntfyAviso_(titulo, texto, prioridad, etiqueta) {
+function ntfyAviso_(titulo, texto, prioridad, etiqueta) { return ntfyEnviar_(titulo, texto, prioridad, etiqueta).ok; }
+
+// Igual que ntfyAviso_ pero devuelve { ok, code, cuerpo, error } para poder diagnosticar. Nunca lanza error.
+function ntfyEnviar_(titulo, texto, prioridad, etiqueta) {
   try {
     var topic = prop_('NTFY_TOPIC');
-    if (!topic) return false;
-    var cuerpo = { topic: topic, title: String(titulo).slice(0, 120), message: String(texto).slice(0, 300), priority: prioridad || 3 };
+    if (!topic) return { ok: false, error: 'Falta la propiedad NTFY_TOPIC' };
+    var cuerpo = { topic: String(topic).trim(), title: String(titulo).slice(0, 120), message: String(texto).slice(0, 300), priority: prioridad || 3 };
     if (etiqueta) cuerpo.tags = [etiqueta];
-    var click = prop_('NTFY_CLICK');
-    if (click) cuerpo.click = click;
+    var click = String(prop_('NTFY_CLICK') || '').trim();
+    if (/^https?:\/\//.test(click)) cuerpo.click = click;
     var r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true });
-    return r.getResponseCode() >= 200 && r.getResponseCode() < 300;
-  } catch (e) { return false; }
+    var code = r.getResponseCode();
+    return { ok: code >= 200 && code < 300, code: code, cuerpo: String(r.getContentText()).slice(0, 300) };
+  } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
 }
 
 /** Disparador cada 5 minutos: avisa de mensajes de WhatsApp nuevos y de solicitudes nuevas (solo lo que llego despues de la ultima revision). */
@@ -190,8 +194,13 @@ function instalarAvisos() {
   return 'Avisos instalados: se revisa cada 5 minutos.' + (prop_('NTFY_TOPIC') ? '' : ' ATENCION: falta la propiedad NTFY_TOPIC.');
 }
 
-/** Para probar a mano: manda UN aviso de prueba al telefono. */
+/** Para probar a mano: manda UN aviso de prueba al telefono y escribe en el registro la respuesta exacta de ntfy. */
 function pruebaAviso() {
-  if (!prop_('NTFY_TOPIC')) return 'Falta la propiedad NTFY_TOPIC en el proyecto.';
-  return ntfyAviso_('BCG: prueba', 'Si ves esto en el telefono, los avisos funcionan.', 3, 'white_check_mark') ? 'Aviso de prueba enviado' : 'No se pudo enviar el aviso (revisa el nombre del canal).';
+  var topic = String(prop_('NTFY_TOPIC') || '');
+  var r = ntfyEnviar_('BCG: prueba', 'Si ves esto en el telefono, los avisos funcionan.', 3, 'white_check_mark');
+  var out = r.ok ? 'Aviso de prueba enviado (ntfy respondio ' + r.code + ')' : 'NO se pudo enviar: ' + (r.error || ('ntfy respondio ' + r.code + ' ' + r.cuerpo));
+  Logger.log(out);
+  Logger.log('Largo del nombre del canal: ' + topic.length + ' caracteres' + (topic !== topic.trim() ? ' (ATENCION: tiene espacios al principio o al final)' : ''));
+  Logger.log('NTFY_CLICK cargado: ' + (prop_('NTFY_CLICK') ? 'si' : 'no'));
+  return out;
 }
