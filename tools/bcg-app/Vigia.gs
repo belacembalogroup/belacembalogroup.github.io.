@@ -146,7 +146,10 @@ function ntfyEnviar_(titulo, texto, prioridad, etiqueta) {
     if (etiqueta) cuerpo.tags = [etiqueta];
     var click = String(prop_('NTFY_CLICK') || '').trim();
     if (/^https?:\/\//.test(click)) cuerpo.click = click;
-    var r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true });
+    var opt = { method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true };
+    var tok = String(prop_('NTFY_TOKEN') || '').trim();   // opcional: token de la cuenta de ntfy (el limite pasa a ser de la cuenta y no de la direccion compartida de Google)
+    if (tok) opt.headers = { Authorization: 'Bearer ' + tok };
+    var r = UrlFetchApp.fetch('https://ntfy.sh/', opt);
     var code = r.getResponseCode();
     return { ok: code >= 200 && code < 300, code: code, cuerpo: String(r.getContentText()).slice(0, 300) };
   } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
@@ -201,6 +204,7 @@ function pruebaAviso() {
   var out = r.ok ? 'Aviso de prueba enviado (ntfy respondio ' + r.code + ')' : 'NO se pudo enviar: ' + (r.error || ('ntfy respondio ' + r.code + ' ' + r.cuerpo));
   Logger.log(out);
   Logger.log('Largo del nombre del canal: ' + topic.length + ' caracteres' + (topic !== topic.trim() ? ' (ATENCION: tiene espacios al principio o al final)' : ''));
+  Logger.log('NTFY_TOKEN cargado: ' + (prop_('NTFY_TOKEN') ? 'si' : 'no'));
   Logger.log('NTFY_CLICK cargado: ' + (prop_('NTFY_CLICK') ? 'si' : 'no'));
   return out;
 }
