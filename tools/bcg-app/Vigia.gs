@@ -108,7 +108,7 @@ function vigia() {
   try { vgOp.htmlBody = emailAvisoHtml_({ etiqueta: 'Atención', tono: 'rojo', titulo: problemas.length + ' tarea(s) automática(s) con problemas', cuerpo: vgCuerpo }); } catch (_) {}
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'BCG: ' + problemas.length + ' tarea(s) automatica(s) con problemas', vgCuerpo, vgOp);
   p.setProperty('VIGIA_AVISO', hoy);
-  ntfyAviso_('BCG: ' + problemas.length + ' tarea(s) con problemas', 'Mira el mail del Vigia para ver cuales son.', 4, 'warning');
+  avisoTelefono_('BCG: ' + problemas.length + ' tarea(s) con problemas', 'Mira el mail del Vigia para ver cuales son.', 4, 'warning');
   return 'Aviso enviado';
 }
 
@@ -132,20 +132,42 @@ function pruebaVigia() {
 }
 
 
-// ---- Avisos al telefono (app ntfy) ----
-// Propiedad del script (la carga el dueño, nunca en el chat): NTFY_TOPIC = nombre largo y secreto del canal. Opcional: NTFY_CLICK = enlace del panel (al tocar el aviso lo abre).
-// Los avisos NO incluyen el texto de los mensajes de los huespedes, solo el nombre. Nunca falla hacia afuera.
-function ntfyAviso_(titulo, texto, prioridad, etiqueta) {
+// ---- Avisos al telefono (bot de Telegram) ----
+// Propiedades del script (las carga el dueño, nunca en el chat): TELEGRAM_TOKEN = token del bot (lo da @BotFather). TELEGRAM_CHAT_ID se carga solo al ejecutar telegramConfigurar.
+// Opcional: AVISO_CLICK = enlace del panel (se agrega al aviso). Los avisos NO incluyen el texto de los mensajes de los huespedes, solo el nombre. Nunca falla hacia afuera.
+function avisoTelefono_(titulo, texto, prioridad, etiqueta) { return avisoEnviar_(titulo, texto, prioridad, etiqueta).ok; }
+
+// Devuelve { ok, code, cuerpo, error } para poder diagnosticar. Nunca lanza error y nunca deja el token en un mensaje de error.
+function avisoEnviar_(titulo, texto, prioridad, etiqueta) {
+  var tok = String(prop_('TELEGRAM_TOKEN') || '').trim();
   try {
-    var topic = prop_('NTFY_TOPIC');
-    if (!topic) return false;
-    var cuerpo = { topic: topic, title: String(titulo).slice(0, 120), message: String(texto).slice(0, 300), priority: prioridad || 3 };
-    if (etiqueta) cuerpo.tags = [etiqueta];
-    var click = prop_('NTFY_CLICK');
-    if (click) cuerpo.click = click;
-    var r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true });
-    return r.getResponseCode() >= 200 && r.getResponseCode() < 300;
-  } catch (e) { return false; }
+    var chat = String(prop_('TELEGRAM_CHAT_ID') || '').trim();
+    if (!tok) return { ok: false, error: 'Falta la propiedad TELEGRAM_TOKEN' };
+    if (!chat) return { ok: false, error: 'Falta TELEGRAM_CHAT_ID: ejecuta telegramConfigurar' };
+    var click = String(prop_('AVISO_CLICK') || prop_('NTFY_CLICK') || '').trim();
+    var msg = String(titulo).slice(0, 120) + '\n' + String(texto).slice(0, 300) + (/^https?:\/\//.test(click) ? '\n' + click : '');
+    var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + tok + '/sendMessage', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ chat_id: chat, text: msg, disable_notification: (prioridad || 3) < 4 }) });
+    var code = r.getResponseCode();
+    return { ok: code >= 200 && code < 300, code: code, cuerpo: String(r.getContentText()).slice(0, 300) };
+  } catch (e) { return { ok: false, error: String(e.message || e).split(tok || '\u0000').join('***').replace(/bot[0-9]+:[A-Za-z0-9_-]+/g, 'bot***').slice(0, 300) }; }
+}
+
+/** Ejecutar UNA vez desde el editor, despues de escribirle "hola" a tu bot: busca tu chat, lo guarda (TELEGRAM_CHAT_ID) y te manda un mensaje de confirmacion. */
+function telegramConfigurar() {
+  var tok = String(prop_('TELEGRAM_TOKEN') || '').trim();
+  if (!tok) return 'Falta la propiedad TELEGRAM_TOKEN en el proyecto.';
+  try {
+    var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + tok + '/getUpdates', { muteHttpExceptions: true });
+    var j = JSON.parse(r.getContentText());
+    if (!j.ok) return 'Telegram respondio: ' + String(j.description || r.getResponseCode()).slice(0, 120) + ' (revisa el token)';
+    var id = '';
+    (j.result || []).forEach(function (u) { var m = u.message; if (m && m.chat && m.chat.type === 'private') id = String(m.chat.id); });
+    if (!id) return 'No encuentro mensajes: abri el chat con tu bot en Telegram, escribile "hola" y ejecuta esto de nuevo.';
+    PropertiesService.getScriptProperties().setProperty('TELEGRAM_CHAT_ID', id);
+    var e = avisoEnviar_('BCG: avisos conectados', 'Si ves este mensaje, el telefono ya recibe los avisos.', 4);
+    return e.ok ? 'Listo: chat guardado y mensaje de confirmacion enviado.' : 'Chat guardado, pero no se pudo enviar: ' + (e.error || e.cuerpo);
+  } catch (err) { return 'Error: ' + String(err.message || err).split(tok).join('***').slice(0, 200); }
 }
 
 /** Disparador cada 5 minutos: avisa de mensajes de WhatsApp nuevos y de solicitudes nuevas (solo lo que llego despues de la ultima revision). */
@@ -161,7 +183,7 @@ function avisosNuevos() {
       v.forEach(function (f) { if (String(f[6]) === 'Nuevo') { var k = String(f[1]); if (!quien[k]) quien[k] = { nombre: f[2] || f[1], n: 0 }; quien[k].n++; } });
       Object.keys(quien).slice(0, 5).forEach(function (k) {
         var q = quien[k];
-        ntfyAviso_('WhatsApp: ' + q.nombre, q.n === 1 ? 'Mensaje nuevo.' : q.n + ' mensajes nuevos.', 4, 'speech_balloon'); n++;
+        avisoTelefono_('WhatsApp: ' + q.nombre, q.n === 1 ? 'Mensaje nuevo.' : q.n + ' mensajes nuevos.', 4, 'speech_balloon'); n++;
       });
     }
     p.setProperty('NTFY_WA_FILA', String(ult));
@@ -171,7 +193,7 @@ function avisosNuevos() {
       var w = sh.getRange(ys + 1, 1, us - ys, 9).getDisplayValues();
       w.slice(0, 5).forEach(function (f) {
         if (!String(f[2]).trim()) return;
-        ntfyAviso_('Solicitud nueva: ' + f[2], 'Llegada ' + fecha_(String(f[5]).slice(0, 10)) + ', ' + (f[7] || '?') + ' noche(s).', 4, 'house'); n++;
+        avisoTelefono_('Solicitud nueva: ' + f[2], 'Llegada ' + fecha_(String(f[5]).slice(0, 10)) + ', ' + (f[7] || '?') + ' noche(s).', 4, 'house'); n++;
       });
     }
     p.setProperty('NTFY_SOL_FILA', String(us));
@@ -187,11 +209,14 @@ function instalarAvisos() {
   p.setProperty('NTFY_WA_FILA', String(waMensajesHoja_().getLastRow()));
   p.setProperty('NTFY_SOL_FILA', String(SpreadsheetApp.openById(SOLICITUDES_SHEET).getSheets()[0].getLastRow()));
   ScriptApp.newTrigger('avisosNuevos').timeBased().everyMinutes(5).create();
-  return 'Avisos instalados: se revisa cada 5 minutos.' + (prop_('NTFY_TOPIC') ? '' : ' ATENCION: falta la propiedad NTFY_TOPIC.');
+  return 'Avisos instalados: se revisa cada 5 minutos.' + (prop_('TELEGRAM_CHAT_ID') ? '' : ' ATENCION: falta configurar Telegram (telegramConfigurar).');
 }
 
-/** Para probar a mano: manda UN aviso de prueba al telefono. */
+/** Para probar a mano: manda UN aviso de prueba al telefono y escribe en el registro la respuesta exacta de Telegram. */
 function pruebaAviso() {
-  if (!prop_('NTFY_TOPIC')) return 'Falta la propiedad NTFY_TOPIC en el proyecto.';
-  return ntfyAviso_('BCG: prueba', 'Si ves esto en el telefono, los avisos funcionan.', 3, 'white_check_mark') ? 'Aviso de prueba enviado' : 'No se pudo enviar el aviso (revisa el nombre del canal).';
+  var r = avisoEnviar_('BCG: prueba', 'Si ves esto en el telefono, los avisos funcionan.', 4);
+  var out = r.ok ? 'Aviso de prueba enviado (Telegram respondio ' + r.code + ')' : 'NO se pudo enviar: ' + (r.error || ('Telegram respondio ' + r.code + ' ' + r.cuerpo));
+  Logger.log(out);
+  Logger.log('TELEGRAM_TOKEN cargado: ' + (prop_('TELEGRAM_TOKEN') ? 'si' : 'no') + ' / TELEGRAM_CHAT_ID cargado: ' + (prop_('TELEGRAM_CHAT_ID') ? 'si' : 'no'));
+  return out;
 }
