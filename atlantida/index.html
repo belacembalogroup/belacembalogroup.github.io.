@@ -556,9 +556,12 @@ function month(m){
   }
   return `<div class="month"><h3>${name}</h3><div class="dow">${DOW()}</div><div class="days">${cells}</div></div>`;
 }
+// Meses visibles: 4 en pantallas anchas (cuadricula 2x2), 2 en celular. Las flechas avanzan esa cantidad.
+function nMonths(){return window.matchMedia("(max-width:600px)").matches?2:4}
 function render(){
-  const m2=new Date(view.getFullYear(),view.getMonth()+1,1);
-  $("months").innerHTML=month(view)+(m2<=lastM?month(m2):"");
+  const NM=nMonths();
+  const m2=new Date(view.getFullYear(),view.getMonth()+NM-1,1);
+  $("months").innerHTML=Array.from({length:NM},(_,i)=>{const m=new Date(view.getFullYear(),view.getMonth()+i,1);return m<=lastM?month(m):""}).join("");
   if(CALFAIL){$("months").innerHTML=`<div class="calfail"><p>${T("No pudimos cargar el calendario ahora.")}</p><p>${T("Escribinos por WhatsApp y te confirmamos la disponibilidad.")}</p><a class="btn" href="${($("wafab")||{}).href||"https://wa.me/14108414952"}" target="_blank" rel="noopener">WhatsApp</a></div>`}
   $("prev").disabled=view<=first;
   $("next").disabled=m2>=lastM;
@@ -585,8 +588,9 @@ $("months").addEventListener("click",e=>{
   else{ci=busy.has(k)?null:k;co=null;$("err").textContent=T("Hay noches ocupadas en ese rango. Elegí otras fechas.")}
   render();
 });
-$("prev").addEventListener("click",()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
-$("next").addEventListener("click",()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
+$("prev").addEventListener("click",()=>{view=new Date(view.getFullYear(),view.getMonth()-nMonths(),1);if(view<first)view=new Date(first);render()});
+$("next").addEventListener("click",()=>{view=new Date(view.getFullYear(),view.getMonth()+nMonths(),1);render()});
+{let nm=nMonths();window.addEventListener("resize",()=>{const n=nMonths();if(n!==nm){nm=n;render()}})}
 let text="",DATA=null;
 // Dirección de la aplicación web de Google Apps Script (cuenta casabelacembalo@gmail.com).
 // Vacía = el botón de email abre la app de correo del visitante.
