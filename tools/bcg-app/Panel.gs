@@ -136,6 +136,7 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'limpiezaResponsable') out = limpiezaResponsable(a);
   else if (server === 'BCG' && tool === 'limpiezaManual') out = limpiezaManual(a);
   else if (server === 'BCG' && tool === 'limpiezaBorrar') out = limpiezaBorrar(a);
+  else if (server === 'BCG' && tool === 'limpiezaEditar') out = limpiezaEditar(a);
   else if (server === 'BCG' && tool === 'limpiezaDescartarTodas') out = limpiezaDescartarTodas();
   else if (server === 'BCG' && tool === 'limpiezaRestaurar') out = limpiezaRestaurar();
   else if (server === 'BCG' && tool === 'limpiezaEncargadaGuardar') out = limpiezaEncargadaGuardar(a);
