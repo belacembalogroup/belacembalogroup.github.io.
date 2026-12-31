@@ -136,6 +136,8 @@ function bridge(server, tool, argsJson, token) {
   else if (server === 'BCG' && tool === 'limpiezaResponsable') out = limpiezaResponsable(a);
   else if (server === 'BCG' && tool === 'limpiezaManual') out = limpiezaManual(a);
   else if (server === 'BCG' && tool === 'limpiezaBorrar') out = limpiezaBorrar(a);
+  else if (server === 'BCG' && tool === 'limpiezaDescartarTodas') out = limpiezaDescartarTodas();
+  else if (server === 'BCG' && tool === 'limpiezaRestaurar') out = limpiezaRestaurar();
   else if (server === 'BCG' && tool === 'limpiezaEncargadaGuardar') out = limpiezaEncargadaGuardar(a);
   else if (server === 'BCG' && tool === 'limpiezaEncargadaBorrar') out = limpiezaEncargadaBorrar(a);
   else if (server === 'BCG' && tool === 'limpiezaEnviar') out = limpiezaEnviar(a);
@@ -856,7 +858,7 @@ function limpiezaLlegadas() {
   var d = limFilasLimpiezas_(), out = {}, esProg = {};
   d.filas.forEach(function (f) {
     var o = limObj_(f);
-    if (o.estado === 'Cancelada' || !o.salida) return;
+    if (o.estado === 'Cancelada' || o.estado === 'Descartada' || !o.salida) return;
     var ll = limLlegada_(o);
     if (!ll || LIM_LLEGADA_.indexOf(ll) < 0) return;
     var prog = !limEsManual_(o);

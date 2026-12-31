@@ -316,6 +316,7 @@ function limSincronizar_() {
       limGuardar_(d.sh, o); creadas++;
     } else {
       var o2 = limObj_(f), rehacer = false;
+      if (o2.estado === 'Descartada') return;
       if (o2.estado === 'Cancelada') { o2.estado = 'Pendiente'; }
       // limpieza todavia sin tildes con el checklist viejo (110 tareas): pasa al nuevo
       if ((o2.estado === 'Pendiente' || o2.estado === 'En limpieza') && !o2.hechas.length && !o2.tareas.some(function (t) { return t.g; })) {
@@ -338,7 +339,7 @@ function limSincronizar_() {
 function limResumen_(o) {
   var cam = limCamas_(o.hu);
   return { codigo: o.codigo, salida: o.salida, entra: o.entra, hu: o.hu, estado: o.estado, avance: o.avance, total: o.tareas.length, hechas: o.hechas.length,
-    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '', enviada: limJson_(o.enviada, null), vis: fljVisPanel_(o.visita), manual: limEsManual_(o), motivo: limMotivo_(o), llegada: limLlegada_(o) };
+    mismoDia: !!o.entra && o.entra === o.salida, camas: cam.texto, fotos: o.fotos.length, lista: o.lista, aprobada: o.aprobada, reporte: o.carpeta, responsable: o.responsable || '', enviada: limJson_(o.enviada, null), vis: fljVisPanel_(o.visita), borrable: limDescartable_(o), manual: limEsManual_(o), motivo: limMotivo_(o), llegada: limLlegada_(o) };
 }
 function limIncidencias_() {
   var sh = limHoja_('Incidencias'), n = sh.getLastRow(); if (n < 2) return [];
@@ -404,9 +405,10 @@ function limpiezaLista(a) {
   return limLock_(function () {
     limSincronizar_();
     var d = limFilasLimpiezas_(), hoy = limHoy_(), sal = [];
-    d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado !== 'Cancelada' && (o.salida >= limSumaDias_(hoy, -14)) && o.salida <= limSumaDias_(hoy, LIM_DIAS_VISTA)) sal.push(limResumen_(o)); });
+    var desc = 0;
+    d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado === 'Descartada') { if (o.salida >= limSumaDias_(hoy, -14)) desc++; return; } if (o.estado !== 'Cancelada' && (o.salida >= limSumaDias_(hoy, -14)) && o.salida <= limSumaDias_(hoy, LIM_DIAS_VISTA)) sal.push(limResumen_(o)); });
     sal.sort(function (x, y) { return x.salida < y.salida ? -1 : 1; });
-    return { ok: true, hoy: hoy, salidas: sal, incidencias: limIncidencias_(), consumibles: limConsumibles_(), movs: limConsMovs_(), preventivo: limPreventivo_(), encargadas: limEncargadas_(), wa: limWaEstado_(), encargados: mantEncargados_(), wam: mantWaEstado_() };
+    return { ok: true, hoy: hoy, salidas: sal, descartadas: desc, incidencias: limIncidencias_(), consumibles: limConsumibles_(), movs: limConsMovs_(), preventivo: limPreventivo_(), encargadas: limEncargadas_(), wa: limWaEstado_(), encargados: mantEncargados_(), wam: mantWaEstado_() };
   });
 }
 function limpiezaDetalle(a) {
@@ -459,13 +461,35 @@ function limpiezaManual(a) {
     return { ok: true, resumen: limResumen_(o) };
   });
 }
-/** Borra una limpieza no programada (solo las manuales, código LIM-M…). El link público deja de funcionar. */
+/** ¿Se puede borrar? Solo si está Pendiente y sin ninguna huella: nada tildado, sin fotos, sin notas de la encargada, sin responsable, sin envío ni visita. */
+function limDescartable_(o) {
+  return o.estado === 'Pendiente' && !o.hechas.length && !o.fotos.length && !o.responsable && !o.enviada && !o.visita
+    && !o.notas.some(function (n) { return n.de !== 'Motivo'; });
+}
+/** Borra una limpieza. No programada (LIM-M…): borra la fila. Automática (de una reserva): pasa a «Descartada» (la sincronización no la vuelve a crear; se trae de vuelta con limpiezaRestaurar). El link público deja de funcionar. */
 function limpiezaBorrar(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
-    if (!limEsManual_(r.o)) return { error: 'noManual', msg: 'Solo se pueden borrar las limpiezas no programadas.' };
-    r.sh.deleteRow(r.o.fila);
+    if (limEsManual_(r.o)) { r.sh.deleteRow(r.o.fila); return { ok: true }; }
+    if (!limDescartable_(r.o)) return { error: 'estado', msg: 'Solo se pueden borrar limpiezas Pendientes sin nada hecho, sin responsable y sin envío por WhatsApp.' };
+    r.o.estado = 'Descartada'; limGuardar_(r.sh, r.o);
     return { ok: true };
+  });
+}
+/** Borra (descarta) TODAS las limpiezas Pendientes sin huella, programadas o manuales. Se traen de vuelta con limpiezaRestaurar. */
+function limpiezaDescartarTodas() {
+  return limLock_(function () {
+    var d = limFilasLimpiezas_(), n = 0;
+    d.filas.forEach(function (f) { var o = limObj_(f); if (limDescartable_(o)) { o.estado = 'Descartada'; limGuardar_(d.sh, o); n++; } });
+    return { ok: true, n: n };
+  });
+}
+/** Trae de vuelta todas las limpiezas descartadas (quedan Pendientes; si su reserva ya no existe, la sincronización las cancela sola). */
+function limpiezaRestaurar() {
+  return limLock_(function () {
+    var d = limFilasLimpiezas_(), n = 0;
+    d.filas.forEach(function (f) { var o = limObj_(f); if (o.estado === 'Descartada') { o.estado = 'Pendiente'; limGuardar_(d.sh, o); n++; } });
+    return { ok: true, n: n };
   });
 }
 function limpiezaResponsable(a) {
@@ -521,7 +545,7 @@ function limpiezaEnviar(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
     var o = r.o;
-    if (o.estado === 'Aprobada' || o.estado === 'Cancelada') return { error: 'cerrada', msg: 'Esta limpieza ya está cerrada.' };
+    if (o.estado === 'Aprobada' || o.estado === 'Cancelada' || o.estado === 'Descartada') return { error: 'cerrada', msg: 'Esta limpieza ya está cerrada.' };
     var enc = null; limEncargadas_().forEach(function (e) { if (e.fila === parseInt(a.fila, 10) && e.nombre === String(a.nombre || '').trim()) enc = e; });
     if (!enc) return { error: 'encargada', msg: 'No encontré a esa persona. Actualizá los datos.' };
     o.responsable = limTexto_(enc.nombre, 60);
@@ -891,7 +915,7 @@ function limpiezaTareaExtra(a) {
   return limLock_(function () {
     var r = limBuscarCodigo_(a.codigo); if (!r) return { error: 'nf' };
     var o = r.o;
-    if (o.estado === 'Aprobada' || o.estado === 'Cancelada') return { error: 'estado', msg: 'Esta limpieza ya está ' + (o.estado === 'Aprobada' ? 'aprobada' : 'cancelada') + ': no se pueden cambiar sus tareas.' };
+    if (o.estado === 'Aprobada' || o.estado === 'Cancelada' || o.estado === 'Descartada') return { error: 'estado', msg: 'Esta limpieza ya está ' + (o.estado === 'Aprobada' ? 'aprobada' : 'cancelada') + ': no se pueden cambiar sus tareas.' };
     if (String(a.accion) === 'quitar') {
       var id = String(a.id || ''), antes = o.tareas.length;
       o.tareas = o.tareas.filter(function (t) { return !(t.id === id && t.x); });
@@ -1049,7 +1073,7 @@ function limTokenValido_(t) {
   var r = limBuscarToken_(t);
   if (!r) { limFallo_(); return { error: 'nf' }; }
   var o = r.o, tope = limSumaDias_(o.entra && o.entra > o.salida ? o.entra : o.salida, 2);
-  if (o.estado === 'Cancelada') return { error: 'cancelada' };
+  if (o.estado === 'Cancelada' || o.estado === 'Descartada') return { error: 'cancelada' };
   if (limHoy_() > tope) return { error: 'vencido' };
   return { r: r };
 }
@@ -1168,7 +1192,7 @@ function limpiezaRevisarCore_() {
   var d = limFilasLimpiezas_(), hoy = limHoy_(), hora = parseInt(Utilities.formatDate(new Date(), limTz_(), 'H'), 10), p = PropertiesService.getScriptProperties();
   d.filas.forEach(function (f) {
     var o = limObj_(f);
-    if (o.estado === 'Cancelada' || o.estado === 'Aprobada' || o.estado === 'Lista para inspección') return;
+    if (o.estado === 'Cancelada' || o.estado === 'Descartada' || o.estado === 'Aprobada' || o.estado === 'Lista para inspección') return;
     var clave = 'LIM_AL_' + o.codigo;
     if (o.entra === hoy && hora >= 13 && !p.getProperty(clave)) {
       p.setProperty(clave, '1');
@@ -1535,7 +1559,7 @@ function fljLimValido_(t) {
   var r = limBuscarToken_(t);
   if (!r) { limFallo_(); return { error: 'nf' }; }
   var o = r.o;
-  if (o.estado === 'Cancelada') return { error: 'cancelada' };
+  if (o.estado === 'Cancelada' || o.estado === 'Descartada') return { error: 'cancelada' };
   if (limHoy_() > limSumaDias_(o.salida, 2)) return { error: 'vencido' };
   return { r: r };
 }
@@ -1737,7 +1761,7 @@ function fljRecordatorios_() {
   var d = limFilasLimpiezas_();
   d.filas.forEach(function (f) {
     var o = limObj_(f), vis = o.visita;
-    if (!vis || vis.e !== 'Aprobada' || vis.rec || o.estado === 'Cancelada' || o.estado === 'Aprobada' || !vis.f) return;
+    if (!vis || vis.e !== 'Aprobada' || vis.rec || o.estado === 'Cancelada' || o.estado === 'Descartada' || o.estado === 'Aprobada' || !vis.f) return;
     var falta = fljInicio_(vis.f, vis.h) - ahora;
     if (falta <= 0) { vis.rec = 'omitido'; o.visita = vis; limGuardar_(d.sh, o); return; }
     if (falta > 24 * 3600000) return;
@@ -1808,7 +1832,7 @@ function fljLimpiezasReiniciar() {
     var hoy = limHoy_(), d = limFilasLimpiezas_(), out = [];
     d.filas.forEach(function (f) {
       var o = limObj_(f);
-      if (limEsManual_(o) || o.salida < hoy) return;
+      if (limEsManual_(o) || o.salida < hoy || o.estado === 'Descartada') return;
       var huella = o.estado !== 'Pendiente' && o.estado !== 'Cancelada' || o.hechas.length || o.fotos.length || o.notas.length || o.responsable || o.enviada || o.visita || o.lista || o.aprobada || o.carpeta;
       if (!huella) return;
       o.estado = 'Pendiente'; o.hechas = []; o.fotos = []; o.notas = []; o.lista = ''; o.aprobada = ''; o.carpeta = ''; o.responsable = ''; o.enviada = ''; o.visita = null; o.token = limToken_();
