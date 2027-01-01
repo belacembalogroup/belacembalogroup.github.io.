@@ -849,10 +849,22 @@ function etiquetaNorm_(t) {
 
 function guardarCliente_(d, cod) {
   var sh = SpreadsheetApp.openById(CLIENTES_SHEET).getSheetByName('Clientes');
-  var v = sh.getDataRange().getValues(), email = String(d.email || '').toLowerCase(), fila = -1, max = 0;
+  var v = sh.getDataRange().getValues(), email = String(d.email || '').toLowerCase(), fila = -1, max = 0, filaCons = -1;
+  var t8 = String(d.telefono || '').replace(/\D/g, ''); t8 = t8.length >= 8 ? t8.slice(-8) : '';
   for (var i = 1; i < v.length; i++) {
     var m = /^CBC-(\d+)$/.exec(String(v[i][0])); if (m) max = Math.max(max, Number(m[1]));
     if (email && String(v[i][3]).toLowerCase() === email) fila = i + 1;
+    // Una «Consulta» (cargada sola desde WhatsApp) no tiene email: se reconoce por los ultimos 8 digitos del telefono.
+    if (t8 && /^consulta$/i.test(String(v[i][10]).trim()) && String(v[i][2]).replace(/\D/g, '').slice(-8) === t8) filaCons = i + 1;
+  }
+  if (fila < 0 && filaCons > 0) {
+    // Completa la fila «Consulta» en vez de crear un cliente duplicado y la pasa a «Futuro».
+    fila = filaCons;
+    sh.getRange(fila, 2).setValue(d.nombre || v[fila - 1][1]);
+    if (email) sh.getRange(fila, 4).setValue(d.email);
+    sh.getRange(fila, 11).setValue('Futuro');
+  } else if (fila > 0 && /^consulta$/i.test(String(v[fila - 1][10]).trim())) {
+    sh.getRange(fila, 11).setValue('Futuro');
   }
   // El ID nuevo tambien tiene en cuenta Estadias: puede haber estadias (p. ej. canceladas) con ID de cliente que no tiene ficha en Clientes.
   try {
