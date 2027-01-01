@@ -529,7 +529,7 @@ const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete 
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
 let GRS={};
 const F2=/^(Respaldos|Accesos|Documentos|'Precios Airbnb'|'Hoja 1')/;
-const PQ=()=>[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:K400"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:AD600"],[SHEET,"'Reseñas Airbnb'!A2:D200"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
+const PQ=()=>[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:N1500"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:AD600"],[SHEET,"'Reseñas Airbnb'!A2:D200"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
 Object.defineProperty(window,"PREQ",{get:()=>PQ().map(x=>({spreadsheetId:x[0],range:x[1]}))});
 async function prefetch(fase,fresh){try{
   const q=PQ();
@@ -543,7 +543,7 @@ async function loadAll(fresh,auto){
   try{if(!sessionStorage.getItem("bcg_hojas")){await Promise.all(["Avisos vistos","Avisos propios"].map(n=>mcp.callTool("BCG","asegurarHoja",{nombre:n}).catch(()=>{})));sessionStorage.setItem("bcg_hojas","1")}}catch(_){}
   await prefetch(1,fresh);
   try{
-    const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:K400")]);
+    const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:N1500")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
     if(!(auto&&!GFAIL&&Object.keys(GRS).length)){try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));GRS={};yy.forEach((y,i)=>GRS[y]=rs[i]);gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
@@ -558,7 +558,7 @@ async function loadAll(fresh,auto){
       net:String(r[ix("Neto con ajustes USD")]||"").trim()!==""?num(r[ix("Neto con ajustes USD")]):num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
     const HC=c[0]||[],jx=n=>HC.indexOf(n);
     ESTH=H.slice();ESN=e.length;CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
-    CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||"",estp:r[jx("Estado país")]||""}));
+    CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||"",estp:r[jx("Estado país")]||"",canal:r[jx("Canal")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
@@ -2054,22 +2054,23 @@ function mForm(tit,txt,campos,ok,fn){
     b.disabled=true;b.textContent="Guardando…";msg.textContent="";
     new Promise(r=>r(fn(v))).then(()=>d.remove()).catch(e=>{b.disabled=false;b.textContent=ok;msg.textContent=(e&&e.message)||String(e)})}}
 function mWr(range,vals){return mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET,range,values:vals})}
+const CANALES=[["","— sin indicar —"],["WhatsApp","WhatsApp"],["Airbnb","Airbnb"],["Web","Web"],["Email","Email"],["Otro","Otro"]];
 async function altaCliente(v,tipo,origen,obs){
   if(!mcp||!CLH.length)throw new Error("Tocá Actualizar datos y probá de nuevo.");
   const dg=s=>String(s||"").replace(/\D/g,""),mail=String(v.e||"").trim().toLowerCase();
   const dup=(CL||[]).find(c=>(dg(v.t).length>=8&&dg(c.tel)===dg(v.t))||(mail&&String(c.mail||"").trim().toLowerCase()===mail));
   if(dup)return{id:dup.id,nombre:dup.name,nuevo:false};
   const nums=CL.map(c=>/^CBC-(\d+)$/.exec(c.id)).filter(Boolean).map(m=>+m[1]),id="CBC-"+String(Math.max(0,...nums)+1).padStart(3,"0"),hoyS=ymd(today),r=CLN+1;
-  const o={"ID cliente":id,"Nombre y apellido":v.n,"Email":v.e||"","Observaciones":obs||"","Tipo de cliente":tipo,"Origen del dato":origen};
+  const o={"ID cliente":id,"Nombre y apellido":v.n,"Email":v.e||"","Observaciones":obs||"","Tipo de cliente":tipo,"Origen del dato":origen};if(v.k)o["Canal"]=v.k;
   if(v.t){o["Teléfono completo"]="'"+v.t;o["Últimos 4 teléfono"]="'"+dg(v.t).slice(-4)}
   if(v.p){o["País de origen"]=v.p;o["Fuente país"]="Cargado a mano desde el panel "+hoyS}
   else{const pt=v.t?paisTel(v.t):null;if(pt){o["País de origen"]=pt.pais;o["Fuente país"]="Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS;o["Estado país"]="Inferido por teléfono; origen/nacionalidad NO confirmados"}}
   await mWr("Clientes!A"+r+":"+colL(CLH.length-1)+r,[CLH.map(h=>o[h]||"")]);
-  CL.push({id,name:v.n,tel:v.t||"",mail:v.e||"",pais:v.p||"",tipo,obs:obs||"",org:origen,estp:""});CLN=r;
+  CL.push({id,name:v.n,tel:v.t||"",mail:v.e||"",pais:v.p||"",tipo,obs:obs||"",org:origen,estp:"",canal:v.k||""});CLN=r;
   return{id,nombre:v.n,nuevo:true}}
 function nuevoCliente(){
   mForm("Agregar cliente","Se guarda en la planilla Clientes. No hace falta ninguna reserva, fecha ni monto.",[{id:"n",l:"Nombre y apellido",req:1},{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456"},{id:"e",l:"Email",t:"email"},{id:"p",l:"País (si lo sabés)"},
-    {id:"y",l:"¿Ya estuvo en la casa?",sel:[["No","No, es un contacto"],["Si","Sí, ya se alojó (cliente anterior)"]]},{id:"w",l:"Última vez que estuvo (opcional)",t:"date"},{id:"o",l:"Observaciones"}],"Guardar cliente",async v=>{
+    {id:"y",l:"¿Ya estuvo en la casa?",sel:[["No","No, es un contacto"],["Si","Sí, ya se alojó (cliente anterior)"]]},{id:"w",l:"Última vez que estuvo (opcional)",t:"date"},{id:"o",l:"Observaciones"}].concat(CLH.indexOf("Canal")>=0?[{id:"k",l:"Canal (cómo llegó)",sel:CANALES}]:[]),"Guardar cliente",async v=>{
     const ant=v.y==="Si",hoyS=ymd(today),obs=[v.o,ant?"Ya se alojó antes"+(v.w?" (última vez: "+v.w+")":""):""].filter(Boolean).join(" · ");
     const r=await altaCliente(v,ant?"Anterior":"Futuro","Cargado a mano desde el panel "+hoyS,obs);
     if(!r.nuevo)throw new Error("Ya existe: "+r.nombre+" ("+r.id+").");
@@ -2091,6 +2092,7 @@ function nuevaReserva(){
     if(clash)throw new Error("Esas fechas se superponen con la reserva de "+clash.name+" ("+fd(clash.ci)+" → "+fd(clash.co)+").");
     const ymdc=a.replace(/-/g,"");let k=1,cod;do{cod="MAN-"+ymdc+"-"+k++}while(ESTROW[cod]);
     let idc=v.c;if(!idc){const rc=await altaCliente({n:v.n,t:v.t,e:v.e,p:""},"Futuro","Cargado a mano desde el panel "+ymd(today)+" con una reserva","Reserva "+cod);idc=rc.id}
+    try{const cc=(CL||[]).find(c=>c.id===idc),it=CLH.indexOf("Tipo de cliente");if(cc&&/^consulta$/i.test(cc.tipo||"")&&it>=0&&CLROW[idc]){await mWr("Clientes!"+colL(it)+CLROW[idc]+":"+colL(it)+CLROW[idc],[["Futuro"]]);cc.tipo="Futuro"}}catch(_){}
     const tot="'$"+Number(v.m).toFixed(2).replace(".",","),hoyS=ymd(today),cn=v.c?(CL.find(c=>c.id===v.c)||{}):{},
       d={"Código Airbnb":cod,"ID cliente":idc,"Huésped":v.n,"Ingreso":"'"+a,"Salida":"'"+b,"Noches":"'"+n,"Huéspedes":"'"+(v.g||""),"Total pagado huésped USD":tot,"Neto anfitrión esperado USD":tot,"Estado reserva":"Confirmada","Fuente":v.f==="Directa"?"Directa manual":v.f+" manual","Observaciones":(v.o?v.o+" · ":"")+"Cargada a mano desde el panel","Fecha de reserva":"'"+hoyS,"Fuente fecha reserva":"Cargada a mano desde el panel"};
     const r=ESN+1;await mWr("Estadias!A"+r+":"+colL(ESTH.length-1)+r,[ESTH.map(h=>d[h]!==undefined?String(d[h]):"")]);
@@ -2156,19 +2158,19 @@ function estCli(id){try{const h=ST.filter(s=>s.id===id);if(!h.length)return null
   return fut?{t:"Reserva confirmada",c:"p-ok"}:{t:"Reserva completada",c:"p-info"}}catch(_){return null}}
 function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
   const cnt=id=>ST.filter(s=>s.id===id&&!/cancel/i.test(s.st)).length;
-  const chs=id=>{const u=[...new Set(ST.filter(s=>s.id===id).map(chan))];return u.length?u.map(x=>`<span class="pill ${x==="Airbnb"?"p-air":"p-dir"}">${x}</span>`).join(" "):"–"};
+  const chs=(id,cn)=>{const u=[...new Set(ST.filter(s=>s.id===id).map(chan))],o=cn&&!u.includes(cn)?[cn]:[];return u.length||o.length?u.map(x=>`<span class="pill ${x==="Airbnb"?"p-air":"p-dir"}">${x}</span>`).concat(o.map(x=>`<span class="pill p-info">${esc(x)}</span>`)).join(" "):"–"};
   const r=CL.filter(c=>!q||[c.name,c.pais,c.tel,c.mail].join(" ").toLowerCase().includes(q));
-  $("cbody").innerHTML=r.map(c=>`<tr class="click${c.id===selC?" sel":""}" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.name)}</b>${(()=>{try{return recInfo(c.id).rec?' <span class="pill p-info">Recurrente</span>':""}catch(_){return""}})()}<div class="muted">${esc(c.id)}</div></td><td>${esc(c.pais)}</td><td>${esc(c.tipo)}</td><td>${chs(c.id)}</td><td>${c.tel?esc(c.tel):'<span class="pill p-warn">Falta</span>'}</td><td>${cnt(c.id)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Sin resultados.</td></tr>';
+  $("cbody").innerHTML=r.map(c=>`<tr class="click${c.id===selC?" sel":""}" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.name)}</b>${(()=>{try{return recInfo(c.id).rec?' <span class="pill p-info">Recurrente</span>':""}catch(_){return""}})()}<div class="muted">${esc(c.id)}</div></td><td>${esc(c.pais)}</td><td>${esc(c.tipo)}</td><td>${chs(c.id,c.canal)}</td><td>${c.tel?esc(c.tel):'<span class="pill p-warn">Falta</span>'}</td><td>${cnt(c.id)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Sin resultados.</td></tr>';
   document.querySelectorAll("#cbody tr.click").forEach(tr=>{const go=()=>{selC=tr.dataset.id;drawCli();drawDet();stackTables();if(innerWidth<=640)$("cdet").scrollIntoView({behavior:"smooth"})};tr.addEventListener("click",go);tr.addEventListener("keydown",e=>{if(e.key==="Enter")go()})})}
 function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filter(s=>s.id===c.id).sort((a,b)=>b.ci-a.ci);
-  $("cdet").innerHTML=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c.name)}</span>${window.BCG_ROL==="L"?"":'<button type="button" class="btn" id="cli-ed" style="min-height:36px;padding:0 16px;font-size:13px">Editar</button>'}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li>${(()=>{const e=estCli(c.id);return e?`<li><span class="muted">Estatus</span><span class="pill ${e.c}">${e.t}</span></li>`:""})()}<li><span class="muted">Canal</span><span>${[...new Set(h.map(chan))].join(" + ")||"–"}</span></li></ul><h2 style="font-size:20px;margin:12px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.${/cancel/i.test(s.st)?' <span class="pill p-off">Cancelada</span>':""}</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}`;
+  $("cdet").innerHTML=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c.name)}</span>${window.BCG_ROL==="L"?"":'<button type="button" class="btn" id="cli-ed" style="min-height:36px;padding:0 16px;font-size:13px">Editar</button>'}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li>${(()=>{const e=estCli(c.id);return e?`<li><span class="muted">Estatus</span><span class="pill ${e.c}">${e.t}</span></li>`:""})()}<li><span class="muted">Canal</span><span>${esc([...new Set(h.map(chan).concat(c.canal?[c.canal]:[]))].join(" + ")||"–")}</span></li></ul><h2 style="font-size:20px;margin:12px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.${/cancel/i.test(s.st)?' <span class="pill p-off">Cancelada</span>':""}</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}`;
   try{const eb=$("cdet").querySelector("#cli-ed");if(eb)eb.onclick=()=>editarCliente(c)}catch(e){errBanner(e)}}
 function editarCliente(c){
   if(!mcp||!CLH.length||!CLROW[c.id]){alert("Tocá Actualizar datos y probá de nuevo.");return}
-  const tipos=[["Futuro","Contacto (todavía no se alojó)"],["Anterior","Cliente anterior (ya se alojó)"]];
+  const tipos=[["Futuro","Contacto (todavía no se alojó)"],["Anterior","Cliente anterior (ya se alojó)"],["Consulta","Consulta (escribió por WhatsApp, sin reserva)"]];
   if(c.tipo&&!tipos.some(o=>o[0]===c.tipo))tipos.push([c.tipo,c.tipo]);
   mForm("Editar cliente",c.name+" · "+c.id,[{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456",v:c.tel||""},{id:"e",l:"Email",t:"email",v:c.mail||""},{id:"p",l:"País",v:c.pais||""},
-    {id:"y",l:"Tipo",sel:tipos,v:c.tipo||"Futuro"},{id:"o",l:"Observaciones",v:c.obs||""}],"Guardar cambios",async v=>{
+    {id:"y",l:"Tipo",sel:tipos,v:c.tipo||"Futuro"},{id:"o",l:"Observaciones",v:c.obs||""}].concat(CLH.indexOf("Canal")>=0?[{id:"k",l:"Canal (cómo llegó)",sel:CANALES.concat(c.canal&&!CANALES.some(o=>o[0]===c.canal)?[[c.canal,c.canal]]:[]),v:c.canal||""}]:[]),"Guardar cambios",async v=>{
     const dg=s=>String(s||"").replace(/\D/g,""),mail=v.e.toLowerCase(),r=CLROW[c.id];
     const dup=(CL||[]).find(x=>x.id!==c.id&&((dg(v.t).length>=8&&dg(x.tel)===dg(v.t))||(mail&&String(x.mail||"").trim().toLowerCase()===mail)));
     if(dup)throw new Error("Ese teléfono o email ya es de "+dup.name+" ("+dup.id+").");
@@ -2179,9 +2181,10 @@ function editarCliente(c){
     if(v.p!==(c.pais||"")){put("País de origen",v.p);put("Fuente país","Editado a mano desde el panel "+hoyS)}
     if(v.y!==(c.tipo||""))put("Tipo de cliente",v.y);
     if(v.o!==(c.obs||""))put("Observaciones",v.o);
+    if(v.k!==undefined&&v.k!==(c.canal||""))put("Canal",v.k);
     if(!ch.length)return;
     await Promise.all(ch);
-    c.tel=v.t;c.mail=v.e;c.pais=v.p;c.tipo=v.y;c.obs=v.o;
+    c.tel=v.t;c.mail=v.e;c.pais=v.p;c.tipo=v.y;c.obs=v.o;if(v.k!==undefined)c.canal=v.k;
     drawCli();drawDet();limMsg("Cliente "+c.id+" actualizado.")})}
 /* ===== Marketing (solo lectura) ===== */
 const MKCLEAN=60,MK={},MKWEB="https:\/\/belacembalogroup.com/atlantida";let MKALL=false;const MKOPEN=new Set(),MKMORE={};
