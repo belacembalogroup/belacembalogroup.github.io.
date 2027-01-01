@@ -71,7 +71,7 @@ td{padding:11px 10px;border-top:1px solid #eee7da;vertical-align:top}
 tr.sel td{background:#faf3e8}tr.click{cursor:pointer}tr.click:hover td{background:#fbf8f2}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .p-ok{background:#e6f0ea;color:#1f4d33}.p-warn{background:#faf3dc;color:#5c4708}.p-info{background:#eef2f3;color:#24343b}.p-off{background:#f1efe8;color:#5f5e5a}
-.p-air{border:1px solid #ff385c;color:#c4183c}.p-dir{border:1px solid #1f5fd1;color:#1f5fd1}
+.p-air{border:1px solid #ff385c;color:#c4183c}.p-wa{border:1px solid #1f9d55;color:#1f9d55}.p-dir{border:1px solid #1f5fd1;color:#1f5fd1}
 .p-red{background:#c62828;color:#fff}.p-bad{background:#fbeee9;color:#7a2f1f}
 .lim-ar{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#fff}.lim-ar>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px}.lim-ar>summary::-webkit-details-marker{display:none}
 .lim-ar .lt{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid #eee7da;font-size:14px}.lim-ar .lt input{width:22px;height:22px;flex:none;margin-top:1px}.lim-ar .lt.ok span{color:var(--soft);text-decoration:line-through}
@@ -2158,7 +2158,7 @@ function estCli(id){try{const h=ST.filter(s=>s.id===id);if(!h.length)return null
   return fut?{t:"Reserva confirmada",c:"p-ok"}:{t:"Reserva completada",c:"p-info"}}catch(_){return null}}
 function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
   const cnt=id=>ST.filter(s=>s.id===id&&!/cancel/i.test(s.st)).length;
-  const chs=(id,cn)=>{const u=[...new Set(ST.filter(s=>s.id===id).map(chan))],o=cn&&!u.includes(cn)?[cn]:[];return u.length||o.length?u.map(x=>`<span class="pill ${x==="Airbnb"?"p-air":"p-dir"}">${x}</span>`).concat(o.map(x=>`<span class="pill p-info">${esc(x)}</span>`)).join(" "):"–"};
+  const chs=(id,cn)=>{const u=[...new Set(ST.filter(s=>s.id===id).map(chan))],o=cn&&!u.includes(cn)?[cn]:[];return u.length||o.length?u.map(x=>`<span class="pill ${x==="Airbnb"?"p-air":"p-dir"}">${x}</span>`).concat(o.map(x=>`<span class="pill ${/^whatsapp$/i.test(x)?"p-wa":"p-info"}">${esc(x)}</span>`)).join(" "):"–"};
   const r=CL.filter(c=>!q||[c.name,c.pais,c.tel,c.mail].join(" ").toLowerCase().includes(q));
   $("cbody").innerHTML=r.map(c=>`<tr class="click${c.id===selC?" sel":""}" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.name)}</b>${(()=>{try{return recInfo(c.id).rec?' <span class="pill p-info">Recurrente</span>':""}catch(_){return""}})()}<div class="muted">${esc(c.id)}</div></td><td>${esc(c.pais)}</td><td>${esc(c.tipo)}</td><td>${chs(c.id,c.canal)}</td><td>${c.tel?esc(c.tel):'<span class="pill p-warn">Falta</span>'}</td><td>${cnt(c.id)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Sin resultados.</td></tr>';
   document.querySelectorAll("#cbody tr.click").forEach(tr=>{const go=()=>{selC=tr.dataset.id;drawCli();drawDet();stackTables();if(innerWidth<=640)$("cdet").scrollIntoView({behavior:"smooth"})};tr.addEventListener("click",go);tr.addEventListener("keydown",e=>{if(e.key==="Enter")go()})})}
