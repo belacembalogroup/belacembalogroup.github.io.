@@ -596,7 +596,10 @@ const montosLn=(s,k)=>{const e=parseFloat(estadiaDe(s.precio));if(!e||k<1||k>9)r
 const pisa=(a,b,c,d)=>a&&b&&c&&d&&+a<+d&&+c<+b;
 function conflictos(s){const out=[];if(ST)ST.forEach(x=>{if(x.sol&&x.name===s.nombre&&+x.ci===+s.ci&&+x.co===+s.co)return;if(/cancel/i.test(x.st||""))return;if(pisa(s.ci,s.co,x.ci,x.co))out.push({r:1,t:(x.src||"Reserva")+" · "+(x.name||"")+" · "+fd(x.ci)+" → "+fd(x.co)})});
   if(SO)SO.forEach(x=>{if(x.row===s.row||x.dup||x.desc)return;if(pisa(s.ci,s.co,x.ci,x.co))out.push({r:0,t:"Otra solicitud: "+x.nombre+" · "+fd(x.ci)+" → "+fd(x.co)})});return out}
-const waLink=t=>{t=String(t||"");let d=t.replace(/\D/g,"").replace(/^00/,"");return d.length>=8?`<a href="https://wa.me/${d}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline" title="Abrir WhatsApp">${esc(t)} \uD83D\uDCAC</a>`:esc(t)};
+const WA_MOV=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
+const waUrl=(d,tx)=>WA_MOV?"https:\/\/wa.me/"+d+(tx?"?text="+tx:""):"whatsapp:\/\/send?"+(d?"phone="+d:"")+(tx?(d?"&":"")+"text="+tx:"");
+const waAbrir=u=>{if(WA_MOV){window.open(u,"_blank","noopener");return}const a=document.createElement("a");a.href=u;a.target="_top";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()};
+const waLink=t=>{t=String(t||"");let d=t.replace(/\D/g,"").replace(/^00/,"");return d.length>=8?`<a href="${waUrl(d,"")}" target="${WA_MOV?"_blank":"_top"}" rel="noopener" style="color:inherit;text-decoration:underline" title="Abrir WhatsApp">${esc(t)} \uD83D\uDCAC</a>`:esc(t)};
 const mailLink=m=>/^[^\s@]+@[^\s@]+$/.test(m)?`<a href="mailto:${esc(m)}" style="color:inherit;text-decoration:underline" title="Escribir email">${esc(m)} ✉️</a>`:esc(m);
 const colL=i=>String.fromCharCode(65+i);
 const RE_PRUEBA=/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])(tests?|pruebas?)(?![a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1])/i,pruebaTag=s=>s.prueba?' <span class="pill p-off">PRUEBA</span>':"";
@@ -2316,8 +2319,8 @@ document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkw],[
   const id=t.dataset.mkw||t.dataset.mkl,m=MK[id];if(!m)return;
   if(t.dataset.mkl){m.l=m.l==="es"?"en":m.l==="en"?"pt":"es";const b=$("mkb-"+id);if(b)b.innerHTML=mkBtns(id);return}
   const d=String(m.tel||"").replace(/\D/g,"").replace(/^00/,"");
-  const tx=encodeURIComponent(m.f(m.l)),mov=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
-  window.open(mov?"https:\/\/wa.me/"+(d.length>=8?d:"")+"?text="+tx:"https:\/\/web.whatsapp.com/send?"+(d.length>=8?"phone="+d+"&":"")+"text="+tx,"_blank","noopener");
+  const tx=encodeURIComponent(m.f(m.l));
+  waAbrir(waUrl(d.length>=8?d:"",tx));
   if(mkSent(m.k)!==ymd(today))mkMarcar(id,true)}catch(err){errBanner(err)}});
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.mkg){if(d.open)MKOPEN.add(d.dataset.mkg);else MKOPEN.delete(d.dataset.mkg)}},true);
 document.addEventListener("change",e=>{try{const c=e.target.closest("input[data-mks]");if(!c||!$("v-marketing")||$("v-marketing").hidden)return;c.disabled=true;mkMarcar(c.dataset.mks,c.checked)}catch(err){errBanner(err)}});
