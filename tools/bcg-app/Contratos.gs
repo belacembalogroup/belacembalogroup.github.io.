@@ -24,7 +24,7 @@ var ERIKA = { nombre: 'Erika Bela Silveira', email: 'casabelacembalo+erika@gmail
 var EMAIL_CONTACTO = 'reservas@belacembalogroup.com';
 var EMAIL_CONTACTO_EN = 'reservations@belacembalogroup.com';
 function emailContacto_(idioma) { return idioma === 'en' ? EMAIL_CONTACTO_EN : EMAIL_CONTACTO; }
-var EMAIL_WA_TEL = '16672041266';
+var EMAIL_WA_TEL = '14108414952';
 var EMAIL_ICONO_MAIL = 'https://belacembalogroup.com/atlantida/email-icon-mail.png';
 var EMAIL_ICONO_WA = 'https://belacembalogroup.com/atlantida/email-icon-wa.png';
 var ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -108,7 +108,7 @@ function generarCodigo_(anio) {
 
 /* ---------- Montos y formato ---------- */
 
-// Telefono con + y solo digitos (ej. +16672041266)
+// Telefono con + y solo digitos (ej. +14108414952)
 function telFmt_(t) {
   var d = String(t || '').replace(/[^\d]/g, '');
   return d ? '+' + d : '';
@@ -406,7 +406,7 @@ function emailHtml_(o) {
     (o.sinBoton ? '<tr><td style="padding:0 0 24px"></td></tr>' : '<tr><td align="center" style="padding:' + (o.pdfUrl ? '12' : '20') + 'px 32px 30px"><a href="' + htmlEsc_(o.url) + '" style="display:inline-block;' + (o.pdfUrl ? 'background:#ffffff;color:#1F2A33;border:1px solid #1F2A33;padding:12px 30px' : 'background:#1F2A33;color:#ffffff;padding:13px 30px') + ';text-decoration:none;font:14px Arial,Helvetica,sans-serif;border-radius:999px">' + htmlEsc_(o.boton || t.boton) + '</a></td></tr>') +
     '<tr><td align="center" style="background:#f6f3ee;padding:18px 24px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6b7078">Casa Bela Cembalo - Atlántida<br>' +
     '<a href="mailto:' + emailContacto_(o.idioma) + '" style="color:#6b7078;text-decoration:none"><img src="' + EMAIL_ICONO_MAIL + '" width="14" height="14" alt="" style="vertical-align:middle;border:0;margin-right:5px">' + emailContacto_(o.idioma) + '</a><br>' +
-    '<a href="https://wa.me/' + EMAIL_WA_TEL + '" style="color:#6b7078;text-decoration:none"><img src="' + EMAIL_ICONO_WA + '" width="14" height="14" alt="" style="vertical-align:middle;border:0;margin-right:5px">WhatsApp +1 667 204 1266</a></td></tr>' +
+    '<a href="https://wa.me/' + EMAIL_WA_TEL + '" style="color:#6b7078;text-decoration:none"><img src="' + EMAIL_ICONO_WA + '" width="14" height="14" alt="" style="vertical-align:middle;border:0;margin-right:5px">WhatsApp +1 410 841 4952</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
@@ -1667,7 +1667,7 @@ var TEXTO_CONTRATO = {
   "sub": "Con fines turísticos – Casa Bela Cembalo, Atlántida",
   "intro": [
    "En Atlántida, en la fecha de firma indicada en el cuadro Datos del Arrendatario y de la reserva, comparecen:",
-   "POR UNA PARTE (Arrendadora): Erika Analia Bela Silveira, cédula de identidad 3.507.051-1, con domicilio en Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, titular de Casa Bela Cembalo – Atlántida, integrante de Bela Cembalo Group. Contacto para la reserva y la estadía: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email reservas@belacembalogroup.com.",
+   "POR UNA PARTE (Arrendadora): Erika Analia Bela Silveira, cédula de identidad 3.507.051-1, con domicilio en Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, titular de Casa Bela Cembalo – Atlántida, integrante de Bela Cembalo Group. Contacto para la reserva y la estadía: Ezequiel Cembalo, WhatsApp +1 410 841 4952, email reservas@belacembalogroup.com.",
    "POR OTRA PARTE (Arrendatario): la persona identificada en el cuadro siguiente."
   ],
   "cuadroTit": "DATOS DEL ARRENDATARIO Y DE LA RESERVA",
@@ -1778,7 +1778,7 @@ var TEXTO_CONTRATO = {
   "sub": "For tourist purposes – Casa Bela Cembalo, Atlántida",
   "intro": [
    "In Atlántida, on the signing date shown in the Tenant and Booking Details table, the following parties appear:",
-   "ON THE ONE HAND (Landlord): Erika Analia Bela Silveira, Uruguayan identity card 3.507.051-1, domiciled at Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, owner of Casa Bela Cembalo – Atlántida, a member of Bela Cembalo Group. Contact for the booking and the stay: Ezequiel Cembalo, WhatsApp +1 667 204 1266, email reservations@belacembalogroup.com.",
+   "ON THE ONE HAND (Landlord): Erika Analia Bela Silveira, Uruguayan identity card 3.507.051-1, domiciled at Calle 9 54 y Rambla, Atlántida, Canelones, Uruguay, owner of Casa Bela Cembalo – Atlántida, a member of Bela Cembalo Group. Contact for the booking and the stay: Ezequiel Cembalo, WhatsApp +1 410 841 4952, email reservations@belacembalogroup.com.",
    "ON THE OTHER HAND (Tenant): the person identified in the following table."
   ],
   "cuadroTit": "TENANT AND BOOKING DETAILS",
@@ -1889,7 +1889,7 @@ var TEXTO_CONTRATO = {
   "sub": "Para fins turísticos – Casa Bela Cembalo, Atlántida",
   "intro": [
    "Em Atlántida, na data de assinatura indicada no quadro Dados do Locatário e da reserva, comparecem:",
-   "DE UM LADO (Locadora): Erika Analia Bela Silveira, cédula de identidade uruguaia 3.507.051-1, com domicílio em Calle 9 54 y Rambla, Atlántida, Canelones, Uruguai, titular da Casa Bela Cembalo – Atlántida, integrante do Bela Cembalo Group. Contato para a reserva e a estadia: Ezequiel Cembalo, WhatsApp +1 667 204 1266, e-mail reservas@belacembalogroup.com.",
+   "DE UM LADO (Locadora): Erika Analia Bela Silveira, cédula de identidade uruguaia 3.507.051-1, com domicílio em Calle 9 54 y Rambla, Atlántida, Canelones, Uruguai, titular da Casa Bela Cembalo – Atlántida, integrante do Bela Cembalo Group. Contato para a reserva e a estadia: Ezequiel Cembalo, WhatsApp +1 410 841 4952, e-mail reservas@belacembalogroup.com.",
    "DE OUTRO LADO (Locatário): a pessoa identificada no quadro a seguir."
   ],
   "cuadroTit": "DADOS DO LOCATÁRIO E DA RESERVA",
