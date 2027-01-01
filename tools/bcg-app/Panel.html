@@ -19,6 +19,7 @@ aside .prop select{display:block;width:100%;margin-top:6px;padding:10px 12px;bor
 aside .prop span{display:block;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:500;font-size:14px}
 aside .firma{text-align:center;font-size:12px;line-height:1.55;color:rgba(255,255,255,.55);margin-top:2px}aside .firma b{display:block;color:rgba(255,255,255,.8);font-weight:600;letter-spacing:.02em}
 @media(max-width:640px){aside .firma{display:none}}
+.mpie{display:none}@media(max-width:640px){.mpie{display:block;text-align:center;padding:22px 0 14px;font-size:12px;line-height:1.55;color:var(--soft)}.mpie .soc2{display:flex;justify-content:center;gap:12px;margin-bottom:10px}.mpie .soc2 a{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);color:var(--ink);background:#fff}.mpie .soc2 svg{width:26px;height:26px;display:block}.mpie b{display:block;color:var(--ink);font-weight:600}}@media print{.mpie{display:none!important}}
 aside .soc{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:6px}aside .soc a{display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:16px;border:1px solid rgba(255,255,255,.2);color:#fff}aside .soc a:hover,aside .soc a:focus-visible{background:rgba(255,255,255,.12)}aside .soc svg{width:34px;height:34px;display:block}@media(max-width:640px){aside .soc{display:none}}
 @media(max-width:640px){aside{padding:12px 12px 8px;gap:8px}aside img{width:130px}aside .prop{display:none}aside nav .ng{display:none}aside nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}aside nav button{white-space:nowrap;flex:none;min-height:40px;padding:0 14px;background:rgba(255,255,255,.08)}aside nav button[aria-current=page]{background:#fff;color:#081014}}
 nav{display:flex;flex-direction:column;gap:4px}
@@ -441,6 +442,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
     <p class="muted">Envíos de Zoho Sign (contratos y guías). Los contratos nuevos se siguen generando con la palabra clave en la charla del contrato.</p>
     <div class="tbl"><table><thead><tr><th>Documento</th><th>Huésped</th><th>Creado</th><th>Estado</th><th>Contrato</th></tr></thead><tbody id="zbody"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
   </section>
+  <footer class="mpie"><div class="soc2" id="mpie-soc"></div><b>Bela Cembalo Group</b>Panel v<span id="pver2">1.0</span> · Diseñado por Ezequiel Cembalo</footer>
 </main>
 <div id="as-panel" role="dialog" aria-label="Asistente" hidden>
   <div class="ash"><h2>Asistente</h2><button type="button" class="asc" id="as-x" aria-label="Cerrar el asistente">✕</button></div>
@@ -2643,7 +2645,7 @@ async function cargarPriv(){try{let r=(await mcp.callTool("Privado","modulo",{})
   if(r.js)new Function("root",r.js)(cont)}catch(e){errBanner(e)}}
 function cartelModo(){try{if(!mcp)return;mcp.callTool("BCG","modoEstado",{}).then(r=>{try{const p=pj(r.payload)||{},m=$("modo");if(!m||typeof p.prueba!=="boolean")return;m.innerHTML='<i></i>'+(p.prueba?"Modo prueba":"En vivo");m.className=p.prueba?"t":"";m.style.display="inline-flex"}catch(e){}}).catch(()=>{})}catch(e){}}
 
-const PANEL_VERSION="1.0";try{$("pver").textContent=PANEL_VERSION}catch(_){}
+const PANEL_VERSION="1.0";try{$("pver").textContent=PANEL_VERSION;$("pver2").textContent=PANEL_VERSION;$("mpie-soc").innerHTML=document.querySelector("aside .soc").innerHTML}catch(_){}
 // ---- Asistente (solo lectura) ----
 try{(function(){
   const AH=[];let busy=false;
