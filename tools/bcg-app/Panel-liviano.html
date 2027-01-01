@@ -268,7 +268,7 @@ html.dark aside,html.dark #pin,html.dark iframe,html.dark .cd.oa,html.dark .cd.o
   <div class="top"><div><span class="sub" id="today"></span><h1 id="vt">Hoy</h1></div><div class="acts"><span id="hola" style="display:none"></span><span id="modo" style="display:none"></span><span id="acts-p" style="display:contents"><button class="btn" id="bver" type="button">Abrir en PDF</button><button class="btn" id="bpdf" type="button">Descargar PDF</button></span><span class="rld"><button class="btn" id="reload" type="button">Actualizar datos</button><span id="upd"></span></span></div></div>
   <div class="msg" id="gmsg" hidden></div>
 
-  <style>#h-gocli,.h-gocli2{display:inline-block;padding:7px 4px}.mk-sum{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;list-style:none}.mk-sum::-webkit-details-marker{display:none}.mk-sum h2{margin:0;flex:1}.mk-sum::after,.mk-g::after{order:2;content:"▾";color:var(--soft);margin-left:8px}details:not([open])>.mk-sum::after,details:not([open])>.mk-g::after{content:"▸"}.mk-g{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:8px 0}.mk-g::-webkit-details-marker{display:none}.mk-g>span:first-child{flex:1}</style>
+  <style>#h-gocli,.h-gocli2{display:inline-block;padding:7px 4px}details:not([open])>.mk-sum>div[id^="mk-"]{display:none!important}.mk-sum{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;list-style:none}.mk-sum::-webkit-details-marker{display:none}.mk-sum h2{margin:0;flex:1}.mk-sum::after,.mk-g::after{order:2;content:"▾";color:var(--soft);margin-left:8px}details:not([open])>.mk-sum::after,details:not([open])>.mk-g::after{content:"▸"}.mk-g{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:8px 0}.mk-g::-webkit-details-marker{display:none}.mk-g>span:first-child{flex:1}</style>
   <section id="v-marketing" hidden>
     <p class="muted">Solo lectura: no envía nada. El botón WhatsApp abre el chat con el mensaje escrito y marca la fila como enviada (gris); si destildás la casilla, vuelve a quedar pendiente. Los textos son los definidos por la charla BCG Marketing.</p>
     <div class="card"><details><summary class="mk-sum"><h2>Volver a invitar clientes</h2><span class="pill p-warn" id="mk-inv-c" hidden></span><div id="mk-inv-p" hidden style="flex:1 1 100%;order:3;margin-top:6px"></div></summary><p class="muted" id="mk-inv-n" style="margin:0 0 8px"></p><div id="mk-inv"></div></details></div>
@@ -2252,7 +2252,7 @@ function mkLibMulti(gs,pn,l,nom){const M={es:["Ene","Feb","Mar","Abr","May","Jun
 function mkBtns(id){return`<button type="button" class="btn" data-mkw="${id}" style="min-height:34px;padding:0 14px;font-size:13px">WhatsApp</button><button type="button" class="btn" data-mkl="${id}" style="min-height:34px;padding:0 12px;font-size:13px" title="Cambiar idioma">${(MK[id].l||"es").toUpperCase()}</button>`}
 function mkSent(k){const r=VISTOS&&VISTOS.find(x=>String(x[0]||"").replace(/^'/,"")===k);return r&&r[1]?String(r[1]).replace(/^'/,""):""}
 const mkWa=s=>esc(String(s)).replace(/\*([^*\n]+)\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
-const MKSOPEN=new Set();
+const MKSOPEN=new Set();let MKINI=0;
 function mkSplit(id){const box=$(id);if(!box)return;const rows=[].slice.call(box.querySelectorAll(":scope > [data-mkrow]")),sent=rows.filter(r=>r.dataset.sent==="1"),pend=rows.length-sent.length;if(!sent.length)return;
   sent.sort((a,b)=>a.dataset.d<b.dataset.d?1:a.dataset.d>b.dataset.d?-1:0);
   const dt=document.createElement("details");dt.dataset.mksent=id;if(MKSOPEN.has(id))dt.open=true;dt.style.marginTop="12px";
@@ -2305,14 +2305,14 @@ function drawMkt(){if(!CL||!ST){["mk-inv","mk-lib","mk-res","mk-con","mk-lic","m
   $("mk-lic-n").textContent=inc.length?(licAll.length?licAll.length+" persona"+(licAll.length>1?"s":"")+" que consultó y nunca reservó (consultas de WhatsApp y de la web; sin clientes anteriores ni Airbnb). Máximo un mensaje cada 30 días por persona.":"No hay consultas para ofrecer ahora."):"No hay fechas libres reservables en los próximos 5 meses.";
   $("mk-lic").innerHTML=licShown.map((o,j)=>{const id="q"+j;MK[id]={l:mkConLang(o),tel:o.tel,k:o.lk,ks:o.lks,f:x=>mkLicMsg(o,x,inc,minP)};
     return mkRow(`<b>${esc(o.name||"–")}</b> <span class="muted">${esc(o.pais||"")}</span><div class="muted">${o.kind==="wa"?"Consulta por WhatsApp":"Solicitud de la web"}${o.age!==null?" · consultó hace "+o.age+" día"+(o.age===1?"":"s"):""}</div>`,id)}).join("")+(licU.length>20?`<div style="margin-top:10px"><button type="button" class="btn" data-mkmore="lic">${MKMORE.lic?"Ver menos":"Ver todos ("+licU.length+")"}</button></div>`:"");
-  const setC=(id,n,tx)=>{const e=$(id);if(e){e.hidden=!n;e.textContent=n?n+" "+tx:""}};
+  const setC=(id,n,tx)=>{const e=$(id);if(e){e.hidden=false;e.className="pill "+(n?"p-warn":"p-off");e.textContent=n+" "+tx}};
   const setP=(id,tx)=>{const e=$(id);if(e){e.hidden=!tx;e.innerHTML=tx?'<span class="muted" style="font-size:12px">Mensaje de ejemplo:</span><div style="margin-top:4px;max-width:520px;background:#d9fdd3;color:#111;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4">'+mkWa(tx)+"</div>":""}};
   const i0=invS.find(o=>!mkSent("mk|inv|"+o.c.id))||invS[0],r0=rs[0],rc=r0?((CL||[]).find(x=>x.id===r0.id)||{}):{};
   setP("mk-inv-p",i0?mkFill(MKT.inv.es,{nombre:mkNom(i0.c.name),web:MKWEB}):"");setP("mk-lib-p",libPrev);setP("mk-res-p",r0?mkResMsg(r0,"es"):"");
   setC("mk-inv-c",inv.filter(o=>!mkSent("mk|inv|"+o.c.id)).length,"por enviar");setC("mk-lib-c",arr.filter(o=>!libEnv(o.c)).length,"por enviar");setC("mk-res-c",rs.filter(s=>!mkSent("mk|res|"+String(s.cod||"")+"|"+ymd(s.co)+"|"+String(s.name||""))).length,"por enviar");
   {const c0=conL.find(o=>!o.env);setP("mk-con-p",c0?mkConMsg(c0,"es",inc,minP):"");setC("mk-con-c",conL.filter(o=>!o.env).length,"por enviar")}
   {const l0=licU[0];setP("mk-lic-p",l0?mkLicMsg(l0,"es",inc,minP):"");setC("mk-lic-c",licU.length,"por enviar")}
-  $("mk-cal").innerHTML=mkCal();["mk-inv","mk-lib","mk-res","mk-con","mk-lic"].forEach(mkSplit)}
+  $("mk-cal").innerHTML=mkCal();["mk-inv","mk-lib","mk-res","mk-con","mk-lic"].forEach(mkSplit);if(!MKINI){MKINI=1;document.querySelectorAll("#v-marketing > .card > details").forEach(x=>{x.open=false})}}
 document.addEventListener("click",e=>{try{const t=e.target.closest("[data-mkw],[data-mkl],[data-mkmore],#mk-todos");if(!t||!$("v-marketing")||$("v-marketing").hidden)return;
   if(t.id==="mk-todos"){MKALL=!MKALL;drawMkt();return}
   if(t.dataset.mkmore){MKMORE[t.dataset.mkmore]=!MKMORE[t.dataset.mkmore];drawMkt();return}
