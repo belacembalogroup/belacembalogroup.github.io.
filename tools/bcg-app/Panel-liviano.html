@@ -531,7 +531,7 @@ const get=async(range,id)=>{const k=(id||SHEET)+"|"+range,p=PRE[k];if(p){delete 
 /* Trae todos los rangos del arranque en UNA sola consulta al servidor; si falla, cada get() pide el suyo como antes. */
 let GRS={};
 const F2=/^(Respaldos|Accesos|Documentos|'Precios Airbnb'|'Hoja 1')/;
-const PQ=()=>[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:N1500"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:AD600"],[SHEET,"'Reseñas Airbnb'!A2:D200"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
+const PQ=()=>[[SHEET,"Estadias!A1:T400"],[SHEET,"Clientes!A1:P1500"],[SHEET,"'Tipo de cambio'!A1:C300"],[GID,"'2025'!A1:Q60"],[GID,"'2026'!A1:Q60"],[GID,"'2027'!A1:Q60"],[SHEET,"'Visitas Airbnb'!A1:G60"],[SHEET,"Respaldos!A1:D60"],[SHEET,"Pendientes!A2:C100"],[SHEET,"Accesos!A1:C400"],[SOLSH,"A1:AD600"],[SHEET,"'Reseñas Airbnb'!A2:D200"],[SHEET,"'Rutina mensual'!A2:D100"],[SHEET,"'Avisos vistos'!A2:C500"],[SHEET,"'Avisos propios'!A2:C200"],[SHEET,"Documentos!A1:K300"],[SHEET,"'Precios Airbnb'!A1:F2000"],[RESENAS,"'Hoja 1'!A1:K400"]];
 Object.defineProperty(window,"PREQ",{get:()=>PQ().map(x=>({spreadsheetId:x[0],range:x[1]}))});
 async function prefetch(fase,fresh){try{
   const q=PQ();
@@ -545,7 +545,7 @@ async function loadAll(fresh,auto){
   try{if(!sessionStorage.getItem("bcg_hojas")){await Promise.all(["Avisos vistos","Avisos propios"].map(n=>mcp.callTool("BCG","asegurarHoja",{nombre:n}).catch(()=>{})));sessionStorage.setItem("bcg_hojas","1")}}catch(_){}
   await prefetch(1,fresh);
   try{
-    const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:N1500")]);
+    const [e,c]=await Promise.all([get("Estadias!A1:T400"),get("Clientes!A1:P1500")]);
     try{const tc=await get("'Tipo de cambio'!A1:C300");tc.slice(1).forEach(r=>{const y=+r[0],m=(+r[1])-1,t=String(r[2]||"").trim(),v=t.indexOf(",")>=0?num(t):parseFloat(t);if(y>=2000&&m>=0&&m<12&&v>0){(TCM[y]=TCM[y]||[])[m]=v}})}catch(_){}
     if(!(auto&&!GFAIL&&Object.keys(GRS).length)){try{const yy=[2025,2026,2027],rs=await Promise.all(yy.map(y=>get("'"+y+"'!A1:Q60",GID)));GRS={};yy.forEach((y,i)=>GRS[y]=rs[i]);gLoad(yy,rs);GFAIL=false}catch(_){GFAIL=true}}
     try{const vr=await get("'Visitas Airbnb'!A1:G60");VIS={};SUP={};vr.slice(1).forEach(r=>{const y=vnum(r[0]),m=vnum(r[1])-1;if(y>=2000&&m>=0&&m<12&&(r[2]!==""||r[3]!=="")&&(r[2]!=null||r[3]!=null))VIS[y*100+m]={v:vnum(r[2]),r:vnum(r[3])}});vr.slice(1).forEach(r=>{const k=String(r[5]||"").trim();if(k&&r[6]!=null&&String(r[6]).trim()!=="")SUP[k]=String(r[6]).trim()})}catch(_){VIS={};SUP={}}
@@ -560,7 +560,7 @@ async function loadAll(fresh,auto){
       net:String(r[ix("Neto con ajustes USD")]||"").trim()!==""?num(r[ix("Neto con ajustes USD")]):num(r[ix("Neto anfitrión esperado USD")]),pay:r[ix("Pago Airbnb enviado")]||"",bank:r[ix("Banco acreditado")]||"",st:r[ix("Estado reserva")]||"",src:r[ix("Fuente")]||"",obs:r[ix("Observaciones")]||"",bk:pd(r[ix("Fecha de reserva")]),br:num(r[ix("Ingresos brutos USD")]),cm:num(r[ix("Comisión Airbnb USD")]),aj:num(r[ix("Ajuste resolución USD")])}));
     const HC=c[0]||[],jx=n=>HC.indexOf(n);
     ESTH=H.slice();ESN=e.length;CLH=HC.slice();CLN=c.length;CLROW={};c.slice(1).forEach((r,i)=>{if(r[0])CLROW[r[0]]=i+2});ESTROW={};EIDC=ix("ID cliente");e.slice(1).forEach((r,i)=>{const k=r[ix("Código Airbnb")];if(k)ESTROW[k]=i+2});
-    CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||"",estp:r[jx("Estado país")]||"",canal:r[jx("Canal")]||""}));
+    CL=c.slice(1).filter(r=>r[0]).map(r=>({id:r[jx("ID cliente")],name:r[jx("Nombre y apellido")],tel:r[jx("Teléfono completo")]||"",mail:r[jx("Email")]||"",pais:r[jx("País de origen")]||"",tipo:r[jx("Tipo de cliente")]||"",obs:r[jx("Observaciones")]||"",org:r[jx("Origen del dato")]||"",estp:r[jx("Estado país")]||"",canal:r[jx("Canal")]||"",idioma:/^(es|en|pt)$/i.test(String(r[jx("Idioma")]||"").trim())?String(r[jx("Idioma")]).trim().toUpperCase():"",idiomaO:r[jx("Idioma origen")]||""}));
   }catch(err){$("gmsg").hidden=false;$("gmsg").textContent=why(err);return}
   try{const fx=async y=>{const v=GRS[y]||await get("'"+y+"'!A1:O60",GASTOS);return v.find(r=>gNorm(r[0])==="TOTALES")||[]};const A=await fx(SEASON-1),B=await fx(SEASON);
     GA=[A[13],A[14],B[1],B[2],B[3],B[4],B[5],B[6],B[9],B[10],B[11],B[12]].map(num)}catch(_){GA=null}
@@ -2069,7 +2069,7 @@ async function altaCliente(v,tipo,origen,obs){
   if(v.p){o["País de origen"]=v.p;o["Fuente país"]="Cargado a mano desde el panel "+hoyS}
   else{const pt=v.t?paisTel(v.t):null;if(pt){o["País de origen"]=pt.pais;o["Fuente país"]="Prefijo internacional de teléfono ("+pt.pref+") cargado desde el panel "+hoyS;o["Estado país"]="Inferido por teléfono; origen/nacionalidad NO confirmados"}}
   await mWr("Clientes!A"+r+":"+colL(CLH.length-1)+r,[CLH.map(h=>o[h]||"")]);
-  CL.push({id,name:v.n,tel:v.t||"",mail:v.e||"",pais:v.p||"",tipo,obs:obs||"",org:origen,estp:"",canal:v.k||""});CLN=r;
+  CL.push({id,name:v.n,tel:v.t||"",mail:v.e||"",pais:v.p||"",tipo,obs:obs||"",org:origen,estp:"",canal:v.k||"",idioma:"",idiomaO:""});CLN=r;
   return{id,nombre:v.n,nuevo:true}}
 function nuevoCliente(){
   mForm("Agregar cliente","Se guarda en la planilla Clientes. No hace falta ninguna reserva, fecha ni monto.",[{id:"n",l:"Nombre y apellido",req:1},{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456"},{id:"e",l:"Email",t:"email"},{id:"p",l:"País (si lo sabés)"},
@@ -2166,14 +2166,14 @@ function drawCli(){if(!CL)return;const q=$("q").value.trim().toLowerCase();
   $("cbody").innerHTML=r.map(c=>`<tr class="click${c.id===selC?" sel":""}" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.name)}</b>${(()=>{try{return recInfo(c.id).rec?' <span class="pill p-info">Recurrente</span>':""}catch(_){return""}})()}<div class="muted">${esc(c.id)}</div></td><td>${esc(c.pais)}</td><td>${esc(c.tipo)}</td><td>${chs(c.id,c.canal)}</td><td>${c.tel?esc(c.tel):'<span class="pill p-warn">Falta</span>'}</td><td>${cnt(c.id)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Sin resultados.</td></tr>';
   document.querySelectorAll("#cbody tr.click").forEach(tr=>{const go=()=>{selC=tr.dataset.id;drawCli();drawDet();stackTables();if(innerWidth<=640)$("cdet").scrollIntoView({behavior:"smooth"})};tr.addEventListener("click",go);tr.addEventListener("keydown",e=>{if(e.key==="Enter")go()})})}
 function drawDet(){const c=CL.find(x=>x.id===selC);if(!c)return;const h=ST.filter(s=>s.id===c.id).sort((a,b)=>b.ci-a.ci);
-  $("cdet").innerHTML=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c.name)}</span>${window.BCG_ROL==="L"?"":'<button type="button" class="btn" id="cli-ed" style="min-height:36px;padding:0 16px;font-size:13px">Editar</button>'}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li>${(()=>{const e=estCli(c.id);return e?`<li><span class="muted">Estatus</span><span class="pill ${e.c}">${e.t}</span></li>`:""})()}<li><span class="muted">Canal</span><span>${esc([...new Set(h.map(chan).concat(c.canal?[c.canal]:[]))].join(" + ")||"–")}</span></li></ul><h2 style="font-size:20px;margin:12px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.${/cancel/i.test(s.st)?' <span class="pill p-off">Cancelada</span>':""}</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}`;
+  $("cdet").innerHTML=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c.name)}</span>${window.BCG_ROL==="L"?"":'<button type="button" class="btn" id="cli-ed" style="min-height:36px;padding:0 16px;font-size:13px">Editar</button>'}</h2><ul class="list"><li><span class="muted">País</span><span>${esc(c.pais||"–")}</span></li><li><span class="muted">Teléfono</span><span>${esc(c.tel||"Falta")}</span></li><li><span class="muted">Email</span><span>${esc(c.mail||"–")}</span></li><li><span class="muted">Tipo</span><span>${esc(c.tipo||"–")}</span></li>${(()=>{const e=estCli(c.id);return e?`<li><span class="muted">Estatus</span><span class="pill ${e.c}">${e.t}</span></li>`:""})()}<li><span class="muted">Canal</span><span>${esc([...new Set(h.map(chan).concat(c.canal?[c.canal]:[]))].join(" + ")||"–")}</span></li>${CLH.indexOf("Idioma")>=0?`<li><span class="muted">Idioma</span><span>${esc(c.idioma?c.idioma+(/^auto/i.test(c.idiomaO||"")?" (automático)":" (manual)"):"–")}</span></li>`:""}</ul><h2 style="font-size:20px;margin:12px 0 6px">Historial</h2><ul class="list">${h.map(s=>`<li><span>${esc(fd(s.ci))} → ${esc(fd(s.co))}</span><span>${chan(s)} · ${s.n} n.${/cancel/i.test(s.st)?' <span class="pill p-off">Cancelada</span>':""}</span></li>`).join("")||'<li class="muted">Sin estadías.</li>'}</ul>${c.obs?`<p class="muted" style="margin-top:10px">${esc(c.obs)}</p>`:""}`;
   try{const eb=$("cdet").querySelector("#cli-ed");if(eb)eb.onclick=()=>editarCliente(c)}catch(e){errBanner(e)}}
 function editarCliente(c){
   if(!mcp||!CLH.length||!CLROW[c.id]){alert("Tocá Actualizar datos y probá de nuevo.");return}
   const tipos=[["Futuro","Contacto (todavía no se alojó)"],["Anterior","Cliente anterior (ya se alojó)"],["Consulta","Consulta (escribió por WhatsApp, sin reserva)"]];
   if(c.tipo&&!tipos.some(o=>o[0]===c.tipo))tipos.push([c.tipo,c.tipo]);
   mForm("Editar cliente",c.name+" · "+c.id,[{id:"t",l:"Teléfono con código de país",ph:"+598 99 123 456",v:c.tel||""},{id:"e",l:"Email",t:"email",v:c.mail||""},{id:"p",l:"País",v:c.pais||""},
-    {id:"y",l:"Tipo",sel:tipos,v:c.tipo||"Futuro"},{id:"o",l:"Observaciones",v:c.obs||""}].concat(CLH.indexOf("Canal")>=0?[{id:"k",l:"Canal (cómo llegó)",sel:CANALES.concat(c.canal&&!CANALES.some(o=>o[0]===c.canal)?[[c.canal,c.canal]]:[]),v:c.canal||""}]:[]),"Guardar cambios",async v=>{
+    {id:"y",l:"Tipo",sel:tipos,v:c.tipo||"Futuro"},{id:"o",l:"Observaciones",v:c.obs||""}].concat(CLH.indexOf("Canal")>=0?[{id:"k",l:"Canal (cómo llegó)",sel:CANALES.concat(c.canal&&!CANALES.some(o=>o[0]===c.canal)?[[c.canal,c.canal]]:[]),v:c.canal||""}]:[]).concat(CLH.indexOf("Idioma")>=0?[{id:"i",l:"Idioma de los mensajes",sel:[["","— sin dato —"],["ES","Español"],["EN","Inglés"],["PT","Portugués"]],v:c.idioma||""}]:[]),"Guardar cambios",async v=>{
     const dg=s=>String(s||"").replace(/\D/g,""),mail=v.e.toLowerCase(),r=CLROW[c.id];
     const dup=(CL||[]).find(x=>x.id!==c.id&&((dg(v.t).length>=8&&dg(x.tel)===dg(v.t))||(mail&&String(x.mail||"").trim().toLowerCase()===mail)));
     if(dup)throw new Error("Ese teléfono o email ya es de "+dup.name+" ("+dup.id+").");
@@ -2185,9 +2185,10 @@ function editarCliente(c){
     if(v.y!==(c.tipo||""))put("Tipo de cliente",v.y);
     if(v.o!==(c.obs||""))put("Observaciones",v.o);
     if(v.k!==undefined&&v.k!==(c.canal||""))put("Canal",v.k);
+    if(v.i!==undefined&&v.i!==(c.idioma||"")){put("Idioma",v.i);put("Idioma origen",v.i?"manual":"")}
     if(!ch.length)return;
     await Promise.all(ch);
-    c.tel=v.t;c.mail=v.e;c.pais=v.p;c.tipo=v.y;c.obs=v.o;if(v.k!==undefined)c.canal=v.k;
+    c.tel=v.t;c.mail=v.e;c.pais=v.p;c.tipo=v.y;c.obs=v.o;if(v.k!==undefined)c.canal=v.k;if(v.i!==undefined&&v.i!==(c.idioma||"")){c.idioma=v.i;c.idiomaO=v.i?"manual":""}
     drawCli();drawDet();limMsg("Cliente "+c.id+" actualizado.")})}
 /* ===== Marketing (solo lectura) ===== */
 const MKCLEAN=60,MK={},MKWEB="https:\/\/belacembalogroup.com/atlantida";let MKALL=false;const MKOPEN=new Set(),MKMORE={};
@@ -2202,7 +2203,8 @@ const MKIDEAS=[
  {k:"fsl",cuando:"Empezar a promover 3 o 4 semanas antes.",idea:"«Escapada de fin de semana largo» de 3 noches (viernes a lunes, que coincide con el mínimo de abril a octubre) con el 5 % de recurrente.",bl:"Usar «Fechas libres» con el fin de semana largo."}];
 function mkNom(nom){const w=String(nom||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"";const a=w[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return(w.length>=3&&/^(jose|juan|maria|ana|luis|carlos|miguel)$/.test(a))?w[0]+" "+w[1]:w[0]}
 function mkFill(t,v){return t.replace(/ \{nombre\}/g,v.nombre?" "+v.nombre:"").replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m)}
-function mkLang(pais,tel){const p=String(pais||""),t=String(tel||"").replace(/\D/g,"");
+function mkLang(pais,tel,idi){const p=String(pais||""),t=String(tel||"").replace(/\D/g,"");
+  if(/^(es|en|pt)$/i.test(String(idi||"").trim()))return String(idi).trim().toLowerCase();
   if(/brasil|brazil/i.test(p))return"pt";if(/argentin|urugua|chile|paraguay|bolivia|colombia|per[uú]|m[eé]xic|venezuel|ecuador|espa[nñ]a|spain/i.test(p))return"es";if(p)return"en";
   if(/^55/.test(t))return"pt";if(/^(598|54|56|595|591|57|51|52|34)/.test(t))return"es";return t?"en":"es"}
 const resHecha=cod=>!!(RVW&&cod&&RVW.slice(1).some(r=>String(r[1]||"").trim().toUpperCase()===String(cod).trim().toUpperCase()));
@@ -2222,10 +2224,10 @@ function mkConsultas(inc,minP,all){const hoyI=di(today),out=[],seen=new Map(),pk
   const tiene=p=>{const q=mkQuien(p);if((CL||[]).some(c=>mkSamePerson(c,p)&&/^anterior$/i.test(c.tipo||"")))return true;if((ST||[]).some(s=>!/cancel/i.test(s.st||"")&&((s.id&&q.ids.has(s.id))||(s.sol&&q.names.has(normN(s.name))))))return true;return(SO||[]).some(x=>!x.dup&&!x.desc&&x.st[3]&&mkSamePerson(x,p))};
   const add=o=>{if(!o.pk)return;const prev=seen.get(o.pk);if(prev&&!(o.kind==="web"&&prev.kind!=="web"))return;if(prev)out.splice(out.indexOf(prev),1);seen.set(o.pk,o);out.push(o)};
   (CL||[]).filter(c=>/^consulta$/i.test(c.tipo||"")&&String(c.tel||"").replace(/\D/g,"").length>=8).forEach(c=>{if(tiene(c))return;const d0=mkFechaTx(c.obs),age=d0?hoyI-di(d0):null;if(!all&&age!==null&&(age<3||age>30))return;
-    add({kind:"wa",name:c.name,pais:c.pais,tel:c.tel,mail:c.mail,pk:pkOf(c.tel,c.mail),age,idioma:"",rg:[],pn:0,v:"C"})});
+    add({kind:"wa",name:c.name,pais:c.pais,tel:c.tel,mail:c.mail,pk:pkOf(c.tel,c.mail),age,idioma:c.idioma||"",rg:[],pn:0,v:"C"})});
   (SO||[]).filter(s=>!s.dup&&!s.desc&&!s.prueba&&!s.st[3]&&String(s.tel||"").replace(/\D/g,"").length>=8).forEach(s=>{if(tiene(s))return;const d0=mkFechaTx(s.rec),age=d0?hoyI-di(d0):null;if(!all&&age!==null&&(age<3||age>30))return;
     const r=mkRangoLibre(s.ci,s.co),v=r?"A":(s.ci&&s.co&&inc.length?"B":"C"),cl=(CL||[]).find(c=>mkSamePerson(c,s))||{};
-    add({kind:"web",name:s.nombre,pais:cl.pais||"",tel:s.tel,mail:s.mail,pk:pkOf(s.tel,s.mail),age,idioma:s.idioma||"",rg:r?[r]:(v==="B"?inc:[]),pn:r?r.pn:(v==="B"?minP:0),v,ci:s.ci,co:s.co})});
+    add({kind:"web",name:s.nombre,pais:cl.pais||"",tel:s.tel,mail:s.mail,pk:pkOf(s.tel,s.mail),age,idioma:cl.idioma||s.idioma||"",rg:r?[r]:(v==="B"?inc:[]),pn:r?r.pn:(v==="B"?minP:0),v,ci:s.ci,co:s.co})});
   out.forEach(o=>{o.env=mkConEnv(o.pk);o.k=o.env?o.env.k:"mk|con|"+o.pk+(o.rg.length?"|"+o.rg.map(r=>r.a+">"+r.b).join(","):"");o.ks=o.env?o.env.ks:[]});
   return out.sort((a,b)=>(!!a.env)-(!!b.env)||(a.age===null?99:a.age)-(b.age===null?99:b.age))}
 function mkConLang(o){const i=String(o.idioma||"");if(/^(en|ingl)/i.test(i))return"en";if(/^(pt|portu)/i.test(i))return"pt";if(/^(es|espa)/i.test(i))return"es";return mkLang(o.pais,o.tel)}
@@ -2279,16 +2281,16 @@ function drawMkt(){if(!CL||!ST){["mk-inv","mk-lib","mk-res","mk-con","mk-lic","m
   Object.keys(MK).forEach(k=>delete MK[k]);
   const inv=mkInvitar(),invS=inv.slice().sort((a,b)=>(!!mkSent("mk|inv|"+a.c.id))-(!!mkSent("mk|inv|"+b.c.id))),invU=invS.filter(o=>!mkSent("mk|inv|"+o.c.id)),lim=(MKALL?invU:invU.slice(0,15)).concat(invS.filter(o=>!!mkSent("mk|inv|"+o.c.id)));
   $("mk-inv-n").textContent=inv.length?inv.length+" clientes con teléfono, sin una estadía en curso ni futura, del más reciente al más antiguo.":"No hay clientes anteriores con teléfono cargado.";
-  $("mk-inv").innerHTML=lim.map((o,i)=>{const id="i"+i,l=mkLang(o.c.pais,o.c.tel);MK[id]={l,tel:o.c.tel,k:"mk|inv|"+o.c.id,f:x=>mkFill(MKT.inv[x],{nombre:mkNom(o.c.name),web:MKWEB})};
+  $("mk-inv").innerHTML=lim.map((o,i)=>{const id="i"+i,l=mkLang(o.c.pais,o.c.tel,o.c.idioma);MK[id]={l,tel:o.c.tel,k:"mk|inv|"+o.c.id,f:x=>mkFill(MKT.inv[x],{nombre:mkNom(o.c.name),web:MKWEB})};
     return mkRow(`<b>${esc(o.c.name)}</b> <span class="muted">${esc(o.c.pais||"")}</span><div class="muted">${o.n} estadía${o.n>1?"s":""}${o.last?" · última salida "+esc(fd(o.last)):" · cargado a mano"}</div>`,id)}).join("")+(invU.length>15?`<div style="margin-top:10px"><button type="button" class="btn" id="mk-todos">${MKALL?"Ver menos":"Ver todos ("+invU.length+")"}</button></div>`:"");
   const lib=mkLibres().slice(0,12),inc=lib.slice(0,6),pr=inc.filter(r=>r.pn&&!r.h).map(r=>r.pn),minP=pr.length?Math.min(...pr):0,hk=(()=>{let h=5381;const s=inc.map(r=>r.a+"|"+r.b).join(",");for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)})();
   const cand=mkInvitar().sort((x,y)=>y.n-x.n||(y.last?y.last.getTime():0)-(x.last?x.last.getTime():0)),kk=c=>"mk|lib|"+c.id+"|"+hk,rgs=inc.map(r=>r.a+">"+r.b).join(","),libEnv=c=>mkLibEnv(c.id,hk),arr=inc.length?cand.slice().sort((x,y)=>(!!libEnv(x.c))-(!!libEnv(y.c))):[],shownU=arr.filter(o=>!libEnv(o.c)),shown=(MKMORE.lib?shownU:shownU.slice(0,20)).concat(arr.filter(o=>!!libEnv(o.c)));
   const libPrev=inc.length&&arr[0]?mkLibMulti(inc,minP,"es",mkNom(arr[0].c.name)):"";
-  const rows=shown.map((o,j)=>{const id="l"+j,tel=o.c.tel||"",ev=libEnv(o.c);MK[id]={l:mkLang(o.c.pais,tel),tel,k:ev?ev.k:kk(o.c)+"|"+rgs,ks:ev?ev.ks:[],f:x=>mkLibMulti(inc,minP,x,mkNom(o.c.name))};
+  const rows=shown.map((o,j)=>{const id="l"+j,tel=o.c.tel||"",ev=libEnv(o.c);MK[id]={l:mkLang(o.c.pais,tel,o.c.idioma),tel,k:ev?ev.k:kk(o.c)+"|"+rgs,ks:ev?ev.ks:[],f:x=>mkLibMulti(inc,minP,x,mkNom(o.c.name))};
     return mkRow(`<b>${esc(o.c.name)}</b> <span class="muted">${esc(o.c.pais||"")}</span><div class="muted">${o.n} estadía${o.n>1?"s":""}${o.last?" · última salida "+esc(fd(o.last)):" · cargado a mano"}</div>`,id)}).join("")+(shownU.length>20?`<div style="margin-top:10px"><button type="button" class="btn" data-mkmore="lib">${MKMORE.lib?"Ver menos":"Ver todos ("+shownU.length+")"}</button></div>`:"");
   $("mk-lib").innerHTML=lib.length?'<div class="muted" style="margin:0 0 4px">Fechas libres. Las '+inc.length+' primeras van en el mensaje; el resto se ve en el calendario de la web:</div>'+lib.map((r,i)=>`<div style="padding:6px 0;border-bottom:1px solid #eee7da${i<6?"":";opacity:.55"}"><b>${esc(fd(pd(r.a)))}</b> al <b>${esc(fd(pd(r.b)))}</b> <span class="muted">· ${r.n} noche${r.n>1?"s":""}${r.h?" · hueco corto":(r.pn?" · US$ "+r.pn+" por noche":"")}</span>${r.ev?` <span class="pill p-info">${esc(MKEV[r.ev].es)}</span>`:""}</div>`).join("")+'<div class="muted" style="margin:12px 0 2px">Clientes anteriores sin reservas futuras (un mensaje con todas las fechas):</div>'+(rows||'<p class="muted">No hay clientes con teléfono para ofrecer.</p>'):'<p class="muted">No hay fechas libres reservables en los próximos 5 meses.</p>';
   const hoyI=di(today),rs=(ST||[]).filter(s=>s.ci&&s.co&&chan(s)!=="Airbnb"&&!/cancel/i.test(s.st)&&di(s.co)<=hoyI&&di(s.co)>=hoyI-14).filter(s=>!resHecha(s.cod)).filter(s=>{const c=(CL||[]).find(x=>x.id===s.id)||{};return String(c.tel||"").replace(/\D/g,"").length>=8}).sort((a,b)=>b.co-a.co).sort((a,b)=>{const rk=s=>"mk|res|"+String(s.cod||"")+"|"+ymd(s.co)+"|"+String(s.name||"");return(!!mkSent(rk(a)))-(!!mkSent(rk(b)))});
-  $("mk-res").innerHTML=rs.length?rs.map((s,i)=>{const id="r"+i,c=(CL||[]).find(x=>x.id===s.id)||{},l=mkLang(c.pais,c.tel);MK[id]={l,tel:c.tel||"",k:"mk|res|"+String(s.cod||"")+"|"+ymd(s.co)+"|"+String(s.name||""),f:x=>mkResMsg(s,x)};
+  $("mk-res").innerHTML=rs.length?rs.map((s,i)=>{const id="r"+i,c=(CL||[]).find(x=>x.id===s.id)||{},l=mkLang(c.pais,c.tel,c.idioma);MK[id]={l,tel:c.tel||"",k:"mk|res|"+String(s.cod||"")+"|"+ymd(s.co)+"|"+String(s.name||""),f:x=>mkResMsg(s,x)};
     return mkRow(`<b>${esc(s.name||"–")}</b> <span class="muted">${esc(chan(s))}</span><div class="muted">Salió el ${esc(fd(s.co))} · ${s.n} noche${s.n>1?"s":""}${c.tel?"":" · sin teléfono (WhatsApp te deja elegir el contacto)"}</div>`,id)}).join(""):'<p class="muted">No salió ninguna reserva directa en los últimos 14 días.</p>';
   const conL=mkConsultas(inc,minP),conU=conL.filter(o=>!o.env),conShown=(MKMORE.con?conU:conU.slice(0,20)).concat(conL.filter(o=>!!o.env)),conVL={A:"las fechas que consultó siguen libres",B:"sus fechas ya se ocuparon: se ofrecen otras libres",C:"sin fechas: invita al calendario"};
   $("mk-con-n").textContent=conL.length?conL.length+" persona"+(conL.length>1?"s":"")+" que consultó hace 3 a 30 días y nunca reservó (consultas de WhatsApp y de la web; las de Airbnb no entran).":"No hay consultas sin reserva para ofrecer ahora.";
